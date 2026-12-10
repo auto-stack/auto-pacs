@@ -2,7 +2,7 @@
 
 2026-12-10 · 工程路线
 
-首批由 AutoPacs 跟踪，安装客户端在 AutoMan 仓实现。公开入口拟用 `pac.auto-lang.cn` 并接入 Auto Language 官网。AutoOS 负责官方准入与签发策略，`auto-pacs` 承接发布和目录构建，AutoMan 负责安装客户端。 [设计 §3.1.1](../design/official-artifact-distribution.md#1-官方索引工程与官网接入)
+首批由 AutoPacs 跟踪，安装客户端在 AutoMan 仓实现。目录预览已部署至 `pacs.auto-lang.cn`，后续由 Auto Language 官网导航接入。AutoOS 负责官方准入与签发策略，`auto-pacs` 承接发布和目录构建，AutoMan 负责安装客户端。 [设计 §3.1.1](../design/official-artifact-distribution.md#1-官方索引工程与官网接入)
 
 | Plan | 交付与完成条件 | 依赖 |
 |---|---|---|

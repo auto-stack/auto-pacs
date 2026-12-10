@@ -1,0 +1,45 @@
+widget App {
+    view {
+        col {
+            row {
+                text "AutoPacs" { style: "text-xl font-bold tracking-tight text-slate-950" }
+                link (href: "https://auto-lang.cn/", text: "Auto Language ↗") {
+                    style: "text-sm font-medium text-indigo-700"
+                }
+                style: "mx-auto flex w-full max-w-5xl items-center justify-between border-b border-slate-200 px-6 py-5"
+            }
+            col {
+                text "Auto 软件目录" {
+                    style: "text-4xl font-bold tracking-tight text-slate-950"
+                }
+                text "查找 Auto 生态的官方软件与发布文件。" {
+                    style: "text-base text-slate-600"
+                }
+                col {
+                    row {
+                        text "__PACKAGE_TITLE__" { style: "text-2xl font-semibold text-slate-950" }
+                        text "__PACKAGE_VERSION__" { style: "text-sm font-medium text-slate-600" }
+                        style: "flex flex-wrap items-baseline justify-between gap-2"
+                    }
+                    text "__PACKAGE_SUMMARY__" { style: "text-sm text-slate-600" }
+                    text "__PACKAGE_TARGET__" { style: "text-sm text-slate-600" }
+                    row {
+                        link (href: "__PACKAGE_RELEASE_URL__", text: "查看 GitHub Release ↗") {
+                            style: "font-medium text-indigo-700"
+                        }
+                        link (href: "__PACKAGE_ASSET_URL__", text: "下载 ZIP") {
+                            style: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
+                        }
+                        style: "flex flex-wrap items-center gap-4 pt-2"
+                    }
+                    style: "mt-5 w-full gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                }
+                link (href: "/v1/preview/index.json", text: "签名索引预览") {
+                    style: "pt-3 text-sm font-medium text-indigo-700"
+                }
+                style: "mx-auto w-full max-w-5xl gap-3 px-6 py-12"
+            }
+            style: "min-h-screen w-full items-stretch bg-slate-50 text-slate-900"
+        }
+    }
+}

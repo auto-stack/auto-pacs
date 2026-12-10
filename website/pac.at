@@ -1,0 +1,7 @@
+name: "auto-pacs"
+version: "0.1.0"
+scene: "ui"
+render: "vue"
+title: "AutoPacs"
+theme: "light"
+accent: "indigo"
