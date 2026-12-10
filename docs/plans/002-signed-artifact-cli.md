@@ -5,7 +5,7 @@ feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-10
-plan_revision: 3
+plan_revision: 4
 depends_on: [PLAN-001]
 current_step: 0
 total_steps: 5
@@ -48,6 +48,8 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 正式入口为 `https://pacs.auto-lang.cn/v1/stable/index.json`，通过 profile 中预置的官方公钥信任配置启用。联调显式选择 `AUTO_PACS_PREVIEW=1`，从同域 `/v1/preview/index.json` 使用固定预览公钥验证真实 HTTPS 安装闭环。预览与正式渠道分别记录已接受的序号。
 
+交互式直接安装使用终端选单、确认卡与安装阶段展示。下载进度从实际接收并写入暂存的字节计算，使用签名索引的大小作为总量。失败展示具体原因、任务号和相关处理步骤。结构化命令、`--format json` 和重定向输出保留原有 JSON。HTTPS 请求遵循 `HTTPS_PROXY`、`NO_PROXY` 和 Windows 系统代理，索引与 Release 下载均维持证书校验。
+
 ### 规范增量
 
 | ID | 目标 | 行为变化 | 验收 |
@@ -66,6 +68,7 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 | V-02 | 用样本测试配置投放坏签名、过期或倒退索引、同序号不同有效负载、目标不兼容、摘要损坏、越界归档 | 真实 CLI 按阶段拒绝，读回现役目录和记录的摘要。先用有效样本确认入口工作，再比较失败结果。 |
 | V-03 | 暂存后、激活前终止进程并重新打开 CLI；并发重复提交同一任务 | 首次未完成记录可核对，重试后只有一个有效安装，成功可在新进程读回。 |
 | V-04 | 运行 Core 安装 CLI 套件和安装核心测试；对接 006、008 的替身 fixture | Nix、WinGet 路由、`auto.install/1` 和配置安装路径保持兼容。 |
+| V-05 | 真实 PowerShell 终端使用 v2rayN HTTP 代理安装；再改用不可达代理并保留索引直连 | 选盘、目录和确认分步呈现，实际下载字节推进、失败有代理提示且不显示任务 JSON。显式 JSON 回读仍可解析。 |
 
 测试运行命令为 `cargo tcore` 和 `cargo test -p auto-man-install`。工作阶段在证据中记录准确过滤器及命中的新增用例。
 
@@ -101,6 +104,12 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 - V-02 部分与 V-04 受影响范围。安装核心、Nix 与 WinGet 共 28 个用例通过，其中覆盖签名字节、到期、序号倒退及归档路径拒绝。运行时间分别为单元 0.02 秒、核心 0.50 秒、Nix 0.88 秒、WinGet 1.20 秒。Core `plan006_install_cli` 6 个用例通过（1.16 秒），包含 `auto env install` 兼容和双进程幂等。上述测试复用显式预构建产物。V-03 完整断点注入、未覆盖的 V-02 负例和正式 V-01/T-04 仍待执行。
 - 构建、浏览和安装证据存于 `D:/autostack/plan-artifacts/auto-pacs/plan-002/`。PLAN-001 的正式索引和签名公钥仍是最终验收条件。原生 update 和 remove/uninstall 留到后续工作。
 - 最终二进制的追加复测仍可读取线上预览索引。GitHub 连接在该次 ZIP 请求中失败，同时间独立 HEAD 请求也超时。任务返回可重试失败，测试目录里没有应用、ZIP 或残留暂存。此前 C/D 盘成功安装使用了同一安装实现，最终修订额外验证了目标目录已存在时的保护分支。
+
+2026-12-10 · stage: new · PLAN-002 r4 · outcome: pass · next: work。根据用户实际失败任务和新增交互需求，补齐交互式下载阶段、终端错误展示和代理验收；原生更新和卸载仍沿后续范围。
+
+2026-12-10 · stage: work · r4 · V-05 通过。AutoMan 实现 `f43191e`，完整候选使用 `cargo build --locked --offline -j 4 -p auto` 生成，SHA-256 为 `3cd51ec4afa6b175dae71f1eac36fb4e7fffe14a49ed3691085acdb550c559f6`。交互终端按键从 C 切到 D 盘、输入带空格目录，彩色进度条随实际字节推进并显示速率和 ETA。通过本机 v2rayN HTTP 代理 `127.0.0.1:10809` 安装 AutoScape v0.1.0，实测任务从入队到成功为 8.825 秒，安装 ZIP 已清理。错误代理返回 1 并展示 GitHub 连接原因与代理配置，目录无载荷和暂存；显式 `--format json` 能解析同样的失败。
+
+安装核心 29 项、Core `plan006_install_cli` 6 项通过。安装单元、核心、Nix、WinGet 测试分别用时 0.03、0.54、1.04、1.82 秒；CLI 集成用时 2.68 秒。完整候选位于 `D:/autostack/plan-artifacts/auto-pacs/plan-002/full-target/debug/auto.exe`，日志与隔离 profile 位于同一证据根。交互式、追加式和机器可读输出的分流参考 [pnpm reporter](https://pnpm.io/cli/install#--reportername)。
 
 ## 10. 待澄清事项
 
