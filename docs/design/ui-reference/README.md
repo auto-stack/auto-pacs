@@ -1,6 +1,6 @@
 # AutoPacs 官网界面参考
 
-五张概念图由内置 ImageGen 生成。样式沿用官网靛蓝色 `#6366f1`，使用浅色文档背景、紧凑导航和细分隔线。源提示词见 [prompts.json](prompts.json)。交互验收见 [PLAN-011](../../plans/011-auto-pacs-web-catalog.md)。
+五张概念图由内置 ImageGen 生成。样式沿用官网靛蓝色 `#6366f1`，使用浅色文档背景、紧凑导航和细分隔线。源提示词见 [prompts.json](prompts.json)。交互验收见 [PLAN-003](../../plans/003-auto-pacs-web-catalog.md)。
 
 | 界面 | 实现要点 | 参考图 |
 |---|---|---|

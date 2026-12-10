@@ -17,6 +17,6 @@ M1 拟采用 `/v1/stable/index.json` 作为机器入口。该地址返回单份�
 
 ## 2. 首版页面
 
-见 [AutoPacs 页面参考](ui-reference/README.md)。网页与发布数据的连接由 [PLAN-011](../plans/011-auto-pacs-web-catalog.md) 负责。
+见 [AutoPacs 页面参考](ui-reference/README.md)。网页与发布数据的连接由 [PLAN-003](../plans/003-auto-pacs-web-catalog.md) 负责。
 
 AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](../../../auto-man/docs/design/auto-install-unified-base.md)。

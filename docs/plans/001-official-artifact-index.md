@@ -1,5 +1,5 @@
 ---
-plan_id: PLAN-009
+plan_id: PLAN-001
 status: executing
 feature_name: Auto 官方制品发布与签名索引
 author: [Codex]
@@ -14,7 +14,7 @@ new_spec_components: [docs/specs/software/official-release-index.md]
 touched_goals: []
 ---
 
-# PLAN-009 Auto 官方制品发布与签名索引
+# PLAN-001 Auto 官方制品发布与签名索引
 
 ## 0. 变更摘要
 
@@ -22,7 +22,7 @@ touched_goals: []
 
 ## 1. 目标
 
-产品仓交付可下载制品，`auto-pacs` 用 Auto 生成静态索引，官方发布流程签发并提供 HTTPS 读取入口。[PLAN-010](010-signed-artifact-cli.md) 取得规范、验证公钥和互操作样本。
+产品仓交付可下载制品，`auto-pacs` 用 Auto 生成静态索引，官方发布流程签发并提供 HTTPS 读取入口。[PLAN-002](002-signed-artifact-cli.md) 取得规范、验证公钥和互操作样本。
 
 ## 2. 架构方案
 
@@ -42,7 +42,7 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 
 首版固定 `stable` 渠道和 `auto-scape` 的 Windows x64 归档。记录包含包 ID、版本、目标、运行时条件、源码提交、固定 tag 的附件 URL、字节数、SHA-256、载荷清单以及浏览所需的标题、摘要、项目和 Release 链接。同一包、版本、目标的记录只对应一个摘要。生成器从受控产品名单接收记录，校验记录唯一性，并用实际下载文件比对长度与摘要。
 
-`/v1/stable/index.json` 返回单一签名封装。T-01 固定字段、原始签名字节、编码、键标识、支持的序号与到期条件，并给出正常与失败样本。签名快照含渠道、发布序号、到期时间和已审记录。发布端读取并验证候选快照后更新当前入口。失败保留原快照。若需恢复目录内容，以更高序号重新签发，保留客户端防重放状态。此阶段交付机器入口，网页目录归 [PLAN-011](011-auto-pacs-web-catalog.md)。
+`/v1/stable/index.json` 返回单一签名封装。T-01 固定字段、原始签名字节、编码、键标识、支持的序号与到期条件，并给出正常与失败样本。签名快照含渠道、发布序号、到期时间和已审记录。发布端读取并验证候选快照后更新当前入口。失败保留原快照。若需恢复目录内容，以更高序号重新签发，保留客户端防重放状态。此阶段交付机器入口，网页目录归 [PLAN-003](003-auto-pacs-web-catalog.md)。
 
 ### 规范增量
 
@@ -58,24 +58,24 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
-| V-01 | 固定记录和测试钥运行 Auto 生成器，读取输出并独立验签；相同输入重复运行 | 签名覆盖相同字节，输出可由 010 消费。保留格式、样本及摘要。 |
+| V-01 | 固定记录和测试钥运行 Auto 生成器，读取输出并独立验签；相同输入重复运行 | 签名覆盖相同字节，输出可由 002 消费。保留格式、样本及摘要。 |
 | V-02 | 在已有有效快照后提交摘要错误、同版本冲突及不可获取的附件 | 构建或发布具名拒绝。旧 HTTPS 入口下一次读回仍返回原来的序号和摘要。 |
 | V-03 | 从独立机器请求 HTTPS 索引，再请求真实 Release 附件 | 证书、签名、包 ID、版本、目标、长度及独立计算的 SHA-256 与发布记录一致。 |
 
 ## 7. 验收标准
 
-- **AC-01** Auto 实现的生成器和 v1 互操作样本可从固定提交复现，PLAN-010 能独立读取和验证。
+- **AC-01** Auto 实现的生成器和 v1 互操作样本可从固定提交复现，PLAN-002 能独立读取和验证。
 - **AC-02** 首个外部 HTTPS 快照与真实 GitHub Release 附件核对通过，证据包含 URL、提交、目标、序号、键标识与摘要。
 - **AC-03** 错误记录和发布失败都保留已服务快照；官网主站仍可访问。审阅者能独立复查 V-01～V-03。
 
 ## 8. 执行步骤
 
-计划在 `D:/autostack/auto-pacs` 的 `main` 登记。预定实现工作树 `D:/autostack/.wt/pacs-009/auto-pacs`，分支 `codex/plan-009-official-index`。AutoScape 载荷走其独立 clone 及产品发布流程。同一仓的执行和复审交接使用同一份提交。
+计划在 `D:/autostack/auto-pacs` 的 `main` 登记。预定实现工作树 `D:/autostack/.wt/pacs-001/auto-pacs`，分支 `codex/plan-001-official-index`。AutoScape 载荷走其独立 clone 及产品发布流程。同一仓的执行和复审交接使用同一份提交。
 
-- [ ] T-01 `owner_stage: work` 在 AutoPacs 定稿 v1 规范、测试钥互操作样本、正式信任入口和发布记录。核实官网部署路径、责任人及 AutoScape 发布输入，向 010 交接冻结版本。对应 AC-01。
+- [ ] T-01 `owner_stage: work` 在 AutoPacs 定稿 v1 规范、测试钥互操作样本、正式信任入口和发布记录。核实官网部署路径、责任人及 AutoScape 发布输入，向 002 交接冻结版本。对应 AC-01。
 - [ ] T-02 `owner_stage: work` 依赖 T-01。在已建立的 `auto-pacs` 工程交付 `.at` 生成器、CI 签发接缝、验证与完整快照发布。对应 V-01、V-02。
 - [ ] T-03 `owner_stage: work` 依赖 T-01。用已验载荷入口生成 Windows x64 归档，在 AutoScape 固定 tag 的 Release 发布并回读。对应 V-03 的制品侧。
-- [ ] T-04 `owner_stage: work` 依赖 T-02、T-03。部署 HTTPS 机器入口，获取真实签名索引和附件并独立比对；把证据交给 010。对应 AC-02、AC-03。
+- [ ] T-04 `owner_stage: work` 依赖 T-02、T-03。部署 HTTPS 机器入口，获取真实签名索引和附件并独立比对；把证据交给 002。对应 AC-02、AC-03。
 - [ ] T-05 `owner_stage: review` 依赖 T-04。复验 V-01～V-03，记录索引、制品、规范与生成器提交。
 
 ## 9. 复审记录
@@ -87,6 +87,8 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 2026-12-10 · stage: work · PLAN-009 r2 · worktree: `D:/autostack/.wt/pacs-009/auto-pacs` · branch: `codex/plan-009-official-index` · base: `3d2b6e1`。实施签名格式和索引生成，本地验证使用专用测试钥。
 
 2026-12-10 · stage: work · PLAN-009 r2 · commit: `0600545` · T-01 部分通过。已交付 v1 格式、字节验签接缝、公开测试公钥和互操作快照。OpenSSL 3.2.3 独立签发并验证签名，Node 25.2.1 执行 `node --test test/index-signature.test.mjs` 2/2 通过（1.7933 ms 和 0.5616 ms，总时长 57.733 ms）。载荷 SHA-256 为 `ab58fd2abd9b647df20331b3c27c89f1f75f31e9222ebf48714086ea88f562ab`。当前 `auto.exe`（SHA-256 `ce22a3463e6c1548b47bcd7d37b8c03cfc232857c66f4e3c330478d1f35dcb37`）的直接脚本入口可读 stdin，导入 `std.json` 时返回 `ace.sys/text/source.module-missing`。生成器下一步验证固定工具链的包级 A2R 装配。正式公钥发布方式、仓与域名部署环境、公开附件仍待核实。T-01 保持未勾选，V-02 发布恢复与 V-03 公开读取待执行。
+
+2026-12-10 · 编号迁移 · AutoMan 原稿 / AutoPacs 旧编号 PLAN-009 → AutoPacs PLAN-001 r2。保留任务、验收与上述历史记录。在办实现已迁到 `D:/autostack/.wt/pacs-001/auto-pacs`，分支 `codex/plan-001-official-index`，原验证提交 `0600545` 仍可追溯。
 
 ## 10. 待澄清事项
 

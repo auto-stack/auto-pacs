@@ -1,12 +1,12 @@
 ---
-plan_id: PLAN-010
+plan_id: PLAN-002
 status: drafting
 feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-10
 plan_revision: 2
-depends_on: [PLAN-009]
+depends_on: [PLAN-001]
 current_step: 0
 total_steps: 5
 supersedes_spec_components: []
@@ -14,7 +14,7 @@ new_spec_components: []
 touched_goals: []
 ---
 
-# PLAN-010 AutoMan 原生预编译制品 CLI 安装
+# PLAN-002 AutoMan 原生预编译制品 CLI 安装
 
 ## 0. 变更摘要
 
@@ -26,7 +26,7 @@ touched_goals: []
 
 ## 2. 架构方案
 
-复用 `InstallService` 的目录分类、预览确认、任务及回读。Auto 制品提供方读取 [009 的签名索引](009-official-artifact-index.md)，按包和平台选包，锁定预览所绑定的制品摘要。下载至用户暂存，完成归档及入口校验后原子激活。
+复用 `InstallService` 的目录分类、预览确认、任务及回读。Auto 制品提供方读取 [001 的签名索引](001-official-artifact-index.md)，按包和平台选包，锁定预览所绑定的制品摘要。下载至用户暂存，完成归档及入口校验后原子激活。
 
 ## 3. 技术栈
 
@@ -36,7 +36,7 @@ touched_goals: []
 
 AutoMan `5ea9783` 的 `crates/auto/src/cmd_install.rs` 已提供 `catalog`、`inventory`、`plan`、`submit` 和任务回读。共享核心在 `crates/auto-man-install/src/{service,contract,store}.rs`，现有 `provider/mod.rs` 注册 Nix 与 WinGet。安装源和任务的现行契约由 [install-provider](../../../auto-man/docs/specs/software/install-provider.md) 维护。 [M1 路线](../roadmaps/auto-pacs-roadmap.md) · [底座设计 §3.1](../../../auto-man/docs/design/auto-install-unified-base.md#31-签名静态索引与预编译制品拉取)
 
-PLAN-009 T-01 交接格式和样本后可开始实现。最终验收依赖 009 实际公开的 HTTPS 索引和 Release。006、008 继续维护宿主适配，涉及公共契约的实现按写入窗口和提交修订顺序衔接。
+PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 实际公开的 HTTPS 索引和 Release。006、008 继续维护宿主适配，涉及公共契约的实现按写入窗口和提交修订顺序衔接。
 
 ## 5. 详细设计
 
@@ -54,7 +54,7 @@ PLAN-009 T-01 交接格式和样本后可开始实现。最终验收依赖 009 �
 
 ## 6. 测试设计
 
-全部待执行。使用 009 的互操作样本、独立 HTTPS 获取到的正式索引和干净 Windows x64 普通账户。
+全部待执行。使用 001 的互操作样本、独立 HTTPS 获取到的正式索引和干净 Windows x64 普通账户。
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
@@ -67,18 +67,18 @@ PLAN-009 T-01 交接格式和样本后可开始实现。最终验收依赖 009 �
 
 ## 7. 验收标准
 
-- **AC-01** 基于 PLAN-009 的公开产物，普通用户能安装并打开 AutoScape，CLI 重开后可查到 ID、版本、来源和安装归属。
+- **AC-01** 基于 PLAN-001 的公开产物，普通用户能安装并打开 AutoScape，CLI 重开后可查到 ID、版本、来源和安装归属。
 - **AC-02** V-02 的负例在激活前拒绝，V-03 重开和恢复没有第二份成功记录。
 - **AC-03** Core 保持无 UI 依赖，现有宿主和 `auto env install` 兼容验证通过。
 
 ## 8. 执行步骤
 
-计划在 AutoPacs 跟踪，预定 AutoMan 实现工作树 `D:/autostack/.wt/pacs-010/auto-man`，分支 `codex/plan-010-signed-artifact-cli`。009 提供者发布权限留在 009，010 使用可读的正式索引和制品。
+计划在 AutoPacs 跟踪，预定 AutoMan 实现工作树 `D:/autostack/.wt/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`。001 提供者发布权限留在 001，002 使用可读的正式索引和制品。
 
-- [ ] T-01 `owner_stage: work` 消费 009 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
+- [ ] T-01 `owner_stage: work` 消费 001 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
 - [ ] T-02 `owner_stage: work` 依赖 T-01。在现有 CLI 和任务系统接入下载、暂存、校验、原子激活和 inventory 回读。对应 V-02、V-03。
 - [ ] T-03 `owner_stage: work` 依赖 T-02。通过 Core 门和 Nix、WinGet 套件，验证项目配置安装兼容。对应 V-04。
-- [ ] T-04 `owner_stage: work` 依赖 T-03 和 009 已部署成果。在干净机用真实 CLI 下载、安装、校验、启动并重开回读，记录制品与运行器摘要。对应 V-01。
+- [ ] T-04 `owner_stage: work` 依赖 T-03 和 001 已部署成果。在干净机用真实 CLI 下载、安装、校验、启动并重开回读，记录制品与运行器摘要。对应 V-01。
 - [ ] T-05 `owner_stage: review` 依赖 T-04。独立复验正例、安装事务和兼容，记录与实现修订绑定的判定。
 
 ## 9. 复审记录
@@ -87,6 +87,8 @@ PLAN-009 T-01 交接格式和样本后可开始实现。最终验收依赖 009 �
 
 2026-12-10 · stage: new · PLAN-010 r2 · outcome: pass。计划正文、设计与路线从 AutoMan 迁入 AutoPacs，保留原编号及验收历史。
 
+2026-12-10 · 编号迁移 · AutoMan 原稿 / AutoPacs 旧编号 PLAN-010 → AutoPacs PLAN-002 r2。保留任务、验收与上述历史记录。
+
 ## 10. 待澄清事项
 
-009 交接正式公钥与参考快照；010 执行人确定干净 Windows 验机、系统运行时版本和独立 Core 发行件。验收环境可记录 OS、架构、运行时及工具链缺席情况后进入 T-04。
+001 交接正式公钥与参考快照；002 执行人确定干净 Windows 验机、系统运行时版本和独立 Core 发行件。验收环境可记录 OS、架构、运行时及工具链缺席情况后进入 T-04。
