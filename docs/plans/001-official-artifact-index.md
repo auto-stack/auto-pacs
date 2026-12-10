@@ -7,7 +7,7 @@ created_at: 2026-12-10
 updated_at: 2026-12-10
 plan_revision: 2
 depends_on: []
-current_step: 0
+current_step: 2
 total_steps: 5
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/official-release-index.md]
@@ -54,7 +54,7 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 
 ## 6. 测试设计
 
-以下为待执行验证。用真实生成器、独立验签工具和公开 HTTPS 读回作为观察入口。
+用真实生成器、独立验签工具和公开 HTTPS 读回作为观察入口。V-01、V-02 已完成本地验证，V-03 已完成 GitHub Releases 预览环境读回。正式入口和独立机器验收仍待执行。
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
@@ -73,8 +73,8 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 计划在 `D:/autostack/auto-pacs` 的 `main` 登记。预定实现工作树 `D:/autostack/.wt/pacs-001/auto-pacs`，分支 `codex/plan-001-official-index`。AutoScape 载荷走其独立 clone 及产品发布流程。同一仓的执行和复审交接使用同一份提交。
 
 - [ ] T-01 `owner_stage: work` 在 AutoPacs 定稿 v1 规范、测试钥互操作样本、正式信任入口和发布记录。核实官网部署路径、责任人及 AutoScape 发布输入，向 002 交接冻结版本。对应 AC-01。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。在已建立的 `auto-pacs` 工程交付 `.at` 生成器、CI 签发接缝、验证与完整快照发布。对应 V-01、V-02。
-- [ ] T-03 `owner_stage: work` 依赖 T-01。用已验载荷入口生成 Windows x64 归档，在 AutoScape 固定 tag 的 Release 发布并回读。对应 V-03 的制品侧。
+- [x] T-02 `owner_stage: work` 消费 T-01 的 v1 格式和互操作样本，在 `auto-pacs` 交付 `.at` 生成器、CI 签发命令、验证与完整预览快照。对应 V-01、V-02，见 §9。
+- [x] T-03 `owner_stage: work` 消费 T-01 的 AutoScape 发布输入，用已验载荷入口生成 Windows x64 归档，在固定 tag 的 Release 发布并匿名回读。对应 V-03 的制品侧，见 §9。
 - [ ] T-04 `owner_stage: work` 依赖 T-02、T-03。部署 HTTPS 机器入口，获取真实签名索引和附件并独立比对；把证据交给 002。对应 AC-02、AC-03。
 - [ ] T-05 `owner_stage: review` 依赖 T-04。复验 V-01～V-03，记录索引、制品、规范与生成器提交。
 
@@ -89,6 +89,14 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 2026-12-10 · stage: work · PLAN-009 r2 · commit: `0600545` · T-01 部分通过。已交付 v1 格式、字节验签接缝、公开测试公钥和互操作快照。OpenSSL 3.2.3 独立签发并验证签名，Node 25.2.1 执行 `node --test test/index-signature.test.mjs` 2/2 通过（1.7933 ms 和 0.5616 ms，总时长 57.733 ms）。载荷 SHA-256 为 `ab58fd2abd9b647df20331b3c27c89f1f75f31e9222ebf48714086ea88f562ab`。当前 `auto.exe`（SHA-256 `ce22a3463e6c1548b47bcd7d37b8c03cfc232857c66f4e3c330478d1f35dcb37`）的直接脚本入口可读 stdin，导入 `std.json` 时返回 `ace.sys/text/source.module-missing`。生成器下一步验证固定工具链的包级 A2R 装配。正式公钥发布方式、仓与域名部署环境、公开附件仍待核实。T-01 保持未勾选，V-02 发布恢复与 V-03 公开读取待执行。
 
 2026-12-10 · 编号迁移 · AutoMan 原稿 / AutoPacs 旧编号 PLAN-009 → AutoPacs PLAN-001 r2。保留任务、验收与上述历史记录。在办实现已迁到 `D:/autostack/.wt/pacs-001/auto-pacs`，分支 `codex/plan-001-official-index`，原验证提交 `0600545` 仍可追溯。
+
+2026-12-10 · stage: work · PLAN-001 r2 · branch: `codex/plan-001-official-index` · code commit: `fd7d0f4` · outcome: partial · T-02、T-03 完成。用户授权先跑包级 A2R，再验证真实 Release 的索引发布和读回。AutoMan 运行器 SHA-256 沿用上条记录，AutoLang checkout 为 `1179d4aac2`。从两份真实 `.at` 模块执行 `auto trans --path main.at rust`（40.763 s），收据 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`。独立 `rustc --edition=2021 -Awarnings rust/src/main.rs` 构建（20.629 s），生成器 SHA-256 `11a6c0c6853937355b6165d782dbc72e5d2d9ae884b2357da0c372f03c14093d`。运行签名和发布测试 5/5 通过（总计 0.463 s，单例最长 0.179 s）。相同输入再生成相同快照；重复身份、未经准入的仓库、旧序号冲突、同版本换摘要、损坏下载和 HTTP 404 均拒绝，旧快照字节保持。
+
+AutoScape 采用公开 `main` 可达且与原复审源码一致的提交 `0169b30b94449973f45ba6716faa3d22dee91273`，通过 `scripts/package-preview.ps1 -MirrorRoot D:/autostack -Offline -SkipInstaller` 构建。第一次因 sccache 连接被重置失败，禁用 wrapper 后在 381.247 s 产出归档。上传前逐一校验 34 个载荷文件，公开附件为 55,808,897 字节，SHA-256 为 `6cf4b884065cadc5914fb1fae8d1d9fe67866936af72e1da36471eb01c08033e`，GitHub 上传回执与本地相同。 [AutoScape v0.1.0 Windows x64 预发布](https://github.com/auto-stack/auto-scape/releases/tag/v0.1.0)
+
+使用真实归档经 A2R 生成、预览钥签发并更新快照。随后从公开 HTTPS 地址匿名读回：`publish-index.mjs verify` 和独立 Python/OpenSSL 路径均通过 Ed25519 验签，分别下载并校验完整 ZIP。索引序号为 1，键标识为 `preview-20261210`，载荷 SHA-256 为 `8330adbf808ccba2fecc3cf450206107f622f8d05e17451726b293b721200b1e`，预览公钥 PEM 的 SHA-256 为 `455177004c3072e5ec93b33bd093f37e563dfc60a2a2b029815fe0a09557b7a1`。读回 ZIP 中的版本和源码提交与签名记录一致。 [AutoPacs 签名索引预览](https://github.com/auto-stack/auto-pacs/releases/tag/plan-001-index-preview)
+
+本机原始证据位于 `D:/autostack/plan-artifacts/auto-pacs/plan-001/`，含构建收据、GitHub Release 回执及两条匿名读回记录。正式 `pac.auto-lang.cn` 当前为 NXDOMAIN，GitHub Pages 尚未配置。T-01 的正式信任交接与 T-04 的正式域名、正式密钥及独立机器读回仍待完成，保留 T-05 独立复审。
 
 ## 10. 待澄清事项
 
