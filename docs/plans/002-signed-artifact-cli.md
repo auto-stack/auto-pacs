@@ -111,6 +111,8 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 安装核心 29 项、Core `plan006_install_cli` 6 项通过。安装单元、核心、Nix、WinGet 测试分别用时 0.03、0.54、1.04、1.82 秒；CLI 集成用时 2.68 秒。完整候选位于 `D:/autostack/plan-artifacts/auto-pacs/plan-002/full-target/debug/auto.exe`，日志与隔离 profile 位于同一证据根。交互式、追加式和机器可读输出的分流参考 [pnpm reporter](https://pnpm.io/cli/install#--reportername)。
 
+2026-12-10 · stage: work · r4 代理复验。旧候选以 `http://127.0.0.1:10809` 建立了到本机代理端口的 TCP 连接并完成安装（任务用时 10.18 秒）；故意写入 `http\://` 时观察到进程直连 GitHub 和 CDN。AutoMan `384a8de` 显式解析代理配置、保留 `NO_PROXY` 匹配、拒绝畸形代理地址并在连接失败时报告已配置的代理主机和端口。新的完整候选 SHA-256 为 `de74005dd2844cb615a555a769d102cc4685d54a87a6deb48888ac3b624feada`。畸形地址在联网前返回 `invalid_argument`；有效地址建立 `127.0.0.1:10809` 连接并收到 4,793,076 字节，慢速探测在 75 秒的采样上限停止。不可达代理的终端提示经过实测，代理解析和索引共 4 个单测通过（0.12 秒）。
+
 ## 10. 待澄清事项
 
 001 交接正式公钥与参考快照；002 执行人确定干净 Windows 验机、系统运行时版本和独立 Core 发行件。验收环境可记录 OS、架构、运行时及工具链缺席情况后进入 T-04。
