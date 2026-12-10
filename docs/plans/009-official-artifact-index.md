@@ -1,0 +1,89 @@
+---
+plan_id: PLAN-009
+status: drafting
+feature_name: Auto 官方制品发布与签名索引
+author: [Codex]
+created_at: 2026-12-10
+updated_at: 2026-12-10
+plan_revision: 2
+depends_on: []
+current_step: 0
+total_steps: 5
+supersedes_spec_components: []
+new_spec_components: [docs/specs/software/official-release-index.md]
+touched_goals: []
+---
+
+# PLAN-009 Auto 官方制品发布与签名索引
+
+## 0. 变更摘要
+
+用独立 `auto-pacs` 工程建立 Auto 官方索引发布链，服务地址拟用 `pac.auto-lang.cn`。第一份真实索引收录 AutoScape Windows x64 的公开 GitHub Release 附件。
+
+## 1. 目标
+
+产品仓交付可下载制品，`auto-pacs` 用 Auto 生成静态索引，官方发布流程签发并提供 HTTPS 读取入口。[PLAN-010](010-signed-artifact-cli.md) 取得规范、验证公钥和互操作样本。
+
+## 2. 架构方案
+
+AutoScape 固定版本 Release → Auto 发布记录验证 → Ed25519 签名快照 → 官网子域机器入口。AutoOS 管理官方准入和签发策略，`auto-pacs` 持有发布记录、生成器和部署工程，AutoScape 保持文件托管及载荷所有权。
+
+## 3. 技术栈
+
+Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS 静态服务。SHA-256 与 Ed25519 走已有库或 CI 工具。开发测试钥、正式签发身份分别配置，正式私钥由受控发布环境提供。
+
+## 4. 需求分析与背景调查
+
+- 设计基线为[统一安装设计 §3.1.1](../design/official-artifact-distribution.md#1-官方索引工程与官网接入)及 [M1 路线](../roadmaps/auto-pacs-roadmap.md)。AutoMan `5ea9783` 有安装提供方和任务，已登记 006 与 008 管 Nix、WinGet。
+- [AutoScape PLAN-018](../../../auto-scape/docs/plans/archived/018-windows-installable-preview.md) 已验证 `scripts/package-preview.ps1`、自包含载荷和逐文件清单。2026-12-10 公开 Releases 页面无条目，公开附件是一项实际交付。 [AutoScape Releases](https://github.com/auto-stack/auto-scape/releases)
+- 官网已有 [VitePress 静态部署指南](../../../auto-lang/docs/guides/website-deployment-guide.md)。开工先核实实际静态托管、域名归属和 HTTPS。工程预定为 `auto-stack/auto-pacs`。2026-12-10 用户授权建立本地仓、迁入资料并开始实施。远端仓由用户建立，正式发布和域名接入由实际维护方承担。
+
+## 5. 详细设计
+
+首版固定 `stable` 渠道和 `auto-scape` 的 Windows x64 归档。记录包含包 ID、版本、目标、运行时条件、源码提交、固定 tag 的附件 URL、字节数、SHA-256、载荷清单以及浏览所需的标题、摘要、项目和 Release 链接。同一包、版本、目标的记录只对应一个摘要。生成器从受控产品名单接收记录，校验记录唯一性，并用实际下载文件比对长度与摘要。
+
+`/v1/stable/index.json` 返回单一签名封装。T-01 固定字段、原始签名字节、编码、键标识、支持的序号与到期条件，并给出正常与失败样本。签名快照含渠道、发布序号、到期时间和已审记录。发布端读取并验证候选快照后更新当前入口。失败保留原快照。若需恢复目录内容，以更高序号重新签发，保留客户端防重放状态。此阶段交付机器入口，网页目录归 [PLAN-011](011-auto-pacs-web-catalog.md)。
+
+### 规范增量
+
+| ID | 目标 | 行为变化 | 验收 |
+|---|---|---|---|
+| SD-01 | 新增 `auto-pacs/docs/specs/software/official-release-index.md` | 从安装设计草案形成可读的 v1 公共合同，记录签名字节、身份、字段、发布原子性及错误边界。 | AC-01～AC-03 |
+
+设计、路线状态随实际交付和可访问入口更新。
+
+## 6. 测试设计
+
+以下为待执行验证。用真实生成器、独立验签工具和公开 HTTPS 读回作为观察入口。
+
+| ID | 入口与设置 | 可观察结果 |
+|---|---|---|
+| V-01 | 固定记录和测试钥运行 Auto 生成器，读取输出并独立验签；相同输入重复运行 | 签名覆盖相同字节，输出可由 010 消费。保留格式、样本及摘要。 |
+| V-02 | 在已有有效快照后提交摘要错误、同版本冲突及不可获取的附件 | 构建或发布具名拒绝。旧 HTTPS 入口下一次读回仍返回原来的序号和摘要。 |
+| V-03 | 从独立机器请求 HTTPS 索引，再请求真实 Release 附件 | 证书、签名、包 ID、版本、目标、长度及独立计算的 SHA-256 与发布记录一致。 |
+
+## 7. 验收标准
+
+- **AC-01** Auto 实现的生成器和 v1 互操作样本可从固定提交复现，PLAN-010 能独立读取和验证。
+- **AC-02** 首个外部 HTTPS 快照与真实 GitHub Release 附件核对通过，证据包含 URL、提交、目标、序号、键标识与摘要。
+- **AC-03** 错误记录和发布失败都保留已服务快照；官网主站仍可访问。审阅者能独立复查 V-01～V-03。
+
+## 8. 执行步骤
+
+计划在 `D:/autostack/auto-pacs` 的 `main` 登记。预定实现工作树 `D:/autostack/.wt/pacs-009/auto-pacs`，分支 `codex/plan-009-official-index`。AutoScape 载荷走其独立 clone 及产品发布流程。同一仓的执行和复审交接使用同一份提交。
+
+- [ ] T-01 `owner_stage: work` 在 AutoPacs 定稿 v1 规范、测试钥互操作样本、正式信任入口和发布记录。核实官网部署路径、责任人及 AutoScape 发布输入，向 010 交接冻结版本。对应 AC-01。
+- [ ] T-02 `owner_stage: work` 依赖 T-01。在已建立的 `auto-pacs` 工程交付 `.at` 生成器、CI 签发接缝、验证与完整快照发布。对应 V-01、V-02。
+- [ ] T-03 `owner_stage: work` 依赖 T-01。用已验载荷入口生成 Windows x64 归档，在 AutoScape 固定 tag 的 Release 发布并回读。对应 V-03 的制品侧。
+- [ ] T-04 `owner_stage: work` 依赖 T-02、T-03。部署 HTTPS 机器入口，获取真实签名索引和附件并独立比对；把证据交给 010。对应 AC-02、AC-03。
+- [ ] T-05 `owner_stage: review` 依赖 T-04。复验 V-01～V-03，记录索引、制品、规范与生成器提交。
+
+## 9. 复审记录
+
+2026-12-10 · stage: new · PLAN-009 r1 · outcome: pass · next: work T-01。依据 AutoMan `5ea9783`、上述 §3.1.1 和归档 PLAN-018；验收尚待执行。
+
+2026-12-10 · stage: new · PLAN-009 r2 · outcome: pass。计划正文、设计与路线从 AutoMan 迁入 AutoPacs，保留原编号及验收历史。
+
+## 10. 待澄清事项
+
+T-01 由发布和官网维护方核实仓名可用性、子域静态根和正式签发环境。通过条件是明确仓库与托管归属、取得正式公钥发布方式，并确认公开附件发布方式。测试互操作先用专用测试钥。
