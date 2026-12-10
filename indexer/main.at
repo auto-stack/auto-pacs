@@ -1,0 +1,25 @@
+use release_index.render
+use std.file.read_text
+use std.file.write_text
+use std.process.args
+
+fn main() int {
+    let argv = args()
+    if argv.len() != 4 {
+        print("usage: pacs-indexer <candidate.json> <approved-repositories.json> <payload.json>")
+        return 2
+    }
+    let candidate = read_text(argv.get(1).clone())
+    let approved = read_text(argv.get(2).clone())
+    try {
+        let payload = render(candidate, approved)
+        if write_text(argv.get(3).clone(), payload) != 0 {
+            print("could not write generated index payload")
+            return 1
+        }
+    } catch diagnostic {
+        print(diagnostic)
+        return 1
+    }
+    return 0
+}

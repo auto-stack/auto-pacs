@@ -1,0 +1,94 @@
+use std.json.JsonValue
+use std.json.parse_strict
+
+fn require_text(value str, field str) {
+    if value.len() == 0 {
+        fail(`empty release field: ${field}`)
+    }
+}
+
+fn release_identity(record JsonValue) Str {
+    let id = record.get_str("id")
+    let version = record.get_str("version")
+    let os = record.get_str("os")
+    let arch = record.get_str("arch")
+    return `${id} ${version} ${os} ${arch}`
+}
+
+fn validate_release(record JsonValue, approved JsonValue) Str {
+    if !record.is_object() {
+        fail("artifact must be an object")
+    }
+    let id = record.get_str("id")
+    let version = record.get_str("version")
+    let os = record.get_str("os")
+    let arch = record.get_str("arch")
+    let repository = record.get_str("repository_url")
+    require_text(version, "version")
+    if !approved.has_key(id) {
+        fail(`unapproved package: ${id}`)
+    }
+    if repository != approved.get_str(id) {
+        fail(`unapproved repository: ${id}`)
+    }
+    if os != "windows" || arch != "x86_64" || record.get_str("archive") != "zip" {
+        fail("unsupported artifact target or format")
+    }
+    require_text(record.get_str("title"), "title")
+    require_text(record.get_str("summary"), "summary")
+    require_text(record.get_str("url"), "url")
+    require_text(record.get_str("release_url"), "release_url")
+    require_text(record.get_str("manifest_path"), "manifest_path")
+    require_text(record.get_str("entrypoint"), "entrypoint")
+    if record.get_str("source_commit").len() != 40 || record.get_str("sha256").len() != 64 {
+        fail("invalid artifact commit or SHA-256 length")
+    }
+    if record.get_i64("bytes") <= 0 {
+        fail("invalid artifact byte length")
+    }
+    let runtimes = record.get("runtime_requirements") ?? parse_strict("null")
+    if !runtimes.is_array() {
+        fail("runtime_requirements must be an array")
+    }
+    var index = 0
+    for index < runtimes.len() {
+        let runtime = runtimes.at(index)
+        require_text(runtime.get_str("id"), "id")
+        require_text(runtime.get_str("name"), "name")
+        index = index + 1
+    }
+    return `${id} ${version} ${os} ${arch}`
+}
+
+pub fn render(candidate Str, approvals Str) Str {
+    let doc = parse_strict(candidate)
+    let approved = parse_strict(approvals)
+    if !doc.is_object() || !approved.is_object() {
+        fail("candidate and repository approvals must be objects")
+    }
+    if doc.get_str("schema") != "auto-pacs-index/1" || doc.get_str("channel") != "stable" {
+        fail("unsupported index schema or channel")
+    }
+    let sequence = doc.get_i64("sequence")
+    if sequence < 1 || sequence > 9007199254740991i64 {
+        fail("invalid index sequence")
+    }
+    require_text(doc.get_str("expires_at"), "expires_at")
+    let artifacts = doc.get("artifacts") ?? parse_strict("null")
+    if !artifacts.is_array() || artifacts.len() == 0 {
+        fail("artifacts must be a nonempty array")
+    }
+    var index = 0
+    for index < artifacts.len() {
+        let identity = validate_release(artifacts.at(index), approved.clone())
+        var previous = 0
+        for previous < index {
+            if release_identity(artifacts.at(previous)) == identity {
+                fail(`duplicate artifact identity: ${identity}`)
+            }
+            previous = previous + 1
+        }
+        index = index + 1
+    }
+    return doc.to_json()
+}
