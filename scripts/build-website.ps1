@@ -34,7 +34,6 @@ try {
 $dist = Join-Path $project 'gen/front/vue/dist'
 $html = Join-Path $dist 'index.html'
 if (!(Test-Path -LiteralPath $html -PathType Leaf)) { throw "Missing build output: $html" }
-$previewDir = Join-Path $dist 'v1/preview'
-New-Item -ItemType Directory -Path $previewDir -Force | Out-Null
-Copy-Item -LiteralPath $index -Destination (Join-Path $previewDir 'index.json')
+& node (Join-Path $PSScriptRoot 'finalize-website.mjs') $dist $index
+if ($LASTEXITCODE -ne 0) { throw 'Could not assemble the AutoPacs pages' }
 Write-Output "AutoPacs distribution: $dist"

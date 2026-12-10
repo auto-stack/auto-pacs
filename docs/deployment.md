@@ -25,7 +25,8 @@ DNS 在 `auto-lang.cn` 下增加 `pacs` 的 A 记录，值为 `112.74.45.241`。
 
 ## 访问检查
 
-- 网站首页显示 A2Vue 生成的目录预览及真实 AutoScape Release 下载入口。
+- 网站首页显示 A2Vue 生成的目录，支持搜索、平台筛选和清除条件。软件详情位于 `/packages/auto-scape/`，可直接访问或刷新。页面正文由 AutoUI 生成，浏览器脚本处理 URL 查询参数、过滤和校验值复制。
+- 详情页展示 AutoScape 的实际平台、版本、运行时要求和 GitHub Release 链接。安装区使用 ZIP 下载和 SHA-256，安装命令在 PLAN-002 验收后开放。
 - `/v1/preview/index.json` 以 JSON 原样返回预览签名快照。
 - 原官网 `https://auto-lang.cn/` 继续正常访问。正式签名渠道 `/v1/stable/index.json` 随 PLAN-001 的正式签发交付。
 

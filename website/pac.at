@@ -5,3 +5,4 @@ render: "vue"
 title: "AutoPacs"
 theme: "light"
 accent: "indigo"
+shadcn: off

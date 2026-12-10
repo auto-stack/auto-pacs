@@ -1,45 +1,196 @@
 widget App {
     view {
-        col {
-            row {
-                text "AutoPacs" { style: "text-xl font-bold tracking-tight text-slate-950" }
-                link (href: "https://auto-lang.cn/", text: "Auto Language ↗") {
-                    style: "text-sm font-medium text-indigo-700"
-                }
-                style: "mx-auto flex w-full max-w-5xl items-center justify-between border-b border-slate-200 px-6 py-5"
-            }
-            col {
-                text "Auto 软件目录" {
-                    style: "text-4xl font-bold tracking-tight text-slate-950"
-                }
-                text "查找 Auto 生态的官方软件与发布文件。" {
-                    style: "text-base text-slate-600"
-                }
-                col {
-                    row {
-                        text "__PACKAGE_TITLE__" { style: "text-2xl font-semibold text-slate-950" }
-                        text "__PACKAGE_VERSION__" { style: "text-sm font-medium text-slate-600" }
-                        style: "flex flex-wrap items-baseline justify-between gap-2"
-                    }
-                    text "__PACKAGE_SUMMARY__" { style: "text-sm text-slate-600" }
-                    text "__PACKAGE_TARGET__" { style: "text-sm text-slate-600" }
-                    row {
-                        link (href: "__PACKAGE_RELEASE_URL__", text: "查看 GitHub Release ↗") {
-                            style: "font-medium text-indigo-700"
+        div {
+            header {
+                div {
+                    div {
+                        link (href: "/") {
+                            icon (name: "package", size: 30)
+                            text "AutoPacs"
                         }
-                        link (href: "__PACKAGE_ASSET_URL__", text: "下载 ZIP") {
-                            style: "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white"
-                        }
-                        style: "flex flex-wrap items-center gap-4 pt-2"
+                        style: "pacs-brand"
                     }
-                    style: "mt-5 w-full gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+                    nav {
+                        link (href: "/", text: "Catalog")
+                        style: "pacs-navigation"
+                    }
+                    div {
+                        link (href: "https://auto-lang.cn/", text: "Auto Language ↗")
+                        style: "pacs-language"
+                    }
+                    style: "pacs-header-inner"
                 }
-                link (href: "/v1/preview/index.json", text: "签名索引预览") {
-                    style: "pt-3 text-sm font-medium text-indigo-700"
-                }
-                style: "mx-auto w-full max-w-5xl gap-3 px-6 py-12"
+                style: "pacs-header"
             }
-            style: "min-h-screen w-full items-stretch bg-slate-50 text-slate-900"
+            main {
+                h1 {
+                    text "Auto software"
+                    style: "pacs-catalog-title"
+                }
+                p {
+                    text "Find official apps and tools for AutoOS."
+                    style: "pacs-catalog-intro"
+                }
+                div {
+                    div {
+                        icon (name: "search", size: 22)
+                        label (for: "package-search") {
+                            text "Search packages"
+                            style: "pacs-visually-hidden"
+                        }
+                        input (id: "package-search", type: "search", placeholder: "Search packages")
+                        native_button (type: "button", title: "Clear search text") {
+                            text "×"
+                            style: "pacs-clear-query"
+                        }
+                        style: "pacs-search-control"
+                    }
+                    label (for: "package-platform") {
+                        text "Filter by platform"
+                        style: "pacs-visually-hidden"
+                    }
+                    native_select (id: "package-platform") {
+                        option (value: "") { text "All platforms" }
+                        option (value: "__PACKAGE_TARGET__") { text "__PACKAGE_TARGET__" }
+                        style: "pacs-platform"
+                    }
+                    style: "pacs-filters"
+                }
+                p (role: "status") {
+                    text "1 package found"
+                    style: "pacs-result-count"
+                }
+                div {
+                    link (href: "__PACKAGE_DETAIL_PATH__") {
+                        div {
+                            icon (name: "app-window", size: 26)
+                            style: "pacs-app-icon"
+                        }
+                        div {
+                            h2 { text "__PACKAGE_TITLE__" }
+                            p { text "__PACKAGE_SUMMARY__" }
+                            style: "pacs-package-text"
+                        }
+                        text "__PACKAGE_TARGET__" { style: "pacs-package-platform" }
+                        text "v__PACKAGE_VERSION__" { style: "pacs-package-version" }
+                        icon (name: "chevron-right", size: 21)
+                    }
+                    style: "pacs-catalog-row"
+                }
+                div {
+                    icon (name: "search", size: 52)
+                    h2 { text "No packages found" }
+                    p { text "Try another name or clear your filters." }
+                    native_button (type: "button") {
+                        text "Clear search"
+                        style: "pacs-primary-button pacs-reset-empty"
+                    }
+                    style: "pacs-empty"
+                }
+                native_button (type: "button") {
+                    text "Clear filters"
+                    style: "pacs-reset"
+                }
+                footer {
+                    div {
+                        icon (name: "book-open", size: 22)
+                        link (href: "__PACKAGE_DETAIL_PATH__#install", text: "Downloading official releases")
+                        style: "pacs-guide"
+                    }
+                    link (href: "/v1/preview/index.json", text: "Signed index preview")
+                    style: "pacs-footer"
+                }
+                style: "pacs-page pacs-catalog"
+            }
+            main {
+                nav (title: "Breadcrumb") {
+                    link (href: "/", text: "Catalog")
+                    text "/"
+                    text "__PACKAGE_TITLE__"
+                    style: "pacs-breadcrumb"
+                }
+                div {
+                    div {
+                        icon (name: "app-window", size: 48)
+                        style: "pacs-app-icon"
+                    }
+                    div {
+                        h1 { text "__PACKAGE_TITLE__" }
+                        p { text "__PACKAGE_SUMMARY__" }
+                    }
+                    style: "pacs-package-hero"
+                }
+                div {
+                    div {
+                        section (id: "install") {
+                            h2 { text "Install" }
+                            p { text "Download the __PACKAGE_TARGET__ ZIP from GitHub and extract it to run __PACKAGE_TITLE__." }
+                            div {
+                                link (href: "__PACKAGE_ASSET_URL__", text: "Download ZIP ↗")
+                                style: "pacs-download"
+                            }
+                            div {
+                                div {
+                                    p { text "SHA-256" }
+                                    code { text "__PACKAGE_SHA256__" }
+                                }
+                                native_button (type: "button") {
+                                    icon (name: "copy", size: 17)
+                                    text "Copy"
+                                    style: "pacs-copy"
+                                }
+                                style: "pacs-checksum"
+                            }
+                            p (role: "status") { style: "pacs-copy-status" }
+                            style: "pacs-panel"
+                        }
+                        section {
+                            h2 { text "Release files" }
+                            table {
+                                thead {
+                                    tr {
+                                        th (scope: "col") { text "Version" }
+                                        th (scope: "col") { text "Platform" }
+                                        th (scope: "col") { text "Download" }
+                                    }
+                                }
+                                tbody {
+                                    tr {
+                                        td { text "v__PACKAGE_VERSION__" }
+                                        td { text "__PACKAGE_TARGET__" }
+                                        td { link (href: "__PACKAGE_RELEASE_URL__", text: "GitHub Release ↗") }
+                                    }
+                                }
+                            }
+                            style: "pacs-panel pacs-releases"
+                        }
+                        style: "pacs-detail-main"
+                    }
+                    aside {
+                        h2 { text "Package details" }
+                        dl {
+                            dt { text "Package ID" }
+                            dd { code { text "__PACKAGE_ID__" } }
+                            dt { text "Runtime requirements" }
+                            dd {
+                                ul {
+                                    li { text "__PACKAGE_RUNTIME_PRIMARY__" }
+                                    li { text "__PACKAGE_RUNTIME_SECONDARY__" }
+                                }
+                            }
+                        }
+                        link (href: "__PACKAGE_REPOSITORY_URL__", text: "Source repository ↗")
+                        style: "pacs-panel pacs-metadata"
+                    }
+                    style: "pacs-detail-layout"
+                }
+                footer {
+                    link (href: "/v1/preview/index.json", text: "Signed index preview")
+                    style: "pacs-footer pacs-detail-footer"
+                }
+                style: "pacs-page pacs-detail"
+            }
+            style: "pacs-site"
         }
     }
 }

@@ -20,15 +20,21 @@ if (envelope.schema !== "auto-pacs-index-envelope/1" || index.schema !== "auto-p
 }
 const artifact = index.artifacts[0];
 const replacements = {
+  PACKAGE_ID: artifact.id,
   PACKAGE_TITLE: artifact.title,
   PACKAGE_VERSION: artifact.version,
   PACKAGE_SUMMARY: artifact.summary,
   PACKAGE_TARGET: artifact.os === "windows" && artifact.arch === "x86_64" ? "Windows x64" : null,
+  PACKAGE_DETAIL_PATH: `/packages/${artifact.id}/`,
+  PACKAGE_SHA256: artifact.sha256,
+  PACKAGE_REPOSITORY_URL: artifact.repository_url,
   PACKAGE_RELEASE_URL: artifact.release_url,
   PACKAGE_ASSET_URL: artifact.url,
+  PACKAGE_RUNTIME_PRIMARY: artifact.runtime_requirements[0]?.name,
+  PACKAGE_RUNTIME_SECONDARY: artifact.runtime_requirements[1]?.name,
 };
 const app = (await readFile(resolve(source, "src/front/app.at"), "utf8")).replace(
-  /__([A-Z_]+)__/gu,
+  /__([A-Z0-9_]+)__/gu,
   (_, field) => {
     if (typeof replacements[field] !== "string") throw new Error(`invalid website field: ${field}`);
     return JSON.stringify(replacements[field]).slice(1, -1);
