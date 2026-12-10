@@ -1,11 +1,11 @@
 ---
 plan_id: PLAN-002
-status: drafting
+status: executing
 feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-10
-plan_revision: 2
+plan_revision: 3
 depends_on: [PLAN-001]
 current_step: 0
 total_steps: 5
@@ -44,6 +44,10 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 第一版下载完整归档。校验归档摘要和长度，暂存时限制文件路径在自有目录内，核对逐文件清单及声明入口。以活动安装记录的原子提交作为成功边界。保留可从清单和已安装文件重建的校验结果。路径、用户状态及安装源可通过 inventory 回读。更新、回滚、桌面注册和 CLI 自举分别沿后续路线交付，当前动作列表只显示支持的操作。复用既有 `auto.install/1` 回读形态并保持宿主调用语义。
 
+首次交互式 Windows 原生安装列出可用盘符，先选盘，再接受或修改该盘上的默认绝对目录。系统盘默认 `%LOCALAPPDATA%\Auto\Apps`，其他盘默认 `<盘符>:\Auto\Apps`。确认提交后保存该 profile 的目录，后续按同一目录安装。`--yes` 在未设目录时使用默认目录，旧宿主管理器仍按原路径工作。下载 ZIP 仅用于此次暂存，校验、解包完成后清理。原生更新和卸载保留到后续任务。
+
+正式入口为 `https://pacs.auto-lang.cn/v1/stable/index.json`，通过 profile 中预置的官方公钥信任配置启用。联调显式选择 `AUTO_PACS_PREVIEW=1`，从同域 `/v1/preview/index.json` 使用固定预览公钥验证真实 HTTPS 安装闭环。预览与正式渠道分别记录已接受的序号。
+
 ### 规范增量
 
 | ID | 目标 | 行为变化 | 验收 |
@@ -54,11 +58,11 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 ## 6. 测试设计
 
-全部待执行。使用 001 的互操作样本、独立 HTTPS 获取到的正式索引和干净 Windows x64 普通账户。
+已完成线上预览阶段的 Windows x64 隔离 profile 验证和受影响的核心回归，见 §9。正式索引和独立干净 Windows 验机用于最终验收。
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
-| V-01 | 干净机 Core `cargo build --locked --manifest-path core/Cargo.toml -p auto --no-default-features --features core` 的预构建产物；执行 `auto install auto-scape` 和 `auto install inventory` | 跟踪真实 HTTPS 请求、制品摘要与激活记录，读取已安装版本，从声明入口实际打开 AutoScape。目标机没有 Git、Rust 或源码。 |
+| V-01 | 干净 Windows x64 用户 profile 使用预构建 Core CLI；执行 `auto install auto-scape` 和 `auto install inventory`。正式签发前显式走线上预览渠道做阶段验证。 | 验证首次盘符、默认及自定义目录、后续复用、下载和安装摘要、ZIP 清理，以及从声明入口启动。正式验收机没有 Git、Rust 或源码。 |
 | V-02 | 用样本测试配置投放坏签名、过期或倒退索引、同序号不同有效负载、目标不兼容、摘要损坏、越界归档 | 真实 CLI 按阶段拒绝，读回现役目录和记录的摘要。先用有效样本确认入口工作，再比较失败结果。 |
 | V-03 | 暂存后、激活前终止进程并重新打开 CLI；并发重复提交同一任务 | 首次未完成记录可核对，重试后只有一个有效安装，成功可在新进程读回。 |
 | V-04 | 运行 Core 安装 CLI 套件和安装核心测试；对接 006、008 的替身 fixture | Nix、WinGet 路由、`auto.install/1` 和配置安装路径保持兼容。 |
@@ -73,7 +77,7 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 ## 8. 执行步骤
 
-计划在 AutoPacs 跟踪，预定 AutoMan 实现工作树 `D:/autostack/.wt/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`。001 提供者发布权限留在 001，002 使用可读的正式索引和制品。
+计划在 AutoPacs 跟踪。AutoMan 实现使用 `C:/Users/zhaop/.codex/worktrees/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`。001 提供者发布权限留在 001，002 使用公开预览索引进行阶段验证、使用正式索引进行最终验收。
 
 - [ ] T-01 `owner_stage: work` 消费 001 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
 - [ ] T-02 `owner_stage: work` 依赖 T-01。在现有 CLI 和任务系统接入下载、暂存、校验、原子激活和 inventory 回读。对应 V-02、V-03。
@@ -88,6 +92,15 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 2026-12-10 · stage: new · PLAN-010 r2 · outcome: pass。计划正文、设计与路线从 AutoMan 迁入 AutoPacs，保留原编号及验收历史。
 
 2026-12-10 · 编号迁移 · AutoMan 原稿 / AutoPacs 旧编号 PLAN-010 → AutoPacs PLAN-002 r2。保留任务、验收与上述历史记录。
+
+2026-12-10 · stage: new · PLAN-002 r3 · outcome: pass · next: work。用户明确首装两步选址、安装后清理下载 ZIP，并将 update/remove 留到后续验证。以 AutoMan `0fc49c7` 的现有 CLI、提供方和任务实现为基线。确认 AutoPacs 预览端点 200、正式端点 404。
+
+2026-12-10 · stage: work · r3 · outcome: partial · AutoMan 工作树 `C:/Users/zhaop/.codex/worktrees/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`，实现 `12f8268`。实际构建用 `cargo build --locked --offline --manifest-path core/Cargo.toml -p auto --no-default-features --features core`，最终 debug CLI SHA-256 `eb0115ea69a754df88d8fa6b3ce89b8f10b9c6c772bba229a51c44c27935aef3`。依赖工作树为 AutoLang `344ca261d9`、AutoWeb `ad00b68`、AutoDown `6cdc263`、AutoUI `ff072008`、AutoAI `e7a00bd`、AutoShell `ed1026e`。
+
+- V-01 预览。在 Windows x64 的独立测试 profile，`AUTO_PACS_PREVIEW=1` 时由公开索引查到 AutoScape v0.1.0，从 GitHub 获取 55,808,897 字节 ZIP 并校验签名、归档及逐文件清单。真实终端分别接受 C 盘默认目录和 D 盘带空格的自定义目录，写入默认设置并回读同一安装。两次从任务创建到成功分别为 6.134 秒和 6.296 秒，首轮未优化的实际下载耗时 11.58 秒。安装 ZIP 与暂存目录均已清理，取消和落点冲突未保存目录，重复安装保留一条成功记录。以仅含 Windows 系统目录的 PATH 从安装目录启动 AutoScape，Counter、Todo 均成功打开。
+- V-02 部分与 V-04 受影响范围。安装核心、Nix 与 WinGet 共 28 个用例通过，其中覆盖签名字节、到期、序号倒退及归档路径拒绝。运行时间分别为单元 0.02 秒、核心 0.50 秒、Nix 0.88 秒、WinGet 1.20 秒。Core `plan006_install_cli` 6 个用例通过（1.16 秒），包含 `auto env install` 兼容和双进程幂等。上述测试复用显式预构建产物。V-03 完整断点注入、未覆盖的 V-02 负例和正式 V-01/T-04 仍待执行。
+- 构建、浏览和安装证据存于 `D:/autostack/plan-artifacts/auto-pacs/plan-002/`。PLAN-001 的正式索引和签名公钥仍是最终验收条件。原生 update 和 remove/uninstall 留到后续工作。
+- 最终二进制的追加复测仍可读取线上预览索引。GitHub 连接在该次 ZIP 请求中失败，同时间独立 HEAD 请求也超时。任务返回可重试失败，测试目录里没有应用、ZIP 或残留暂存。此前 C/D 盘成功安装使用了同一安装实现，最终修订额外验证了目标目录已存在时的保护分支。
 
 ## 10. 待澄清事项
 
