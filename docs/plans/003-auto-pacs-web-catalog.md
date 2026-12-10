@@ -97,6 +97,8 @@ Auto Language 官网在 `auto-lang/website` 使用 VitePress，有[静态部署�
 
 Edge 对公开域名核验了目录、搜索、无结果、详情和 390px 单列详情，验证键盘进详情、直接地址刷新、实际下载链接及 SHA-256 复制反馈。公开索引字节与 PLAN-001 Release 快照一致，使用独立公钥验证 Ed25519 签名成功。构建拒绝修改过的快照字节，原官网 HTTPS 返回 200。浏览器脚本、截图与构建日志在 `D:/autostack/plan-artifacts/auto-pacs/plan-003/`。T-02 的安装命令与 T-03 的正式索引、官网导航和 CLI 仍依赖 PLAN-001/002。
 
+2026-12-10 · stage: review · review_scope: phase · `v0.1.0` 目录预览通过，复核源码 `f89ecf1`，发布边界与线上复测见[阶段复核](../reviews/003-web-catalog-v0.1.0.md)。完整计划继续执行。
+
 ## 10. 待澄清事项
 
 T-01 确认实际可用的 AutoUI A2Vue 工具链和静态路由方案。官网维护方在 T-03 明确导航位置和部署方式。部署验收以前置 Plan 的公开索引及真实 CLI 记录为准。
