@@ -1,6 +1,6 @@
 # AutoPacs 官方制品索引 v1
 
-PLAN-009 的生产者与 PLAN-010 的消费者共用本合同。公开稳定渠道的预定地址为 `https://pac.auto-lang.cn/v1/stable/index.json`。
+AutoPacs PLAN-001 的生产者与 PLAN-002 的消费者共用本合同。公开稳定渠道的预定地址为 `https://pac.auto-lang.cn/v1/stable/index.json`。
 
 ## 签名封装
 
