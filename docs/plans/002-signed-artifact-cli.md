@@ -5,7 +5,7 @@ feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-10
-plan_revision: 4
+plan_revision: 5
 depends_on: [PLAN-001]
 current_step: 0
 total_steps: 5
@@ -44,7 +44,9 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 第一版下载完整归档。校验归档摘要和长度，暂存时限制文件路径在自有目录内，核对逐文件清单及声明入口。以活动安装记录的原子提交作为成功边界。保留可从清单和已安装文件重建的校验结果。路径、用户状态及安装源可通过 inventory 回读。更新、回滚、桌面注册和 CLI 自举分别沿后续路线交付，当前动作列表只显示支持的操作。复用既有 `auto.install/1` 回读形态并保持宿主调用语义。
 
-首次交互式 Windows 原生安装列出可用盘符，先选盘，再接受或修改该盘上的默认绝对目录。系统盘默认 `%LOCALAPPDATA%\Auto\Apps`，其他盘默认 `<盘符>:\Auto\Apps`。确认提交后保存该 profile 的目录，后续按同一目录安装。`--yes` 在未设目录时使用默认目录，旧宿主管理器仍按原路径工作。下载 ZIP 仅用于此次暂存，校验、解包完成后清理。原生更新和卸载保留到后续任务。
+首次交互式 Windows 原生安装分两步，先选本地固定盘符，再确认该盘上的统一安装根。用户应用数据所在盘默认 `%LOCALAPPDATA%\auto`，其他盘默认 `<盘符>:\auto`，例如 `D:\Tools\auto`。确认提交后保存该根供后续安装复用。`--yes` 在首次安装采用默认根。
+
+制品位于 `<根>\apps\<包 ID>`，小型启动器位于 `<根>\bin\<包 ID>.exe`。启动器转发参数与退出码。默认 profile 将统一的 `bin` 目录添加到 Windows 用户 PATH 一次。旧版 `Auto\Apps` 配置归并到 `auto` 根，之前选过其他目录的用户仍能从原处回读旧应用。已有安装的文件保持在原位置。下载 ZIP 校验、解包后清理。
 
 正式入口为 `https://pacs.auto-lang.cn/v1/stable/index.json`，通过 profile 中预置的官方公钥信任配置启用。联调显式选择 `AUTO_PACS_PREVIEW=1`，从同域 `/v1/preview/index.json` 使用固定预览公钥验证真实 HTTPS 安装闭环。预览与正式渠道分别记录已接受的序号。
 
@@ -69,6 +71,7 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 | V-03 | 暂存后、激活前终止进程并重新打开 CLI；并发重复提交同一任务 | 首次未完成记录可核对，重试后只有一个有效安装，成功可在新进程读回。 |
 | V-04 | 运行 Core 安装 CLI 套件和安装核心测试；对接 006、008 的替身 fixture | Nix、WinGet 路由、`auto.install/1` 和配置安装路径保持兼容。 |
 | V-05 | 真实 PowerShell 终端使用 v2rayN HTTP 代理安装；再改用不可达代理并保留索引直连 | 选盘、目录和确认分步呈现，实际下载字节推进、失败有代理提示且不显示任务 JSON。显式 JSON 回读仍可解析。 |
+| V-06 | 在 Windows 隔离 profile 交互选择 D 盘和含空格的统一根，再用另一 profile 执行 `--yes`。在原 profile 回读已安装应用。 | 两个新 profile 都形成 `apps` 和 `bin`，安装设置保存根目录。启动器可从 PATH 解析并传递参数与退出码。旧记录沿原路径回读。 |
 
 测试运行命令为 `cargo tcore` 和 `cargo test -p auto-man-install`。工作阶段在证据中记录准确过滤器及命中的新增用例。
 
@@ -112,6 +115,10 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 安装核心 29 项、Core `plan006_install_cli` 6 项通过。安装单元、核心、Nix、WinGet 测试分别用时 0.03、0.54、1.04、1.82 秒；CLI 集成用时 2.68 秒。完整候选位于 `D:/autostack/plan-artifacts/auto-pacs/plan-002/full-target/debug/auto.exe`，日志与隔离 profile 位于同一证据根。交互式、追加式和机器可读输出的分流参考 [pnpm reporter](https://pnpm.io/cli/install#--reportername)。
 
 2026-12-10 · stage: work · r4 代理复验。旧候选以 `http://127.0.0.1:10809` 建立了到本机代理端口的 TCP 连接并完成安装（任务用时 10.18 秒）；故意写入 `http\://` 时观察到进程直连 GitHub 和 CDN。AutoMan `384a8de` 显式解析代理配置、保留 `NO_PROXY` 匹配、拒绝畸形代理地址并在连接失败时报告已配置的代理主机和端口。新的完整候选 SHA-256 为 `de74005dd2844cb615a555a769d102cc4685d54a87a6deb48888ac3b624feada`。畸形地址在联网前返回 `invalid_argument`；有效地址建立 `127.0.0.1:10809` 连接并收到 4,793,076 字节，慢速探测在 75 秒的采样上限停止。不可达代理的终端提示经过实测，代理解析和索引共 4 个单测通过（0.12 秒）。
+
+2026-12-10 · stage: work · r5 · V-06 通过。AutoMan 实现 `f0aaca4`，完整候选 SHA-256 为 `19b4e19edab403826a0f635c610d793c92a5e3498b6b458763b56008e22e853f`。用公开预览索引和 AutoScape 0.1.0 复验 D 盘带空格自定义根与首次 `--yes` 的默认根。两个隔离 profile 均生成应用目录和 233,472 字节的启动器，清理下载 ZIP。当前测试 shell 从 PATH 运行 `auto-scape --version`，无效参数的退出码 2 透传，用户 PATH 的注册表原值保持一致。现有用户 profile 的应用仍能回读并运行。
+
+安装核心在串行模式通过 36 项，Core CLI 通过 6 项。Nix 替身的用例并行运行时共享故障注入环境变量，串行结果覆盖完整安装、更新和卸载。验证日志和脚本在本计划的证据根。
 
 ## 10. 待澄清事项
 
