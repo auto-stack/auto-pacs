@@ -18,7 +18,7 @@ touched_goals: []
 
 ## 0. 变更摘要
 
-用独立 `auto-pacs` 工程建立 Auto 官方索引发布链，服务地址拟用 `pac.auto-lang.cn`。第一份真实索引收录 AutoScape Windows x64 的公开 GitHub Release 附件。
+用独立 `auto-pacs` 工程建立 Auto 官方索引发布链，服务地址为 `pacs.auto-lang.cn`。第一份真实索引收录 AutoScape Windows x64 的公开 GitHub Release 附件。
 
 ## 1. 目标
 
@@ -96,7 +96,9 @@ AutoScape 采用公开 `main` 可达且与原复审源码一致的提交 `0169b3
 
 使用真实归档经 A2R 生成、预览钥签发并更新快照。随后从公开 HTTPS 地址匿名读回：`publish-index.mjs verify` 和独立 Python/OpenSSL 路径均通过 Ed25519 验签，分别下载并校验完整 ZIP。索引序号为 1，键标识为 `preview-20261210`，载荷 SHA-256 为 `8330adbf808ccba2fecc3cf450206107f622f8d05e17451726b293b721200b1e`，预览公钥 PEM 的 SHA-256 为 `455177004c3072e5ec93b33bd093f37e563dfc60a2a2b029815fe0a09557b7a1`。读回 ZIP 中的版本和源码提交与签名记录一致。 [AutoPacs 签名索引预览](https://github.com/auto-stack/auto-pacs/releases/tag/plan-001-index-preview)
 
-本机原始证据位于 `D:/autostack/plan-artifacts/auto-pacs/plan-001/`，含构建收据、GitHub Release 回执及两条匿名读回记录。正式 `pac.auto-lang.cn` 当前为 NXDOMAIN，GitHub Pages 尚未配置。T-01 的正式信任交接与 T-04 的正式域名、正式密钥及独立机器读回仍待完成，保留 T-05 独立复审。
+本机原始证据位于 `D:/autostack/plan-artifacts/auto-pacs/plan-001/`，含构建收据、GitHub Release 回执及两条匿名读回记录。首次记录时拟用的 `pac.auto-lang.cn` 为 NXDOMAIN。T-01 的正式信任交接与 T-04 的正式签发及独立机器读回仍待完成，保留 T-05 独立复审。
+
+2026-12-10 · PLAN-003 已由独立 Nginx 虚拟主机部署目录预览。公开路径 `https://pacs.auto-lang.cn/v1/preview/index.json` 可读取同一预览快照并通过独立 Ed25519 验证。正式 `/v1/stable/index.json` 等待官方签发。
 
 ## 10. 待澄清事项
 

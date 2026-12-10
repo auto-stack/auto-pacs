@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-003
-status: drafting
+status: executing
 feature_name: AutoPacs 官网页面与软件目录
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-10
 plan_revision: 2
 depends_on: [PLAN-001, PLAN-002]
-current_step: 0
+current_step: 1
 total_steps: 4
 supersedes_spec_components: []
 new_spec_components: []
@@ -18,7 +18,7 @@ touched_goals: []
 
 ## 0. 变更摘要
 
-在 `auto-pacs` 工程用 AutoUI 交付面向人的官方软件目录，将 Auto Language 官网入口连到 `pac.auto-lang.cn`。
+在 `auto-pacs` 工程用 AutoUI 交付面向人的官方软件目录，将 Auto Language 官网入口连到 `pacs.auto-lang.cn`。
 
 ## 1. 目标
 
@@ -62,7 +62,7 @@ Auto Language 官网在 `auto-lang/website` 使用 VitePress，有[静态部署�
 
 ## 6. 测试设计
 
-全部待执行。工作阶段记录实际 Auto 生成命令、工具链版本、构建产物和浏览器用例。
+公开目录预览已验证 A2Vue、搜索和详情。正式安装命令和官网导航仍待验证，实际结果见 §9。
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
@@ -80,7 +80,7 @@ Auto Language 官网在 `auto-lang/website` 使用 VitePress，有[静态部署�
 
 计划在 `D:/autostack/auto-pacs` 的 `main` 登记。页面实现使用 `D:/autostack/.wt/pacs-003/auto-pacs` 和 `codex/plan-003-web-catalog`。官网链接在同组 AutoLang 工作树中处理，预定 `D:/autostack/.wt/pacs-003/auto-lang`，分支 `codex/plan-003-auto-pacs-link`。范围是官网导航及回归验证，部署权限沿官网工作流。
 
-- [ ] T-01 `owner_stage: work` 消费 001 的记录格式，验证固定 AutoUI A2Vue 工具链能生成可静态部署的目录及直接详情路径。记录真实命令。对应 AC-01。
+- [x] T-01 `owner_stage: work` 消费 001 的记录格式，验证固定 AutoUI A2Vue 工具链能生成可静态部署的目录及直接详情路径。记录真实命令。对应 AC-01。
 - [ ] T-02 `owner_stage: work` 依赖 T-01。实现列表、搜索及详情，建立发布输入对账与浏览器用例。对应 V-01、V-02。
 - [ ] T-03 `owner_stage: work` 依赖 T-02 和 001、002 的真实结果。发布子域目录并接官网链接，核对实际页面、机器索引和 CLI。对应 V-03。
 - [ ] T-04 `owner_stage: review` 依赖 T-03。独立复查官网入口、真实浏览路径和数据来源，绑定证据与各仓提交。
@@ -92,6 +92,10 @@ Auto Language 官网在 `auto-lang/website` 使用 VitePress，有[静态部署�
 2026-12-10 · stage: new · PLAN-011 r2 · outcome: pass。计划正文、设计与路线从 AutoMan 迁入 AutoPacs，保留原编号及验收历史。
 
 2026-12-10 · 编号迁移 · AutoMan 原稿 / AutoPacs 旧编号 PLAN-011 → AutoPacs PLAN-003 r2。保留任务、验收与上述历史记录。
+
+2026-12-10 · stage: work · r2 · T-01 完成，T-02/T-03 部分验证。工作树 `D:/autostack/.wt/pacs-003/auto-pacs`，分支 `codex/plan-003-web-catalog`，基线 `ac5c124`，交付代码 `7b0c242`。AutoMan `0fc49c7` 与 AutoUI `3761d5cb` 主检出中的 debug 工具通过 `scripts/build-website.ps1 -ArtifactRoot <证据目录> -IndexFile <固定预览索引>` 调用 `auto build --render vue`，再通过 `scripts/deploy-website.ps1 -DistDir <生成目录>` 部署归档 `3cc5017ab6cd2fed62bdcb5a6511447e12f107f709806d2a0a1385b67c5b8bac`。
+
+Edge 对公开域名核验了目录、搜索、无结果、详情和 390px 单列详情，验证键盘进详情、直接地址刷新、实际下载链接及 SHA-256 复制反馈。公开索引字节与 PLAN-001 Release 快照一致，使用独立公钥验证 Ed25519 签名成功。构建拒绝修改过的快照字节，原官网 HTTPS 返回 200。浏览器脚本、截图与构建日志在 `D:/autostack/plan-artifacts/auto-pacs/plan-003/`。T-02 的安装命令与 T-03 的正式索引、官网导航和 CLI 仍依赖 PLAN-001/002。
 
 ## 10. 待澄清事项
 
