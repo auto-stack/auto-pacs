@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-009
-status: drafting
+status: executing
 feature_name: Auto 官方制品发布与签名索引
 author: [Codex]
 created_at: 2026-12-10
@@ -83,6 +83,10 @@ Auto `.at`、固定版本的 AutoMan 工具链、GitHub Releases 附件和 HTTPS
 2026-12-10 · stage: new · PLAN-009 r1 · outcome: pass · next: work T-01。依据 AutoMan `5ea9783`、上述 §3.1.1 和归档 PLAN-018；验收尚待执行。
 
 2026-12-10 · stage: new · PLAN-009 r2 · outcome: pass。计划正文、设计与路线从 AutoMan 迁入 AutoPacs，保留原编号及验收历史。
+
+2026-12-10 · stage: work · PLAN-009 r2 · worktree: `D:/autostack/.wt/pacs-009/auto-pacs` · branch: `codex/plan-009-official-index` · base: `3d2b6e1`。实施签名格式和索引生成，本地验证使用专用测试钥。
+
+2026-12-10 · stage: work · PLAN-009 r2 · commit: `0600545` · T-01 部分通过。已交付 v1 格式、字节验签接缝、公开测试公钥和互操作快照。OpenSSL 3.2.3 独立签发并验证签名，Node 25.2.1 执行 `node --test test/index-signature.test.mjs` 2/2 通过（1.7933 ms 和 0.5616 ms，总时长 57.733 ms）。载荷 SHA-256 为 `ab58fd2abd9b647df20331b3c27c89f1f75f31e9222ebf48714086ea88f562ab`。当前 `auto.exe`（SHA-256 `ce22a3463e6c1548b47bcd7d37b8c03cfc232857c66f4e3c330478d1f35dcb37`）的直接脚本入口可读 stdin，导入 `std.json` 时返回 `ace.sys/text/source.module-missing`。生成器下一步验证固定工具链的包级 A2R 装配。正式公钥发布方式、仓与域名部署环境、公开附件仍待核实。T-01 保持未勾选，V-02 发布恢复与 V-03 公开读取待执行。
 
 ## 10. 待澄清事项
 
