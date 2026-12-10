@@ -1,0 +1,2 @@
+# The detached signature covers these fixture bytes, including their newlines.
+/test/fixtures/v1/payload.json -text
