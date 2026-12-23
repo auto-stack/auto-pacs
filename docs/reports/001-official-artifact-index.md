@@ -28,4 +28,4 @@
 ## 后续衔接
 
 - [PLAN-002（已归档）](../plans/archived/002-signed-artifact-cli.md) 已消费本正式索引完成验收与合入。
-- [PLAN-003](../plans/003-auto-pacs-web-catalog.md) 现已解除全部前置依赖，可切换消费正式 `/v1/stable/index.json`、开放真实 `auto install` 命令并接入官网导航。
+- [PLAN-003](../plans/archived/003-auto-pacs-web-catalog.md) 现已解除全部前置依赖，可切换消费正式 `/v1/stable/index.json`、开放真实 `auto install` 命令并接入官网导航。
