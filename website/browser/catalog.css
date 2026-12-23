@@ -237,20 +237,23 @@
 .pacs-panel h2 { margin-bottom: 17px; color: var(--pacs-ink); font-size: clamp(22px, 2.4vw, 32px); line-height: 1.16; }
 .pacs-panel > p { color: var(--pacs-muted); }
 .pacs-download { margin-block: 12px; }
+.pacs-command,
 .pacs-checksum {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-block: 12px 6px;
   padding: 11px 13px;
   border: 1px solid var(--pacs-border);
   border-radius: 9px;
   background: var(--pacs-soft);
 }
-.pacs-checksum > div { min-width: 0; }
-.pacs-checksum p { color: var(--pacs-muted); font-size: 12px; font-weight: 650; }
-.pacs-checksum code { overflow-wrap: anywhere; font-size: 13px; }
-.pacs-checksum .pacs-copy {
+:is(.pacs-command, .pacs-checksum) > div { min-width: 0; }
+:is(.pacs-command, .pacs-checksum) p { color: var(--pacs-muted); font-size: 12px; font-weight: 650; }
+:is(.pacs-command, .pacs-checksum) code { overflow-wrap: anywhere; font-size: 13px; }
+.pacs-command code { font-size: 14px; font-weight: 600; }
+:is(.pacs-command, .pacs-checksum) .pacs-copy {
   display: flex;
   flex: none;
   align-items: center;
@@ -263,7 +266,7 @@
   font-size: 14px;
 }
 .pacs-copy:hover { background: #eef0ff; }
-.pacs-panel .pacs-copy-status:not(:empty) { margin-top: 7px; font-size: 14px; }
+.pacs-panel :is(.pacs-command-status, .pacs-copy-status):not(:empty) { margin-top: 7px; font-size: 14px; }
 .pacs-releases table { width: 100%; border: 1px solid var(--pacs-border); border-spacing: 0; border-collapse: separate; border-radius: 9px; overflow: hidden; }
 .pacs-releases thead { background: #eef0f5; }
 .pacs-releases :is(th, td) { padding: 11px 14px; text-align: left; border: 0; }

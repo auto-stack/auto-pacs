@@ -18,10 +18,14 @@ if [[ ! -d "$release" ]]; then
     staging=$(mktemp -d "$site/releases/.$id.XXXXXX")
     chmod 0755 "$staging"
     tar --extract --gzip --file "$archive" --directory "$staging" --no-same-owner --no-same-permissions
-    [[ -s "$staging/index.html" && -s "$staging/v1/preview/index.json" ]]
+    if [[ ! -s "$staging/v1/preview/index.json" && -s "$site/current/v1/preview/index.json" ]]; then
+        mkdir -p "$staging/v1/preview"
+        cp -p "$site/current/v1/preview/index.json" "$staging/v1/preview/index.json"
+    fi
+    [[ -s "$staging/index.html" && -s "$staging/v1/stable/index.json" ]]
     mv -T -- "$staging" "$release"
 fi
-[[ -s "$release/index.html" && -s "$release/v1/preview/index.json" ]]
+[[ -s "$release/index.html" && -s "$release/v1/stable/index.json" ]]
 link="$site/.current.$$.tmp"
 ln -s -- "$release" "$link"
 mv -Tf -- "$link" "$site/current"

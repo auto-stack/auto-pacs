@@ -49,23 +49,43 @@ function enableFilters(catalog) {
   refresh();
 }
 
-function enableChecksumCopy(detail) {
-  const checksum = detail.querySelector(".pacs-checksum code");
-  const copy = detail.querySelector(".pacs-copy");
-  const status = detail.querySelector(".pacs-copy-status");
-  copy.setAttribute("aria-label", "Copy SHA-256");
+function bindCopy(detail, { codeSelector, buttonSelector, statusSelector, ariaLabel, copiedMessage, fallbackMessage }) {
+  const target = detail.querySelector(codeSelector);
+  const copy = detail.querySelector(buttonSelector);
+  const status = detail.querySelector(statusSelector);
+  if (!target || !copy || !status) return;
+  copy.setAttribute("aria-label", ariaLabel);
   copy.addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(checksum.textContent.trim());
-      status.textContent = "SHA-256 copied.";
+      await navigator.clipboard.writeText(target.textContent.trim());
+      status.textContent = copiedMessage;
     } catch {
       const range = document.createRange();
-      range.selectNodeContents(checksum);
+      range.selectNodeContents(target);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      status.textContent = "SHA-256 selected. Use your browser’s copy command.";
+      status.textContent = fallbackMessage;
     }
+  });
+}
+
+function enableDetailActions(detail) {
+  bindCopy(detail, {
+    codeSelector: ".pacs-command code",
+    buttonSelector: ".pacs-copy-command",
+    statusSelector: ".pacs-command-status",
+    ariaLabel: "Copy install command",
+    copiedMessage: "Install command copied.",
+    fallbackMessage: "Install command selected. Use your browser’s copy command.",
+  });
+  bindCopy(detail, {
+    codeSelector: ".pacs-checksum code",
+    buttonSelector: ".pacs-copy-checksum",
+    statusSelector: ".pacs-copy-status",
+    ariaLabel: "Copy SHA-256",
+    copiedMessage: "SHA-256 copied.",
+    fallbackMessage: "SHA-256 selected. Use your browser’s copy command.",
   });
   if (window.location.hash === "#install") detail.querySelector("#install").scrollIntoView();
 }
@@ -74,7 +94,7 @@ const app = document.querySelector("#app");
 function attach() {
   const site = app.querySelector(".pacs-site");
   if (!site) return false;
-  if (document.body.dataset.pacsPage === "detail") enableChecksumCopy(site.querySelector(".pacs-detail"));
+  if (document.body.dataset.pacsPage === "detail") enableDetailActions(site.querySelector(".pacs-detail"));
   else enableFilters(site.querySelector(".pacs-catalog"));
   return true;
 }

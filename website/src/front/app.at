@@ -94,10 +94,10 @@ widget App {
                 footer {
                     div {
                         icon (name: "book-open", size: 22)
-                        link (href: "__PACKAGE_DETAIL_PATH__#install", text: "Downloading official releases")
+                        link (href: "__PACKAGE_DETAIL_PATH__#install", text: "Installing official releases")
                         style: "pacs-guide"
                     }
-                    link (href: "/v1/preview/index.json", text: "Signed index preview")
+                    link (href: "/v1/stable/index.json", text: "Signed index")
                     style: "pacs-footer"
                 }
                 style: "pacs-page pacs-catalog"
@@ -124,7 +124,20 @@ widget App {
                     div {
                         section (id: "install") {
                             h2 { text "Install" }
-                            p { text "Download the __PACKAGE_TARGET__ ZIP from GitHub and extract it to run __PACKAGE_TITLE__." }
+                            p { text "Install __PACKAGE_TITLE__ for __PACKAGE_TARGET__ using AutoMan CLI, or download the ZIP from GitHub and extract it." }
+                            div {
+                                div {
+                                    p { text "AutoMan CLI" }
+                                    code { text "__PACKAGE_INSTALL_COMMAND__" }
+                                }
+                                native_button (type: "button") {
+                                    icon (name: "copy", size: 17)
+                                    text "Copy"
+                                    style: "pacs-copy pacs-copy-command"
+                                }
+                                style: "pacs-command"
+                            }
+                            p (role: "status") { style: "pacs-command-status" }
                             div {
                                 link (href: "__PACKAGE_ASSET_URL__", text: "Download ZIP ↗")
                                 style: "pacs-download"
@@ -137,7 +150,7 @@ widget App {
                                 native_button (type: "button") {
                                     icon (name: "copy", size: 17)
                                     text "Copy"
-                                    style: "pacs-copy"
+                                    style: "pacs-copy pacs-copy-checksum"
                                 }
                                 style: "pacs-checksum"
                             }
@@ -185,7 +198,7 @@ widget App {
                     style: "pacs-detail-layout"
                 }
                 footer {
-                    link (href: "/v1/preview/index.json", text: "Signed index preview")
+                    link (href: "/v1/stable/index.json", text: "Signed index")
                     style: "pacs-footer pacs-detail-footer"
                 }
                 style: "pacs-page pacs-detail"
