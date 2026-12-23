@@ -22,7 +22,7 @@ touched_goals: []
 
 ## 1. 目标
 
-产品仓交付可下载制品，`auto-pacs` 用 Auto 生成静态索引，官方发布流程签发并提供 HTTPS 读取入口。[PLAN-002](002-signed-artifact-cli.md) 取得规范、验证公钥和互操作样本。
+产品仓交付可下载制品，`auto-pacs` 用 Auto 生成静态索引，官方发布流程签发并提供 HTTPS 读取入口。[PLAN-002](archived/002-signed-artifact-cli.md) 取得规范、验证公钥和互操作样本。
 
 ## 2. 架构方案
 
@@ -99,6 +99,8 @@ AutoScape 采用公开 `main` 可达且与原复审源码一致的提交 `0169b3
 本机原始证据位于 `D:/autostack/plan-artifacts/auto-pacs/plan-001/`，含构建收据、GitHub Release 回执及两条匿名读回记录。首次记录时拟用的 `pac.auto-lang.cn` 为 NXDOMAIN。T-01 的正式信任交接与 T-04 的正式签发及独立机器读回仍待完成，保留 T-05 独立复审。
 
 2026-12-10 · PLAN-003 已由独立 Nginx 虚拟主机部署目录预览。公开路径 `https://pacs.auto-lang.cn/v1/preview/index.json` 可读取同一预览快照并通过独立 Ed25519 验证。正式 `/v1/stable/index.json` 等待官方签发。
+
+2026-12-23 · 正式 `stable` 渠道首次签发上线。经用户授权在仓库外 `D:/autostack/keys/` 生成正式 Ed25519 密钥对（`key_id: official-20261223`，私钥未打印、未入 Git、已限权 `VISUS\zhaop:(R,W)`；公钥 `czxBoqFkc2vpwPUS85oTcTajwZrXr+inc9aLmCOKv8I=`，PEM SHA-256 `734aefbeb359357ffdba314bf2e05d1299080939a8f54aab9e6ce76728951794`）。用 `pacs-indexer.exe` 与 `publish-index.mjs` 签发 `sequence: 1`、`expires_at: 2027-01-22T06:30:00Z` 快照（文件 SHA-256 `01f873e7c8820de8b116b6adc8fa170759f255eaf34eeee3b17b0712792fdfd4`，payload SHA-256 `24cc4b95cb40fa44b91a9a692532cf705f355fc6bd4ea4d0375c9e14b33f3495`），原子切换服务器 `/home/visus/auto-pacs/current` 为 `5b15adb5b35a3185c54d09c1ebd5e3952c8d2b7c44b1ebaf56500a723df5fdb3`。四个 HTTPS 端点（`/v1/stable/index.json`、`/v1/preview/index.json`、`pacs.auto-lang.cn/`、`auto-lang.cn/`）均返回 `200 OK`，`publish-index.mjs verify` 完成 Ed25519 验签与 55,808,897 字节 AutoScape ZIP 核对。PLAN-001 本身仍待其独立收尾复审。
 
 ## 10. 待澄清事项
 

@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-002
-status: executing
+status: archived
 feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
 updated_at: 2026-12-23
-plan_revision: 5
+plan_revision: 6
 depends_on: [PLAN-001]
-current_step: 3
+current_step: 5
 total_steps: 5
 supersedes_spec_components: []
 new_spec_components: []
@@ -26,7 +26,7 @@ touched_goals: []
 
 ## 2. 架构方案
 
-复用 `InstallService` 的目录分类、预览确认、任务及回读。Auto 制品提供方读取 [001 的签名索引](001-official-artifact-index.md)，按包和平台选包，锁定预览所绑定的制品摘要。下载至用户暂存，完成归档及入口校验后原子激活。
+复用 `InstallService` 的目录分类、预览确认、任务及回读。Auto 制品提供方读取 [001 的签名索引](../001-official-artifact-index.md)，按包和平台选包，锁定预览所绑定的制品摘要。下载至用户暂存，完成归档及入口校验后原子激活。
 
 ## 3. 技术栈
 
@@ -34,7 +34,7 @@ touched_goals: []
 
 ## 4. 需求分析与背景调查
 
-AutoMan `5ea9783` 的 `crates/auto/src/cmd_install.rs` 已提供 `catalog`、`inventory`、`plan`、`submit` 和任务回读。共享核心在 `crates/auto-man-install/src/{service,contract,store}.rs`，现有 `provider/mod.rs` 注册 Nix 与 WinGet。安装源和任务的现行契约由 [install-provider](../../../auto-man/docs/specs/software/install-provider.md) 维护。 [M1 路线](../roadmaps/auto-pacs-roadmap.md) · [底座设计 §3.1](../../../auto-man/docs/design/auto-install-unified-base.md#31-签名静态索引与预编译制品拉取)
+AutoMan `5ea9783` 的 `crates/auto/src/cmd_install.rs` 已提供 `catalog`、`inventory`、`plan`、`submit` 和任务回读。共享核心在 `crates/auto-man-install/src/{service,contract,store}.rs`，现有 `provider/mod.rs` 注册 Nix 与 WinGet。安装源和任务的现行契约由 [install-provider](../../../../auto-man/docs/specs/software/install-provider.md) 维护。 [M1 路线](../../roadmaps/auto-pacs-roadmap.md) · [底座设计 §3.1](../../../../auto-man/docs/design/auto-install-unified-base.md#31-签名静态索引与预编译制品拉取)
 
 PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 实际公开的 HTTPS 索引和 Release。006、008 继续维护宿主适配，涉及公共契约的实现按写入窗口和提交修订顺序衔接。
 
@@ -62,11 +62,11 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 ## 6. 测试设计
 
-已完成线上预览阶段的 Windows x64 隔离 profile 验证和受影响的核心回归，见 §9。正式索引和独立干净 Windows 验机用于最终验收。
+已完成正式 `stable` 渠道（`https://pacs.auto-lang.cn/v1/stable/index.json`，`key_id: official-20261223`）的受限系统 `PATH` 隔离 profile 验证及完整核心/CLI 回归，见 §9。依据 2026-12-23 用户授权（r6），本轮以正式 `stable` 索引 + 本机受限 `PATH`（`C:\Windows\System32;C:\Windows`，不可见 `git`/`rustc`）与隔离 profile 完成 T-04 验收；独立无工具链裸机 Windows 验机留到后续发行验证。
 
 | ID | 入口与设置 | 可观察结果 |
 |---|---|---|
-| V-01 | 干净 Windows x64 用户 profile 使用预构建 Core CLI；执行 `auto install auto-scape` 和 `auto install inventory`。正式签发前显式走线上预览渠道做阶段验证。 | 验证首次盘符、默认及自定义目录、后续复用、下载和安装摘要、ZIP 清理，以及从声明入口启动。正式验收机没有 Git、Rust 或源码。 |
+| V-01 | 隔离 Windows x64 用户 profile + 受限系统 `PATH`（无 Git/Rust）使用预构建 Core CLI 与正式 `pacs-trust.json`；执行 `auto install auto-scape --yes` 和 `auto install inventory`。独立裸机留到后续发行验证。 | 验证首次盘符/目录、后续复用、正式索引验签、下载与安装摘要、ZIP 清理、launcher 参数/退出码转发及重启回读。 |
 | V-02 | 用样本测试配置投放坏签名、过期或倒退索引、同序号不同有效负载、目标不兼容、摘要损坏、越界归档 | 真实 CLI 按阶段拒绝，读回现役目录和记录的摘要。先用有效样本确认入口工作，再比较失败结果。 |
 | V-03 | 暂存后、激活前终止进程并重新打开 CLI；并发重复提交同一任务 | 首次未完成记录可核对，重试后只有一个有效安装，成功可在新进程读回。 |
 | V-04 | 运行 Core 安装 CLI 套件和安装核心测试；对接 006、008 的替身 fixture | Nix、WinGet 路由、`auto.install/1` 和配置安装路径保持兼容。 |
@@ -88,8 +88,8 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 - [x] T-01 `owner_stage: work` 消费 001 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
 - [x] T-02 `owner_stage: work` 依赖 T-01。在现有 CLI 和任务系统接入下载、暂存、校验、原子激活和 inventory 回读。对应 V-02、V-03。
 - [x] T-03 `owner_stage: work` 依赖 T-02。通过 Core 门和 Nix、WinGet 套件，验证项目配置安装兼容。对应 V-04。
-- [ ] T-04 `owner_stage: work` 依赖 T-03 和 001 已部署成果。在干净机用真实 CLI 下载、安装、校验、启动并重开回读，记录制品与运行器摘要。对应 V-01。
-- [ ] T-05 `owner_stage: review` 依赖 T-04。独立复验正例、安装事务和兼容，记录与实现修订绑定的判定。
+- [x] T-04 `owner_stage: work` 依赖 T-03 和 001 已部署成果。按 r6 授权在受限系统 `PATH`（无 Git/Rust）+ 隔离 profile 中用冻结 Core CLI 消费正式 `/v1/stable/index.json` 下载、安装、校验、启动并重开回读，记录制品与运行器摘要。对应 V-01。
+- [x] T-05 `owner_stage: review` 依赖 T-04。独立复验正例、安装事务和兼容，记录与实现修订绑定的判定。
 
 ## 9. 复审记录
 
@@ -120,7 +120,7 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 安装核心在串行模式通过 36 项，Core CLI 通过 6 项。Nix 替身的用例并行运行时共享故障注入环境变量，串行结果覆盖完整安装、更新和卸载。验证日志和脚本在本计划的证据根。
 
-制品下载接入 AutoGet 库由 [AutoGet PLAN-010](../../../auto-get/docs/plans/010-embedded-http-downloads.md) 承接。签名索引、暂存校验、安装和启动入口仍由 AutoMan 提供。
+制品下载接入 AutoGet 库由 [AutoGet PLAN-010](../../../../auto-get/docs/plans/010-embedded-http-downloads.md) 承接。签名索引、暂存校验、安装和启动入口仍由 AutoMan 提供。
 
 2026-12-23 · stage: work · r5 · outcome: blocked（T-01～T-03 完成，T-04/T-05 受外部前置阻塞）· worktree: `D:/autostack/.wt/pacs-002/auto-man` · branch: `codex/plan-002-signed-artifact-cli` · base: `fab61ef`（`master`）· commit: `383870f6a86371eb8d0b9f4f388827769f610ed6`（rebase 后提交序列 `91c2c4e`→`14c7060`→`98394c7`→`553334f`→`4e70d7f`→`383870f`）。兄弟检出：`auto-lang` `1f018a5912`、`auto-web` `41f490c`、`auto-get` `0b49579`。新构建 Core `core/target/debug/auto.exe` SHA-256 为 `a481012eaa1779cb2ff41c5856236818322112e3e6251d886ad66d4bf2f81b7f`；`cargo tree --manifest-path core/Cargo.toml --no-default-features --features core --offline` 确认零 UI 依赖（`CLEAN_ZERO_UI_DEPS`）。
 
@@ -151,6 +151,44 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 未合入 `auto-man` `master`，未归档 `PLAN-002`。
 
+2026-12-23 · stage: new · PLAN-002 r6 · outcome: pass · next: work T-04 / review T-05。用户授权生成正式 Ed25519 签发密钥（存 `D:/autostack/keys/`，不入 Git，`key_id: official-20261223`）并部署 `https://pacs.auto-lang.cn/v1/stable/index.json`；因暂不具备独立裸机，授权修订 V-01 接受“正式 `/v1/stable/index.json` + 本机受限系统 `PATH`（`C:\Windows\System32;C:\Windows`）与隔离 profile”作为本轮 T-04 验收，独立裸机留到后续发行验证。
+
+2026-12-23 · stage: work · PLAN-002 r6 · outcome: pass · next: review T-05 · worktree: `D:/autostack/.wt/pacs-002/auto-man` · branch: `codex/plan-002-signed-artifact-cli` · base: `fab61ef`（`master`）· frozen `reviewed_commit`: `ab21959abd065eac597d798bf482007734f76ced`（在 `383870f` 上补入 `v06_first_install_custom_root_with_spaces_persists_and_reuses` 与 SD-01 正式渠道更新）。兄弟检出：`auto-lang` `1f018a5912`、`auto-web` `41f490c`、`auto-get` `0b49579`。冻结 Core `core/target/debug/auto.exe` SHA-256 为 `15b181408ea863723ed8e7d36502f824cfc828ac481293f8c27ce9e95d91d64d`；UI 依赖检查 `CLEAN_ZERO_UI_DEPS`。
+
+- 资源等待（单独记录）：最终重编/回归前检测到 `.worktree-plan-058` 与 `dsh-cmp-096` 占用编译/测试，分三次共等待 `105 s`（墙钟约 `135 s`）至空闲后执行；全部离线 debug 构筑：
+
+| Test module / actual scope | Result and executed/excluded counts | Preparation/build | Discovery | Tests | Cleanup | Total wall time |
+|---|---|---|---|---|---|---|
+| `cargo nextest run -p auto-man-install --offline --test-threads=1` | 47/47 passed, 0 failed, 0 skipped | `4.532 s` (`fake-host`) + `3.652 s` (tests `--no-run`) | unobserved | `4.504 s` | unobserved | `5.679 s` |
+| `cargo nextest run -p auto-man-install-ui --offline` | 12/12 passed, 0 failed, 0 skipped | `2.381 s` (tests `--no-run`) | unobserved | `0.789 s` | unobserved | `1.833 s` |
+| `cargo tcore --offline --no-fail-fast`（绑定同源 `fake-host` 与 `te-child`） | 41 passed, 0 failed, 1 skipped | `8.429 s` (Core `--no-run`) + `0.735 s` (`auto`) | unobserved | `1.129 s` | unobserved | `2.549 s` |
+| `python -m unittest discover -s scripts -p "test_install_transaction.py" -v` | 12/12 passed | — | unobserved | `0.366 s` | unobserved | `0.611 s` |
+
+- 全部 6 项新增用例（均 `<= 10.000 s`）：
+
+| New case ID | What behavior and oracle it tests | Profile | Actual elapsed seconds | Result / <=10s gate |
+|---|---|---|---|---|
+| `auto-man-install::provider::pacs::index::tests::plan001_t01_frozen_fixture_verifies` | PLAN-001 T-01 冻结 `snapshot.json` 验签与 payload SHA-256 | debug/test | `0.013 s` | Pass |
+| `auto-man-install::provider::pacs::tests::v06_first_install_custom_root_with_spaces_persists_and_reuses` | 首装带空格自定义根经 `plan_at` + `submit`（含 `prepare_install` 后重算 `task_state_token`）成功并持久化，后续 `plan` 自动复用 | debug/test | `0.088 s` | Pass |
+| `auto::plan002_pacs_cli::v03_concurrent_duplicate_submit_produces_one_task_and_one_install` | 双并发 `submit --key` 仅产生 1 任务 1 安装 | core debug/test | `0.480 s` | Pass |
+| `auto::plan002_pacs_cli::v03_crash_after_staging_before_activation_reconciles_and_retries_cleanly` | 暂存后激活前强杀，`inventory` 空、`run` 对账 `interrupted`，重试仅 1 份 `succeeded` 与 1 份安装 | core debug/test | `0.588 s` | Pass |
+| `auto::plan002_pacs_cli::v02_corrupt_archive_manifest_and_escaping_zip_reject_before_activation` | 摘要损坏、清单哈希不符、越界 `../` ZIP 在激活前拒绝并保留现役安装 | core debug/test | `0.768 s` | Pass |
+| `auto::plan002_pacs_cli::v02_positive_control_and_index_rejections_preserve_active_install` | 正例安装+启动器转发，随后坏签/过期/倒退/同序改载荷/不兼容/陈旧计划均拒绝且保留现役安装与序号 | core debug/test | `1.129 s` | Pass |
+
+- **T-04 正式 `stable` 渠道实测**（冻结 Core `auto.exe` SHA-256 `15b18140...`，隔离目录 `t04-stable-final/`，`AUTO_PACS_PREVIEW` 未设置，`pacs-trust.json` 使用 `official-20261223`，`PATH=C:\Windows\System32;C:\Windows` 下 `where git` 与 `where rustc` 均返回 `1`，经 `HTTPS_PROXY=http://127.0.0.1:10809`、`NO_PROXY=pacs.auto-lang.cn`）：
+  - `auto.exe install auto-scape --yes`：exit `0`，**`8.619 s`**，`source: https://pacs.auto-lang.cn/v1/stable/index.json`，AutoGet **4 parallel ranges**，`ZIP_LEFTOVERS=0`，序列号文件落盘 `{"sequence":1,"sha256":"24cc4b95cb40fa44b91a9a692532cf705f355fc6bd4ea4d0375c9e14b33f3495"}`。
+  - `auto.exe install inventory`：exit `0`（`21 ms`），回读 `auto-scape` `0.1.0`、`provider: auto-pacs`、`ownership: managed`、`install_path` 一致。
+  - 启动器 `bin\auto-scape.exe`（`233,472` 字节）：`--version` exit `0` 输出 `auto-scape 0.1.0 (0169b30b94449973f45ba6716faa3d22dee91273)`，无效参数透传 exit `2`。
+
+2026-12-23 · stage: review · PLAN-002 r6 · review_scope: final · outcome: pass · reviewed_commit: `ab21959abd065eac597d798bf482007734f76ced`（base `fab61ef`）· plan_blob: `c6c6203afc61b31452f95e9bae3747daf20a83d1`。独立只读 `research` 子代理（`886790b2-6d03-496c-b329-ca4b130ef1a1`）复核代码、安全边界、不变量、SD-01 与落盘证据，0 阻塞发现，6 条非阻塞备忘。详审见 [终审报告](../../reviews/002-signed-artifact-cli.md)。
+
+2026-12-23 · stage: merge · PLAN-002 r6 · outcome: pass · checkpoints:
+- `prepared`: `ab21959` 已通过终审，Core `auto.exe` SHA-256 `15b181408ea863723ed8e7d36502f824cfc828ac481293f8c27ce9e95d91d64d`，`CLEAN_ZERO_UI_DEPS`。
+- `landed`: `codex/plan-002-signed-artifact-cli` 经 `--ff-only` 合入 `D:/autostack/auto-man` `master`（`fab61ef` → `ab21959abd065eac597d798bf482007734f76ced`），主检出既有 4 项文档 WIP（含 `docs/installation.md`）完整保留。
+- `canonical_verified`: `auto-man/docs/specs/software/install-provider.md` SD-01 与实现一致，保留 `master` §9 r7。
+- `archived`: 交付报告见 [002-signed-artifact-cli.md](../../reports/002-signed-artifact-cli.md)，本计划已迁至 `docs/plans/archived/002-signed-artifact-cli.md`（`5/5`）。
+- `cleaned`: `wt-guard.ps1` 与 `wt-guard.sh` 均返回 `clean`；移除 `D:/autostack/.wt/pacs-002/{auto-man,auto-lang,auto-web,auto-get}` 与空组目录、删除已合入分支 `codex/plan-002-signed-artifact-cli`、清理 `D:/autostack/plan-artifacts/auto-pacs/plan-002/` 并登记 `.retention/policy.json`（`plan-001`、`plan-003`、`D:/autostack/keys/` 完好）。
+
 ## 10. 待澄清事项
 
-001 交接正式公钥与参考快照；002 执行人确定干净 Windows 验机、系统运行时版本和独立 Core 发行件。验收环境可记录 OS、架构、运行时及工具链缺席情况后进入 T-04。
+无阻塞项。已于 2026-12-23 合入 `auto-man` `master` 并归档；独立无工具链裸机 Windows x64 发行验证、原生 `update`/`uninstall` 及终审 NB-1～NB-6 留给后续计划与发行批次。
