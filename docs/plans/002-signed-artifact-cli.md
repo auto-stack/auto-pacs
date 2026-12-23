@@ -4,10 +4,10 @@ status: executing
 feature_name: AutoMan 原生预编译制品 CLI 安装
 author: [Codex]
 created_at: 2026-12-10
-updated_at: 2026-12-10
+updated_at: 2026-12-23
 plan_revision: 5
 depends_on: [PLAN-001]
-current_step: 0
+current_step: 3
 total_steps: 5
 supersedes_spec_components: []
 new_spec_components: []
@@ -83,11 +83,11 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 
 ## 8. 执行步骤
 
-计划在 AutoPacs 跟踪。AutoMan 实现使用 `C:/Users/zhaop/.codex/worktrees/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`。001 提供者发布权限留在 001，002 使用公开预览索引进行阶段验证、使用正式索引进行最终验收。
+计划在 AutoPacs 跟踪。AutoMan 实现使用 `D:/autostack/.wt/pacs-002/auto-man`，分支 `codex/plan-002-signed-artifact-cli`。001 提供者发布权限留在 001，002 使用公开预览索引进行阶段验证、使用正式索引进行最终验收。
 
-- [ ] T-01 `owner_stage: work` 消费 001 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。在现有 CLI 和任务系统接入下载、暂存、校验、原子激活和 inventory 回读。对应 V-02、V-03。
-- [ ] T-03 `owner_stage: work` 依赖 T-02。通过 Core 门和 Nix、WinGet 套件，验证项目配置安装兼容。对应 V-04。
+- [x] T-01 `owner_stage: work` 消费 001 T-01 冻结样本，核对公共 provider 和 Core 依赖，落实索引验签、序号持久化和精确选包。对应 V-02。
+- [x] T-02 `owner_stage: work` 依赖 T-01。在现有 CLI 和任务系统接入下载、暂存、校验、原子激活和 inventory 回读。对应 V-02、V-03。
+- [x] T-03 `owner_stage: work` 依赖 T-02。通过 Core 门和 Nix、WinGet 套件，验证项目配置安装兼容。对应 V-04。
 - [ ] T-04 `owner_stage: work` 依赖 T-03 和 001 已部署成果。在干净机用真实 CLI 下载、安装、校验、启动并重开回读，记录制品与运行器摘要。对应 V-01。
 - [ ] T-05 `owner_stage: review` 依赖 T-04。独立复验正例、安装事务和兼容，记录与实现修订绑定的判定。
 
@@ -121,6 +121,35 @@ PLAN-001 T-01 交接格式和样本后可开始实现。最终验收依赖 001 �
 安装核心在串行模式通过 36 项，Core CLI 通过 6 项。Nix 替身的用例并行运行时共享故障注入环境变量，串行结果覆盖完整安装、更新和卸载。验证日志和脚本在本计划的证据根。
 
 制品下载接入 AutoGet 库由 [AutoGet PLAN-010](../../../auto-get/docs/plans/010-embedded-http-downloads.md) 承接。签名索引、暂存校验、安装和启动入口仍由 AutoMan 提供。
+
+2026-12-23 · stage: work · r5 · outcome: blocked（T-01～T-03 完成，T-04/T-05 受外部前置阻塞）· worktree: `D:/autostack/.wt/pacs-002/auto-man` · branch: `codex/plan-002-signed-artifact-cli` · base: `fab61ef`（`master`）· commit: `383870f6a86371eb8d0b9f4f388827769f610ed6`（rebase 后提交序列 `91c2c4e`→`14c7060`→`98394c7`→`553334f`→`4e70d7f`→`383870f`）。兄弟检出：`auto-lang` `1f018a5912`、`auto-web` `41f490c`、`auto-get` `0b49579`。新构建 Core `core/target/debug/auto.exe` SHA-256 为 `a481012eaa1779cb2ff41c5856236818322112e3e6251d886ad66d4bf2f81b7f`；`cargo tree --manifest-path core/Cargo.toml --no-default-features --features core --offline` 确认零 UI 依赖（`CLEAN_ZERO_UI_DEPS`）。
+
+- rebase 合并保留 `master` 的 `AUTONIX_CATALOG_SCHEMA`、`state_token`（含安装身份与 `catalog_digest`）、`Running`/`Reconciling` 预写、`matches_destination`、Route B 无 UI CLI 及 `install-provider.md` §9 r7。在 `submit_with_progress` 中于 `prepare_install` 后重算 `task_state_token` 防止首装自定义根误报 `state_changed`，`run_task` 改用 `catalog_for(Some(&task.id))`。新增 `pacs-trust.json` 可选绝对路径 `fixture_index`/`fixture_archives` 本地夹具及受 `AUTO_INSTALL_STATE_DIR` + `AUTO_PACS_TEST_STOP_BEFORE_ACTIVATE` 双门控的激活前中断钩子。
+- 实测汇总（全部为离线 debug 构筑；首次测前因 `.worktree-plan-058` PID `46544`/`77328`/`34896` 与 `auto-ui-runtime` PID `62556` 在运行，独立等待 45 s / 墙钟 58 s 至空闲后执行；发现与清理耗时未单独采集）：
+
+| Test module / actual scope | Result and executed/excluded counts | Preparation/build | Discovery | Tests | Cleanup | Total wall time |
+|---|---|---|---|---|---|---|
+| `cargo nextest run -p auto-man-install --offline --test-threads=1` | 46/46 passed, 0 failed, 0 skipped | `19.375 s` (`fake-host`) + `2.704 s` (tests `--no-run`) | unobserved | `5.032 s` | unobserved | `6.778 s` |
+| `cargo nextest run -p auto-man-install-ui --offline` | 12/12 passed, 0 failed, 0 skipped | `14.081 s` (tests `--no-run`) | unobserved | `0.871 s` | unobserved | `2.281 s` |
+| `cargo tcore --offline --no-fail-fast` (`AUTO_INSTALL_FAKE_HOST`、`AUTO_TE_CHILD_BIN` 显式指向同源构建) | 41 passed, 0 failed, 1 skipped | `173.690 s` (Core `--no-run`) + `1.701 s` (`auto`) + `1.517 s` (`te-child`) | unobserved | `4.045 s` | unobserved | `5.967 s` |
+| `cargo test --no-run -p auto --test plan002_pacs_cli --offline` | compile check only（未执行） | `90.172 s` | — | NOT_RUN | — | `90.172 s` |
+
+- 新增用例（全部 `<= 10.000 s`）：
+
+| New case ID | What behavior and oracle it tests | Profile | Actual elapsed seconds | Result / <=10s gate |
+|---|---|---|---|---|
+| `auto-man-install::provider::pacs::index::tests::plan001_t01_frozen_fixture_verifies` | 校验 PLAN-001 T-01 冻结 `snapshot.json` 签名、payload SHA-256 及 `auto-scape` `0.1.0-fixture` | debug/test | `0.013 s` | Pass |
+| `auto::plan002_pacs_cli::v03_concurrent_duplicate_submit_produces_one_task_and_one_install` | 双并发 `submit --key` 仅产生 1 条 `succeeded` 任务与 1 份安装 | core debug/test | `0.661 s`（首轮 `0.788 s`） | Pass |
+| `auto::plan002_pacs_cli::v03_crash_after_staging_before_activation_reconciles_and_retries_cleanly` | 暂存后激活前强杀，`inventory` 为空、`run` 对账 `interrupted`，重试后仅 1 份 `succeeded` 与 1 份安装 | core debug/test | `3.177 s`（首轮 `0.685 s`） | Pass |
+| `auto::plan002_pacs_cli::v02_corrupt_archive_manifest_and_escaping_zip_reject_before_activation` | 摘要损坏、清单哈希不符、越界 `../` ZIP 在激活前拒绝并保留现役安装 | core debug/test | `3.251 s`（首轮 `0.926 s`） | Pass |
+| `auto::plan002_pacs_cli::v02_positive_control_and_index_rejections_preserve_active_install` | 正例安装+启动器转发，随后坏签、过期、序号倒退、同序号改载荷、不兼容目标、陈旧计划均拒绝且保留现役目录与序号 | core debug/test | `4.043 s`（首轮 `1.502 s`） | Pass |
+
+- 线上预览复验（新构建 Core `auto.exe`，隔离目录 `D:/autostack/plan-artifacts/auto-pacs/plan-002/rebase-preview-check/`，`AUTO_PACS_PREVIEW=1`）：直连 GitHub 41.891 s 返回 `provider_unavailable`（未落盘）；改用 `HTTPS_PROXY=http://127.0.0.1:10809` 与 `NO_PROXY=pacs.auto-lang.cn` 后 **9.973 s 成功**（AutoGet 4 分块并行），ZIP 已清理（`ZIP_LEFTOVERS=0`），`inventory` 读回 `auto-scape` `0.1.0`（`managed`、`install_path`），启动器 `bin\auto-scape.exe`（233,472 字节）`--version` 返回 `auto-scape 0.1.0 (0169b30b94449973f45ba6716faa3d22dee91273)`，无效参数透传退出码 `2`。
+- **T-04 / T-05 / 合入阻塞条件**：
+  1. `https://pacs.auto-lang.cn/v1/stable/index.json` 仍返回 HTTP `404`（前置 `PLAN-001` 仍为 `executing` 2/5，正式签发公钥与 stable 索引尚未交付）。
+  2. 正式 V-01/T-04 要求在无 Git、Rust、源码的干净 Windows x64 验机上验收。
+
+未合入 `auto-man` `master`，未归档 `PLAN-002`。
 
 ## 10. 待澄清事项
 
