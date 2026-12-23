@@ -15,7 +15,7 @@ const candidateTemplate = JSON.parse(await readFile(new URL("fixtures/v1/payload
 const bytes = Buffer.from("fixture ZIP bytes for download validation");
 const sha256 = createHash("sha256").update(bytes).digest("hex");
 const now = Date.UTC(2027, 0, 1);
-const publicUrl = "https://pac.auto-lang.cn/v1/stable/index.json";
+const publicUrl = "https://pacs.auto-lang.cn/v1/stable/index.json";
 
 async function preparedCase(t) {
   const scratchRoot = resolve(process.env.PACS_TEST_ROOT ?? tmpdir());

@@ -1,6 +1,6 @@
 # AutoPacs 官方制品索引 v1
 
-AutoPacs PLAN-001 的生产者与 PLAN-002 的消费者共用本合同。公开稳定渠道的预定地址为 `https://pac.auto-lang.cn/v1/stable/index.json`。
+AutoPacs PLAN-001 的生产者与已交付的 [PLAN-002](../../plans/archived/002-signed-artifact-cli.md) 消费者共用本合同。公开稳定渠道地址为 `https://pacs.auto-lang.cn/v1/stable/index.json`。
 
 ## 签名封装
 
@@ -34,6 +34,20 @@ HTTPS 响应是一份 UTF-8 JSON 对象，包含四个字段。
 - `runtime_requirements` 为运行时声明数组，每条含稳定 `id` 和可读 `name`。
 
 发布方在替换渠道入口前验证附件长度和摘要，确保候选封装可完整读取并验证。客户端只在变化有效时推进已接受的序号。回滚目录内容时，发布者用更高序号签发；本地应用回滚由 AutoMan 管理。
+
+## 正式信任锚点与发布边界
+
+| 项目 | 正式配置 |
+|---|---|
+| 稳定渠道入口 | `https://pacs.auto-lang.cn/v1/stable/index.json`（`Cache-Control: no-cache`） |
+| 预览渠道入口 | `https://pacs.auto-lang.cn/v1/preview/index.json`（独立预览公钥与防回退序号） |
+| 正式 `key_id` | `official-20261223` |
+| 原始 32 字节 Ed25519 公钥（Base64） | `czxBoqFkc2vpwPUS85oTcTajwZrXr+inc9aLmCOKv8I=` |
+| SPKI PEM 公钥 SHA-256 | `734aefbeb359357ffdba314bf2e05d1299080939a8f54aab9e6ce76728951794` |
+| 仓内公开信任锚点 | `catalog/official-public-key.pem`、`catalog/stable-trust.json` |
+| 规范化发布记录 | `catalog/stable-candidate.json`（仓库白名单 `catalog/approved-repositories.json`） |
+
+正式签名私钥严格保存在 Git 仓库与静态托管之外（本机 `D:/autostack/keys/`，单用户读写权限），绝不写入仓内文件、网站构建产物或服务器。服务端采用不可变发行目录并原子切换 `/home/visus/auto-pacs/current`，失败时保留上一份已服务快照及主站 `https://auto-lang.cn/`。
 
 ## 本地互操作
 

@@ -1,0 +1,35 @@
+{
+  "schema": "auto-pacs-index/1",
+  "channel": "stable",
+  "sequence": 1,
+  "expires_at": "2027-01-22T06:30:00Z",
+  "artifacts": [
+    {
+      "id": "auto-scape",
+      "title": "AutoScape",
+      "summary": "Desktop browser and workspace",
+      "version": "0.1.0",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-scape",
+      "release_url": "https://github.com/auto-stack/auto-scape/releases/tag/v0.1.0",
+      "url": "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0/autoscape-0.1.0-0169b30b9444.zip",
+      "source_commit": "0169b30b94449973f45ba6716faa3d22dee91273",
+      "bytes": 55808897,
+      "sha256": "6cf4b884065cadc5914fb1fae8d1d9fe67866936af72e1da36471eb01c08033e",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-scape.exe",
+      "runtime_requirements": [
+        {
+          "id": "windows-webview2",
+          "name": "Microsoft Edge WebView2 Runtime (Evergreen)"
+        },
+        {
+          "id": "windows-vc-runtime-x64",
+          "name": "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+        }
+      ]
+    }
+  ]
+}
