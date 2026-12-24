@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("Local", "Published")]
+    [ValidateSet("Local", "Baseline", "Published")]
     [string]$Mode = "Local",
     [string]$Core = $env:PACS_CORE_BIN,
     [string]$AutoEditZip,
@@ -7,6 +7,10 @@ param(
     [string]$AutoScapeZip,
     [string]$ScapeCandidate,
     [string]$EvidenceDir,
+    [string]$Baseline,
+    [string]$Candidate,
+    [string]$SignedSnapshot,
+    [string]$ReviewedArtifact,
     [string]$PublishedIndex,
     [string]$PublicKey,
     [string]$KeyId
@@ -58,6 +62,26 @@ if ($Mode -eq 'Local') {
         }
     }
     & $node $runner local --core $Core --autoedit-zip $AutoEditZip --autoedit-artifact $AutoEditArtifact --autoscape-zip $AutoScapeZip --scape-candidate $ScapeCandidate --evidence $EvidenceDir
+    exit $LASTEXITCODE
+}
+
+if ($Mode -eq 'Baseline') {
+    if (-not $PublicKey) { $PublicKey = Join-Path $repoRoot 'catalog\official-public-key.pem' }
+    if (-not $KeyId) {
+        $trustPath = Join-Path $repoRoot 'catalog\stable-trust.json'
+        if (Test-Path -LiteralPath $trustPath) {
+            $KeyId = (Get-Content -LiteralPath $trustPath -Raw | ConvertFrom-Json).key_id
+        }
+    }
+    if (-not $EvidenceDir) { $EvidenceDir = Join-Path ([IO.Path]::GetTempPath()) 'auto-edit-pilot' }
+    $required = @{ baseline = $Baseline; candidate = $Candidate; 'signed-snapshot' = $SignedSnapshot; 'public-key' = $PublicKey; 'key-id' = $KeyId; 'reviewed-artifact' = $ReviewedArtifact }
+    foreach ($name in $required.Keys) {
+        if (-not $required[$name] -or ($name -ne 'key-id' -and -not (Test-Path -LiteralPath $required[$name]))) {
+            [Console]::Error.WriteLine("auto-edit-pilot Baseline failed: missing -$name")
+            exit 2
+        }
+    }
+    & $node $runner baseline --baseline $Baseline --candidate $Candidate --signed-snapshot $SignedSnapshot --public-key $PublicKey --key-id $KeyId --reviewed-artifact $ReviewedArtifact --evidence $EvidenceDir
     exit $LASTEXITCODE
 }
 

@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import { signIndex, verifyIndex } from "./index-signature.mjs";
+import { assertBaselineRetained } from "./release-baseline.mjs";
 
 const execFile = promisify(execFileCallback);
 const releaseAssetHosts = new Set(["github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"]);
@@ -90,20 +91,13 @@ async function currentSnapshot(output, trustedKeys) {
   return { bytes: raw, payload, index: JSON.parse(payload.toString("utf8")) };
 }
 
-function assertTransition(previous, index, payload) {
+export function assertTransition(previous, index, payload) {
   if (!previous) return;
   if (index.sequence < previous.index.sequence
       || (index.sequence === previous.index.sequence && !payload.equals(previous.payload))) {
     throw new Error("index sequence is older than or conflicts with the current snapshot");
   }
-  for (const artifact of index.artifacts) {
-    const earlier = previous.index.artifacts.find((record) =>
-      record.id === artifact.id && record.version === artifact.version
-      && record.os === artifact.os && record.arch === artifact.arch);
-    if (earlier && (earlier.bytes !== artifact.bytes || earlier.sha256 !== artifact.sha256)) {
-      throw new Error(`release artifact changed for an existing version: ${artifact.id}@${artifact.version}`);
-    }
-  }
+  assertBaselineRetained(previous.index.artifacts, index.artifacts);
 }
 
 async function generatePayload(indexer, candidate, approvals) {

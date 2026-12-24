@@ -1,0 +1,78 @@
+import { deepEqual, throws } from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { assertTransition } from "../scripts/publish-index.mjs";
+import {
+  assertBaselineRetained,
+  assertReviewedReleaseTransition,
+  artifactIdentity,
+} from "../scripts/release-baseline.mjs";
+
+const baseline = JSON.parse(
+  await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"),
+);
+const autoEdit = {
+  ...structuredClone(baseline.artifacts[0]),
+  id: "auto-edit",
+  title: "AutoEdit",
+  summary: "AutoEdit portable editor",
+  version: "0.5.1",
+  repository_url: "https://github.com/auto-stack/auto-edit",
+  release_url: "https://github.com/auto-stack/auto-edit/releases/tag/v0.5.1",
+  url: "https://github.com/auto-stack/auto-edit/releases/download/v0.5.1/auto-edit-0.5.1-windows-x86_64-ed7b47844e54.zip",
+  source_commit: "ed7b47844e54f8111a08115c3eebecad3ae11cf8",
+  bytes: 17204564,
+  sha256: "464b3f690b969524af352bbdc2d3aba65fcecdbf539a505c6c95e951882a0f8c",
+  entrypoint: "payload/auto-edit.exe",
+  runtime_requirements: [],
+};
+const next = {
+  ...structuredClone(baseline),
+  sequence: baseline.sequence + 1,
+  artifacts: [...structuredClone(baseline.artifacts), structuredClone(autoEdit)],
+};
+const anchors = { previousIndex: baseline, candidate: next, nextIndex: next, reviewedArtifact: autoEdit };
+
+test("baseline transition accepts exact preservation plus the reviewed AutoEdit record", () => {
+  assertReviewedReleaseTransition(anchors);
+  deepEqual(artifactIdentity(autoEdit), ["auto-edit", "0.5.1", "windows", "x86_64"].join("\u0000"));
+  // Existing publish transition path also accepts an additive snapshot.
+  assertTransition({ index: baseline, payload: Buffer.from(JSON.stringify(baseline)) }, next, Buffer.from(JSON.stringify(next)));
+});
+
+test("removing a baseline record from both candidate and new signed snapshot is rejected", () => {
+  const withoutScape = [...structuredClone(next.artifacts)].filter((record) => record.id !== "auto-scape");
+  const mutated = { ...anchors, candidate: { ...next, artifacts: structuredClone(withoutScape) }, nextIndex: { ...next, artifacts: withoutScape } };
+  throws(() => assertReviewedReleaseTransition(mutated), /previous release artifact is missing: auto-scape@0\.1\.0/u);
+  throws(() => assertTransition({ index: baseline, payload: Buffer.from("previous") }, mutated.nextIndex, Buffer.from("next")),
+    /previous release artifact is missing: auto-scape@0\.1\.0/u);
+});
+
+test("same-version replacement with a new digest or length is rejected in candidate and snapshot checks", () => {
+  const changed = structuredClone(next);
+  changed.artifacts[0].sha256 = "a".repeat(64);
+  throws(() => assertReviewedReleaseTransition({ ...anchors, candidate: changed }), /release artifact changed for an existing version: auto-scape@0\.1\.0/u);
+  throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: changed }), /release artifact changed for an existing version: auto-scape@0\.1\.0/u);
+  const changedBytes = structuredClone(next);
+  changedBytes.artifacts[0].bytes += 1;
+  throws(() => assertBaselineRetained(baseline.artifacts, changedBytes.artifacts), /release artifact changed for an existing version/u);
+});
+
+test("an unreviewed extra artifact or a reviewed AutoEdit digest change is rejected", () => {
+  const rogue = structuredClone(autoEdit);
+  rogue.id = "unreviewed-app";
+  rogue.version = "9.9.9";
+  rogue.sha256 = "c".repeat(64);
+  const extra = { ...next, artifacts: [...structuredClone(next.artifacts), rogue] };
+  throws(() => assertReviewedReleaseTransition({ ...anchors, candidate: extra, nextIndex: extra }), /unreviewed release artifact: unreviewed-app@9\.9\.9/u);
+  const changedReviewed = structuredClone(next);
+  changedReviewed.artifacts[1].sha256 = "d".repeat(64);
+  throws(() => assertReviewedReleaseTransition({ ...anchors, candidate: changedReviewed, nextIndex: changedReviewed }), /reviewed new release artifact changed: auto-edit@0\.5\.1/u);
+});
+
+test("candidate and signed snapshot must agree and sequence must advance", () => {
+  const mismatch = structuredClone(next);
+  mismatch.artifacts[1].summary = "different but same digest";
+  throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: mismatch }), /signed snapshot artifact set differs from the reviewed candidate/u);
+  throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
+});

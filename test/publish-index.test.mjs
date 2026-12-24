@@ -65,6 +65,7 @@ test("failed download and conflicting sequence retain the last signed snapshot",
   const { context, index, save } = await preparedCase(t);
   await publishIndex(context);
   const snapshot = await readFile(context.output);
+  const baselineArtifact = structuredClone(index.artifacts[0]);
   index.artifacts[0].sha256 = "0".repeat(64);
   await save();
   await rejects(() => publishIndex(context), /conflicts with the current snapshot/u);
@@ -73,7 +74,11 @@ test("failed download and conflicting sequence retain the last signed snapshot",
   await save();
   await rejects(() => publishIndex(context), /changed for an existing version/u);
 
-  index.artifacts[0].version = "0.1.1-fixture";
+  // Preserve the baseline record and add a newer reviewed version whose
+  // declared digest does not match the downloaded bytes.
+  const newerArtifact = structuredClone(index.artifacts[0]);
+  newerArtifact.version = "0.1.1-fixture";
+  index.artifacts = [baselineArtifact, newerArtifact];
   await save();
   await rejects(() => publishIndex(context), /SHA-256 mismatch/u);
   await rejects(() => publishIndex({ ...context, fetchAsset: async () => new Response(null, { status: 404 }) }), /HTTP 404/u);

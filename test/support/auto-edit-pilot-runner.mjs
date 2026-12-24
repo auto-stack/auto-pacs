@@ -5,8 +5,10 @@ import { copyFileSync } from "node:fs";
 import net from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { signIndex } from "../../scripts/index-signature.mjs";
+import { verifyIndex } from "../../scripts/index-signature.mjs";
+import { assertReviewedReleaseTransition } from "../../scripts/release-baseline.mjs";
 import { testKey, testPublicKey } from "./fixture-key.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -426,11 +428,75 @@ async function runLocal(values) {
   process.exitCode = failed ? 1 : 0;
 }
 
+async function runBaseline(values) {
+  const evidenceRoot = resolve(values.evidence);
+  const runDir = join(evidenceRoot, `baseline-${new Date().toISOString().replace(/[:.]/gu, "-")}-${process.pid}`);
+  mkdirSync(runDir, { recursive: true });
+  const record = { schema: "auto-edit-pilot/baseline/1", started_at: new Date().toISOString(), inputs: {}, checks: [] };
+  const logLines = [];
+  const log = (line) => { process.stdout.write(line + "\n"); logLines.push(line); };
+  let failed = false;
+  const expect = (condition, name, detail = "") => {
+    const ok = Boolean(condition);
+    record.checks.push({ name, ok, detail: typeof detail === "string" ? detail : JSON.stringify(detail) });
+    log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${typeof detail === "string" ? detail : JSON.stringify(detail)}` : ""}`);
+    if (!ok) throw new Error(`check failed: ${name}`);
+  };
+  try {
+    const publicKey = readFileSync(resolve(values["public-key"]));
+    const keyId = values["key-id"];
+    const trustedKeys = new Map([[keyId, publicKey]]);
+    const previousEnvelope = JSON.parse(readText(resolve(values.baseline), "{}"));
+    const nextEnvelope = JSON.parse(readText(resolve(values["signed-snapshot"]), "{}"));
+    const candidate = JSON.parse(readText(resolve(values.candidate), "{}"));
+    const reviewedArtifact = JSON.parse(readText(resolve(values["reviewed-artifact"]), "{}"));
+    const previousPayload = verifyIndex(previousEnvelope, trustedKeys);
+    expect(true, "previous signed snapshot verifies with the supplied trusted key", keyId);
+    const nextPayload = verifyIndex(nextEnvelope, trustedKeys);
+    expect(true, "new signed snapshot verifies with the supplied trusted key", keyId);
+    const previousIndex = JSON.parse(previousPayload.toString("utf8"));
+    const nextIndex = JSON.parse(nextPayload.toString("utf8"));
+    expect(isDeepStrictEqual(candidate, nextIndex), "new signed snapshot payload equals the reviewed candidate");
+    expect(reviewedArtifact.id === "auto-edit" && reviewedArtifact.version === "0.5.1",
+      "reviewed release is AutoEdit 0.5.1", { id: reviewedArtifact.id, version: reviewedArtifact.version });
+    assertReviewedReleaseTransition({ previousIndex, candidate, nextIndex, reviewedArtifact });
+    expect(true, "trusted baseline retained in candidate and new snapshot; only reviewed AutoEdit added");
+    expect(nextIndex.sequence > previousIndex.sequence, "new stable sequence is higher than the trusted baseline",
+      `${previousIndex.sequence} -> ${nextIndex.sequence}`);
+    record.result = {
+      key_id: keyId,
+      previous_sequence: previousIndex.sequence,
+      next_sequence: nextIndex.sequence,
+      previous_artifacts: previousIndex.artifacts.map((a) => `${a.id}@${a.version}/${a.os}/${a.arch}`),
+      next_artifacts: nextIndex.artifacts.map((a) => `${a.id}@${a.version}/${a.os}/${a.arch}`),
+      reviewed: { id: reviewedArtifact.id, version: reviewedArtifact.version, bytes: reviewedArtifact.bytes, sha256: reviewedArtifact.sha256 },
+      payload_sha256_previous: sha256(previousPayload),
+      payload_sha256_next: sha256(nextPayload),
+    };
+    record.inputs = {
+      baseline: resolve(values.baseline), signed_snapshot: resolve(values["signed-snapshot"]),
+      candidate: resolve(values.candidate), reviewed_artifact: resolve(values["reviewed-artifact"]),
+      public_key: resolve(values["public-key"]),
+    };
+  } catch (error) {
+    failed = true;
+    record.fatal = error.stack || String(error);
+    log(`FATAL: ${record.fatal}`);
+  }
+  record.finished_at = new Date().toISOString();
+  record.verdict = failed ? "fail" : "pass";
+  record.counts = { passed: record.checks.filter((c) => c.ok).length, failed: record.checks.filter((c) => !c.ok).length };
+  writeFileSync(join(runDir, "checks.log"), logLines.join("\n") + "\n", "utf8");
+  writeFileSync(join(runDir, "result.json"), JSON.stringify(record, null, 2) + "\n", "utf8");
+  log(`BASELINE ${record.verdict.toUpperCase()} run=${runDir}`);
+  process.exitCode = failed ? 1 : 0;
+}
+
 const [mode, ...args] = process.argv.slice(2);
-if (mode !== "local") {
-  console.error("usage: auto-edit-pilot-runner.mjs local ...");
+if (!["local", "baseline"].includes(mode)) {
+  console.error("usage: auto-edit-pilot-runner.mjs local|baseline ...");
   process.exitCode = 2;
-} else {
+} else if (mode === "local") {
   const { values } = parseArgs({
     args,
     options: {
@@ -448,6 +514,29 @@ if (mode !== "local") {
       if (!values[key]) throw new Error(`missing --${key}`);
     }
     await runLocal(values);
+  } catch (error) {
+    console.error(error.stack || String(error));
+    process.exitCode = 1;
+  }
+} else {
+  const { values } = parseArgs({
+    args,
+    options: {
+      "baseline": { type: "string" },
+      "candidate": { type: "string" },
+      "signed-snapshot": { type: "string" },
+      "public-key": { type: "string" },
+      "key-id": { type: "string" },
+      "reviewed-artifact": { type: "string" },
+      "evidence": { type: "string" },
+    },
+    allowPositionals: false,
+  });
+  try {
+    for (const key of ["baseline", "candidate", "signed-snapshot", "public-key", "key-id", "reviewed-artifact", "evidence"]) {
+      if (!values[key]) throw new Error(`missing --${key}`);
+    }
+    await runBaseline(values);
   } catch (error) {
     console.error(error.stack || String(error));
     process.exitCode = 1;
