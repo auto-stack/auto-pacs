@@ -81,7 +81,7 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 拟使用 `D:/autostack/.wt/pacs-006/auto-pacs` 和分支 `codex/plan-006-auto-edit-pilot`。产品、工具链在同组独立的固定检出或明确的版本化工具路径解析，禁止复用活跃开发工作区里的生成目录。依 [工作约定](../../AGENTS.md) 在主检出登记进度，实施、复审和合入依次使用同一专树，证据留树外。若启用任务跟踪器，按 T 编号、阶段、依赖和验收证据登记。
 
-- [ ] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。
+- [ ] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。**blocked**：版本/标签尚未由产品维护者确认；独立固定检出 fresh `--regen` 被 AutoWeb 生成器 `fsys.at: undefined function: diff_files` 阻断（见 §9）。
 - [ ] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。
 - [ ] T-03 `owner_stage: work` 依赖 T-02 和 005。生成并验证唯一 ZIP、摘要、记录，执行 V-02 / AC-01。
 - [ ] T-04 `owner_stage: work` 依赖 T-03。新增 `test/auto-edit-pilot.ps1`，以真实两包完成隔离共存、重开和失败保护，V-03 / AC-02。
@@ -96,6 +96,12 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 2026-12-24 · stage: new · PLAN-006 r1 · outcome: pass · next: work T-01。以 §4 所列基线及 004、005 r1 接口为准。首个可执行任务为核对独立构建环境与版本，正式外发未授权。实施与独立复审未开始。
 
 2026-12-24 · stage: work · PLAN-006 r1 · outcome: in_progress · next: T-01。用户要求接续交付 006（授权范围仍按 §4：未包含对外上传、打标签、正式签发或部署）。005 已交付归档（`e1268fa`；最终归档 `c785385`），工作树 `D:/autostack/.wt/pacs-006/auto-pacs`、分支 `codex/plan-006-auto-edit-pilot`，基线主检出 `c785385b8eae8c9d116bb0579b89594c4531f74a`。T-01 开始：核对 AutoEdit 固定提交 `2233dac`、版本意图、036/037 并行写入边界、工具依赖与隔离环境；仅在独立固定检出中构建，正式上传/签发/部署等待明确授权。
+
+2026-12-24 · stage: work · PLAN-006 r1 · outcome: blocked（T-01 未完成，T-02 未开始） · next: 需要产品/发布负责人决定。已建同组固定检出（零 junction）：AutoEdit `2233dace15bf36981a1d6f65dab835c95793715e`、AutoLang `ad2e9837b4ffb3e471dadea404671924cc8d76f1`、AutoUI `865b8c97b622d6c342ef45e0fa5386b32c2d1970`、AutoParser `62b8d20c26d4d8891afbdc0f1d2365966c1fdb29`、AutoWeb `f5ea2536d59ec9147fb449eab28cabcbab81c5ae`、AutoDown `c4c9e89cad5e355e86bc1f167b612e75b0823872`，全部 detached 且干净（auto-edit 的未跟踪仅 portable 结果日志；生成/临时证据在 `D:/autostack/plan-artifacts/plan-006/`）。**未触碰** 036 活跃树 `D:/autostack/.wt/edit-036/`（`6a6c70e` 等，多个未交付变更）和 037（未建工作树、主仓只有未跟踪计划文档）；只读核对 035 已合入基线。AutoEdit 源码 `specs/auto-edit/pac.at` 声明 `version: "1.0.0"`，最近本地 tag 为 `v0.5.0`（旧提交，`git describe 2233dac` 为 `v0.5.0-47-g2233dac`），无 `v1.0.0` 标签；§4 要求的“首个 Pacs 版本由产品维护者确认”、真实仓库 tag 和发布授权均未取得，故未填写元数据/未组包/未宣称身份。
+
+T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo build --locked -p auto-ui-tools --bin auto-ui-tool --features ape-av`（显式 `CARGO_TARGET_DIR=D:/autostack/plan-artifacts/plan-006/auto-ui-target`，RUSTC_WRAPPER 清空、RUST_MIN_STACK=16MiB）构建成功，exit 0、wall `176,280.814 ms`、占用等待 `206.432 ms`，工具 SHA-256 `85c25366ca4b021ea20571035368fceb497ac5c6b907d6768c670304d5e1db84`；全程日志 `plan-006/t01/build-auto-ui-tool.log`。在 AutoEdit 固定树运行 `python -B tools/portable/build_portable.py --regen --ts off`（`AUTO_BIN=D:/autostack/auto-man/target/debug/auto.exe` 或 `.../deps/auto.exe`；`AUTO_UI_TOOL_BIN` 指上述工具；`AUTO_RUST_WORKSPACE` 指固定树 `specs/auto-edit/rust-workspace`）：首次缺 `auto-ui-tool`；随后在 UI 生成成功后都失败于 `Refreshing Rust backend crate` → `[tool] build rust (Failed)` → `[tool] build error: Failed to generate Rust backend: API assembly rejected back module fsys: fsys.at: undefined function: diff_files`。失败尝试：17:55:41（缺工具）、18:03:13（auto 87）、18:05:03（auto 71）、18:10:38（诊断改用 036 工作树已有 AutoUI 工具，仅定位，不作交付输入），全部 exit 1、未生成 `dist/portable/auto-edit.exe`。`auto build` 自动在固定 AutoEdit 的 `specs/auto-edit/deps/{bps,stylekit}` 生成 junction；已按守卫规则只删链接本身改为真实副本（无 reparse point），并保存 `regen-*` 原始日志于 `plan-006/t01/regen-logs/`、`build-auto-ui-tool.log`、`build-portable*.log`、`build-summary*.json`、占用日志。
+
+静态定位：`auto-ui/crates/auto-ui-tools/src/rust_ui.rs` 的 `build_rust_ui_inner` 调 `auto_web::generate_api(project_dir, "rust")`；`auto-web/crates/auto-web/src/api_gen.rs` 调 `a2x-rust::web_lib`；`auto-lang/crates/a2x-rust/src/web_lib.rs::emit_call` 的 `BUILTIN_CALLABLES` 不含 `diff_files`/`diff_files_window`。AutoEdit 的 `specs/auto-edit/src/back/fsys.at#L245-L274` 以裸名调用这两个 intrinsic（注释说明依赖 codegen），现有主检出预生成的 `rust-workspace` 中可看到它们曾映射为 `auto_lang::a2r_std::diff::...`，但 `--regen` 删除了旧 workspace 后无法由当前固定源码组合重新生成。按 §4 的“若需修复产品或生成器，交对应维护者处理并换用修复后的固定提交重新验证”与 `AGENTS.md`，本计划不擅改 AutoLang/AutoUI 产品源码；也已排除仅工具缺 `auto-ui-tool` 的原因（补建后仍复现）。后续需产品/生成器维护者修复并给出固定提交，或确认其他受支持的固定源码组合；然后重跑 T-01/T-02。AC-01～AC-04 尚无 006 的验收通过证据；T-03～T-09 未开始。
 
 ## 10. 待澄清事项
 
