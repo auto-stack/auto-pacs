@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-005
-status: drafting
+status: executing
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
@@ -109,6 +109,8 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 ## 9. 复审记录
 
 2026-12-24 · stage: new · PLAN-005 r1 · outcome: pass · next: work T-01。依据 §4 设计和第一阶段路线、AutoPacs `bc7910f`、AutoMan `ab21959`、AutoScape `d2b3236`。尚未执行构建、实装和独立复审。
+
+2026-12-24 · stage: work · PLAN-005 r1 · outcome: in_progress · T-01 开始，T-01～T-05 执行中。任务树 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，基线 `083a00a`（004 已归档合入，001、002 已交付）。依赖工具：AutoMan `auto 0.1.0+v0.6-pre-1277-legacy-retire-71-ge70dca7-dirty`（`target/debug/auto.exe`），A2R `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0` 已验证。
 
 ## 10. 待澄清事项
 
