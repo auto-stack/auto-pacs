@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-006
-status: drafting
+status: executing
 feature_name: AutoEdit 首次发行与 AutoScape 共存验收
 author: [Codex]
 created_at: 2026-12-24
@@ -94,6 +94,8 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 ## 9. 复审记录
 
 2026-12-24 · stage: new · PLAN-006 r1 · outcome: pass · next: work T-01。以 §4 所列基线及 004、005 r1 接口为准。首个可执行任务为核对独立构建环境与版本，正式外发未授权。实施与独立复审未开始。
+
+2026-12-24 · stage: work · PLAN-006 r1 · outcome: in_progress · next: T-01。用户要求接续交付 006（授权范围仍按 §4：未包含对外上传、打标签、正式签发或部署）。005 已交付归档（`e1268fa`；最终归档 `c785385`），工作树 `D:/autostack/.wt/pacs-006/auto-pacs`、分支 `codex/plan-006-auto-edit-pilot`，基线主检出 `c785385b8eae8c9d116bb0579b89594c4531f74a`。T-01 开始：核对 AutoEdit 固定提交 `2233dac`、版本意图、036/037 并行写入边界、工具依赖与隔离环境；仅在独立固定检出中构建，正式上传/签发/部署等待明确授权。
 
 ## 10. 待澄清事项
 
