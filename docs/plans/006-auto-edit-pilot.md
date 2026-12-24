@@ -156,6 +156,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 19 轮；14→12）。AutoUI `7ff3cb70a`：`normalize_eq_neq_compare` 对比较左右值中的 `self.<computed>` 补 `()`（本轮 `config_error` 的 E0615 仍未消失，疑似比较走别的 view 条件路径）；`try_builtin_method_call` 的 String `len_bytes()`→`.as_bytes().len() as i32`（`E0599` 2→1，len_bytes 项清零）；`value_field_access` 整数名启发式加入 `line`（`tl - 1` 的 E0369 清零）。重建 20.076 s、等待 0.193 s，重新生成 wall 36,706.183 ms、exit 1 → **12 previous errors**：`E0308` 8、`E0277` 1、`E0599` 1、`E0609` 1、`E0615` 1；`E0425`/`E0433`/`E0369`/plain 0。证据 `plan-006/t01/direct-regen-debug-12.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：剩余 `edits` 局部遮蔽状态、`v=d.vobj`/cols/rows JSON 被当 String、`json.parse(ev).page`、`config_error` 比较路径、typed int bytes 两处。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 20 轮；12→11）。AutoUI 提交 `3a3fca8ae`：`normalize_eq_neq_compare` 的 self-computed 检查加 `STORE_COMPUTED_NAMES` 回退；`ast_expr_to_rust` 的 `Expr::Dot` 对 `json.parse(...).page` 生成 `get_int_or(...page...) as i32`。重建 13.069 s（等待 15.327 s）后重新生成 wall 36,719.136 ms、exit 1，12→**11**：`E0609` 1→0（json.parse(ev).page 修好），`E0615` config_error 仍 1。再提交 `7ca928bb4` 在 `Expr::Dot` 入口先解析 self/store computed 方法，重建因机器占用两次 NOT_IDLE（等 60.6/62.2s），等待约 1 分钟后成功（build 24.224 s、等待 6.719 s），重新生成 wall 41,200.013 ms、exit 1 → 仍 **11 previous errors**（该入口 hook 未改变 config_error 路径）。当前：`E0308` 8、`E0277` 1、`E0599` 1、`E0615` 1，其余 0。证据 `plan-006/t01/direct-regen-debug-11.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`edits` 局部遮蔽 state、`v=d.vobj`/cols/rows 动态 JSON、`config_error` 实际条件路径、typed int bytes（2）、tabs key。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
