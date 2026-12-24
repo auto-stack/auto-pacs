@@ -19,13 +19,41 @@ AutoMan 客户端在同层 [auto-man 仓](../auto-man/README.md)实现。Auto �
 $env:AUTO_RUST_ENGINE = 'ace'
 $env:AUTO_ACE_RUST_PROOF = Join-Path $PWD 'a2r-proof.json'
 auto trans --path main.at rust
-rustc --edition=2021 -Awarnings rust/src/main.rs -o pacs-indexer.exe
+rustc --edition=2021 -Awarnings -C link-args=/STACK:16777216 rust/src/main.rs -o pacs-indexer.exe
 ```
 
-收据应显示 `engine=a2r`、一次 A2R 派发和零次旧入口派发。发布测试消费已构建的索引器。回到仓根后，设置 `PACS_INDEXER` 为生成程序的绝对路径，再执行以下命令。
+收据应显示 `engine=a2r`、一次 A2R 派发和零次旧入口派发。Windows MSVC 默认主线程栈保留为 1 MiB，多记录索引的 debug A2R 调用链会溢出主栈，因此使用 16 MiB 栈保留（按页按需提交）。发布测试消费已构建的索引器。回到仓根后，设置 `PACS_INDEXER` 为生成程序的绝对路径，再执行以下命令。
 
 ```powershell
 node --test test/index-signature.test.mjs test/publish-index.test.mjs
+```
+
+## Windows x64 公共打包
+
+打包规则与合同见 [Windows 公共载荷规范](docs/specs/software/windows-payload.md)。产品仓提供已构建独立运行目录，元数据 JSON 放在该目录之外，输出目录必须尚不存在。只有 `catalog/products.json` 中登记为 `user-zip` 的产品可组包；`system-installer`、未知登记项、与 `approved-repositories.json` 冲突的仓库 URL 及未提供的远端/tag 都会被具名拒绝。
+
+先用显式预构建脚本在检出外准备打包器、索引器（A2R）和两个测试样本 EXE（日常测试体不执行编译）：
+
+```powershell
+node scripts/prepare-payload-tools.mjs --out D:/autostack/plan-artifacts/payload-prep
+$receipt = Get-Content D:/autostack/plan-artifacts/payload-prep/receipt.json | ConvertFrom-Json
+$env:PACS_PACKAGER = $receipt.packager.path
+$env:PACS_INDEXER = $receipt.indexer.path
+$env:PACS_PAYLOAD_PREP = 'D:/autostack/plan-artifacts/payload-prep'
+```
+
+组包与只读复核（本地候选一致性证明不等于正式发布资格）：
+
+```powershell
+pwsh -NoProfile -File scripts/package-windows.ps1 -InputDir $inputDir -Metadata $metadata -OutputDir $out
+pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadata -OutputDir $out
+```
+
+输出目录恰含 `<id>-<version>-windows-x86_64-<提交前12位>.zip`、同名 `.zip.sha256`（`<完整zip名>.sha256`）和可并入候选的 `artifact.json`。隔离测试登记表可通过 `-ProductsFile` / `-ApprovalsFile` 提供。运行打包跨组件测试前，需已有包含 Pacs 目录支持的 AutoMan Core debug 可执行文件（通过 `PACS_CORE_BIN` 指定，默认解析 `D:/autostack/auto-man/target/debug/deps/auto.exe`），并执行：
+
+```powershell
+$env:PACS_TEST_ROOT = 'D:/autostack/plan-artifacts/payload-test-tmp'
+node --test test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs
 ```
 
 ## 发布和读回
