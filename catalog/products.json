@@ -1,0 +1,11 @@
+{
+  "schema": "auto-pacs-products/1",
+  "products": [
+    { "id": "auto-scape", "title": "AutoScape", "delivery": "user-zip" },
+    { "id": "auto-edit", "title": "AutoEdit", "delivery": "user-zip" },
+    { "id": "auto-explorer", "title": "AutoExplorer", "delivery": "user-zip" },
+    { "id": "auto-jade", "title": "AutoJade", "delivery": "user-zip" },
+    { "id": "auto-input", "title": "AutoInput", "delivery": "system-installer" },
+    { "id": "auto-store", "title": "Auto Store", "delivery": "user-zip" }
+  ]
+}

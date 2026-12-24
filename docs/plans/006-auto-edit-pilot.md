@@ -1,0 +1,101 @@
+---
+plan_id: PLAN-006
+status: drafting
+feature_name: AutoEdit 首次发行与 AutoScape 共存验收
+author: [Codex]
+created_at: 2026-12-24
+updated_at: 2026-12-24
+plan_revision: 1
+depends_on: [PLAN-004, PLAN-005]
+current_step: 0
+total_steps: 9
+supersedes_spec_components: []
+new_spec_components: []
+touched_goals: []
+---
+
+# PLAN-006 · AutoEdit 首次发行与 AutoScape 共存验收
+
+## 0. 变更摘要
+
+以 AutoEdit 作为第二个真实产品，连接 005 的公共打包工具、004 的官网和已有签名索引、AutoMan Core。准备和上线分开验收，只有公开快照与两包实装均有证据时才关闭本计划。
+
+## 1. 目标
+
+普通用户在 Windows x64 从官网进入两款产品的详情，按各自命令安装到同一根目录，分别启动。浏览器加载本地测试页，编辑器保存并重开测试文档。既有 AutoScape 用户增加 AutoEdit 后，原入口、版本和用户数据仍可用。
+
+## 2. 架构方案
+
+固定的 AutoEdit 便携构建 → 005 生成 ZIP、摘要和单项记录 → 隔离环境验证安装 → 对应产品 Release → 审核并更新白名单及完整候选 → 沿用 001 签发 → 004 构建并对账 → 同批站点发布 → 002 的 Core CLI 回读。
+
+## 3. 技术栈
+
+Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配的 AutoLang / AutoUI / AutoMan 与 Rust 工具链。沿用现有 PowerShell、Auto 索引器、Node 发布工具、静态站点部署及测试签名夹具。终端验收机只有可信 Core、公开信任配置和声明的运行时。
+
+## 4. 需求分析与背景调查
+
+- 依据[设计 §3](../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)、[签名索引 v1](../specs/software/official-release-index.md)、[官网契约](../specs/web-catalog.md)、[安装提供方](../../../auto-man/docs/specs/software/install-provider.md)和[调研结果](../../../auto-man/docs/reports/2026-12-24-auto-pacs-multi-app.md)。AutoPacs `bc7910f`、AutoMan `ab21959` 为调研基线。既有索引序号 1 和 AutoScape 0.1.0 只作参照，签发前重新读回有效基线。
+- AutoEdit `2233dac` 已合入 [034、035](../../../auto-edit/docs/strategy/004-m5-m9-roadmap.md)。[清单](../../../auto-edit/specs/auto-edit/pac.at#L14)为 1.0.0，最近本地标签 v0.5.0。保留两者原义，首个 Pacs 版本由产品维护者确认。[旧脚本](../../../auto-edit/tools/portable/build_portable.py#L239)能选择复用生成物，试点必须独立重新生成。当前 036、037 的源码和构建目录不交叉写入。
+- 004、005 的交付结果是最终集成依赖。T-01、T-02 可提前开展。004、005 都切入后冻结整组提交。只在 AutoPacs 维护本计划、集成测试和候选，产品仓使用独立固定检出构建。若需修复产品或生成器，交对应维护者处理并换用修复后的固定提交重新验证。
+- 当前授权为设计、产品登记与立项。未包含对外上传、打标签、正式签发或部署授权。工作阶段可构造隔离样本，在获得相应发布授权后由受权发布者执行外部步骤。Store 无远端不影响双包交付。
+
+## 5. 详细设计
+
+### 5.1 产品及制品身份
+
+从固定提交在全新目录运行 `python tools/portable/build_portable.py --regen --ts off`。核对生成来源为本轮构建，禁用旧工作区覆盖，保存工具与依赖版本、构建日志和可执行文件摘要。首选脚本默认的 `ts-off`。若独立 EXE 所需资源或功能缺失，记录缺口并先修正构建，禁止改用开发入口冒充发行物。
+
+将 `dist/portable/auto-edit.exe` 和实际依赖资源放入单独输入目录。按 [005 §5.1](005-windows-payload-kit.md) 准备元数据，含 `auto-edit`、`AutoEdit`、产品摘要、确认的版本、完整提交、核准的 GitHub 仓库、固定 tag、`auto-edit.exe` 和实测运行时。用 `scripts/package-windows.ps1` 组包，再用 `-VerifyOnly` 验证。冻结输出 ZIP 的原始字节。
+
+### 5.2 首装、发布与恢复
+
+1. 在隔离目录用专用测试身份、真实两份 ZIP 和相同 Core 经过目录、计划、安装、启动与盘点全程。测试配置和正式公钥配置分开。验收使用临时文档副本，保存前后记录字节、摘要和程序退出状态。
+2. 本地预演只使用独立的白名单、候选、测试钥和站点目录。核对 `catalog/products.json` 的登记不会给 Store、AutoInput 等尚未准入的产品发放安装动作。新增 `test/auto-edit-pilot.ps1` 的基线检查，先验证上一签名快照，按四元组核对其中每项在新候选和新快照中仍存在且内容未变，另有本次审核的 AutoEdit。现有 `assertTransition` 仅检查交集，不能单独证明旧记录完整。模拟多余项、同版本换包、附件不符、解包失败和站点串页。
+3. 受权发布者确认最终标签指向实际构建提交，把同一 ZIP 和摘要上传到 AutoEdit Release。匿名回读后以批准的真实仓库 URL 更新 `catalog/approved-repositories.json`，将 `artifact.json` 并入 `catalog/stable-candidate.json`。保留当时线上完整集合和 AutoScape 身份、下载地址、摘要。若基线发生变化，重新合并、复核及签发，不能以空输出绕过旧快照比较。
+4. 按[发布流程](../../README.md#发布和读回)生成更高序号的新快照，显式用 `-IndexFile` 构建同批页面，保留原预览入口。切换前重新读回正式基线并执行差集检查，确认其未变化。官网对账与制品复核通过后按[部署说明](../deployment.md)切换。未切换的失败保留旧入口。已被客户端接受的新快照需要撤回时，用更高序号重签纠正后的集合并重建页面。公开失败留在执行中，记录当前真实发布状态。
+
+### 规范增量
+
+本计划复用 001、002、004、005 的合同，新增产品数据、集成证据和发行操作记录，无新增协议或规范增量。归档时补充 [部署说明](../deployment.md) 中的双产品回读示例，在路线登记实际提交、序号和验收范围。
+
+## 6. 测试设计
+
+以下均未执行。V-01–V-05 由 work 执行，review 复核候选与证据，merge 验证实际合入和归档。记录每次使用的源码提交、归档摘要、输出目录、索引修订、测试环境、CLI 版本和真实计数。正式签发材料由发布环境管理，不写入仓库、测试附件或日志。
+
+| 用例 | 入口与输入 | 可核对的结果 |
+|---|---|---|
+| V-01 | 独立检出执行 §5.1，从无源码和开发工具的用户环境启动最终 EXE。使用多标签、带 BOM 的中文文件、外部修改及草稿恢复样本 | 正确文件被保存，重开内容逐字节一致。外部冲突不静默覆盖，重启能回读草稿。记录资源和运行时，不依赖构建机路径。 |
+| V-02 | AutoPacs 仓根运行 `pwsh -NoProfile -File scripts/package-windows.ps1 -InputDir $inputDir -Metadata $metadata -OutputDir $out`，再以 `-VerifyOnly -Metadata $metadata -OutputDir $out` 校验。变更副本中的版本、清单或入口 | 原包与 ZIP 摘要、记录、源码一致，错误副本具名失败。真实包走 Core 校验，样例 EXE 不算通过。 |
+| V-03 | 拟新增 `pwsh -NoProfile -File test/auto-edit-pilot.ps1 -Mode Local`。每轮新建 profile 与本地应用根，以两种顺序执行 `auto install catalog`、`auto install plan --op install --id <id>`、`auto install <id> --yes`、`auto install inventory`。另测先装 Scape 再接收双包高序号索引 | 两个独立的 `apps/<id>`、`bin/<id>.exe`、回执及实际版本相符。两款应用均经启动器运行。重复安装不覆盖已有目录。故意损坏第二包时，第一包、用户样本、入口及清单保持不变。 |
+| V-04 | 在隔离候选上运行 004 的逐页对账和 005 的真实包复核。替换附件、同版换摘要、同时从新候选和新快照删除旧记录、调换两页链接、制造构建失败 | 正常输入通过。每个反例必须被对应检查发现，失败时旧站和正式签名入口未改动。以已接收原序号的测试 profile 验证高序号恢复可用。 |
+| V-05 | 仅在已授权发布后，以 `publish-index.mjs verify`、`test/auto-edit-pilot.ps1 -Mode Published` 和普通浏览器核对真实网址。在新建 profile 使用正式公开锚点和新的用户根，禁用 fixture、预览及源码路径 | 发布附件可匿名回读。官网和 CLI 对应的包、版本、地址、摘要与签名快照一致。两项在同一根安装、启动和重开成功。记录旧预览入口和 AutoScape 详情仍可访问。 |
+
+## 7. 验收标准
+
+- **AC-01** V-01、V-02 通过，可还原 AutoEdit 真实提交、版本、输入及 ZIP，核心文件操作在独立制品中可用。
+- **AC-02** V-03 通过，首次双包与既有用户增装均可复核，失败不伤及已安装应用。
+- **AC-03** V-04 通过，候选、快照与网站逐包一致，任一关键错误均阻止切换。
+- **AC-04** V-05 通过。已有两个可被普通用户实际获取和使用的产品。缺少外部发布授权时仅记录本地通过范围，保留本项待验。
+
+## 8. 执行步骤
+
+拟使用 `D:/autostack/.wt/pacs-006/auto-pacs` 和分支 `codex/plan-006-auto-edit-pilot`。产品、工具链在同组独立的固定检出或明确的版本化工具路径解析，禁止复用活跃开发工作区里的生成目录。依 [工作约定](../../AGENTS.md) 在主检出登记进度，实施、复审和合入依次使用同一专树，证据留树外。若启用任务跟踪器，按 T 编号、阶段、依赖和验收证据登记。
+
+- [ ] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。
+- [ ] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。
+- [ ] T-03 `owner_stage: work` 依赖 T-02 和 005。生成并验证唯一 ZIP、摘要、记录，执行 V-02 / AC-01。
+- [ ] T-04 `owner_stage: work` 依赖 T-03。新增 `test/auto-edit-pilot.ps1`，以真实两包完成隔离共存、重开和失败保护，V-03 / AC-02。
+- [ ] T-05 `owner_stage: work` 依赖 T-04 和 004。冻结已合入 004、005 的候选基线，加入前一受信快照与新集合的差集检查，在隔离目录对账并预演失败处理，V-04 / AC-03。
+- [ ] T-06 `owner_stage: work` 依赖 T-05 和实际发布授权。受权发布者上传并核对附件，更新批准仓库及候选，签发新快照并对账，切换前复验线上基线与旧项差集后部署，V-04、V-05 / AC-03、AC-04。
+- [ ] T-07 `owner_stage: work` 依赖 T-06。重新从公开入口执行 V-05，记录命令、真实版本、两应用运行结果与失败处理，汇总 AC-01–AC-04。
+- [ ] T-08 `owner_stage: review` 依赖 T-07。独立复核候选提交、实际网页、签名快照和双包验收，问题退原专树修复，AC-01–AC-04。
+- [ ] T-09 `owner_stage: merge` 依赖 T-08 通过。核实上传与仓内归档身份一致，更新部署说明、路线和报告，按工作树守卫规则清理并记录最终计数。
+
+## 9. 复审记录
+
+2026-12-24 · stage: new · PLAN-006 r1 · outcome: pass · next: work T-01。以 §4 所列基线及 004、005 r1 接口为准。首个可执行任务为核对独立构建环境与版本，正式外发未授权。实施与独立复审未开始。
+
+## 10. 待澄清事项
+
+- T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
+- T-06 前由发布负责人确认仓库准入、真实标签、受权发行范围及线上基线。等待发布时可完成本地演练、回读脚本和反例验证。

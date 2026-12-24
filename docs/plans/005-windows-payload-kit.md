@@ -1,0 +1,115 @@
+---
+plan_id: PLAN-005
+status: drafting
+feature_name: Windows x64 用户级应用公共打包工具
+author: [Codex]
+created_at: 2026-12-24
+updated_at: 2026-12-24
+plan_revision: 1
+depends_on: [PLAN-001, PLAN-002]
+current_step: 0
+total_steps: 7
+supersedes_spec_components: []
+new_spec_components: [docs/specs/software/windows-payload.md]
+touched_goals: []
+---
+
+# PLAN-005 Windows x64 用户级应用公共打包工具
+
+## 0. 变更摘要
+
+把多个产品重复需要的文件清单、ZIP、摘要和 v1 单项发布记录生成收敛到 AutoPacs。产品仓提供已构建的程序及资源，负责功能验收。先用隔离样本把结果交给真实索引器和安装客户端，再由 [006](006-auto-edit-pilot.md) 接入 AutoEdit。
+
+## 1. 目标
+
+产品维护者在干净的 Windows x64 构建环境中用同一入口为两个不同产品打包。复核者仅持产品元数据和输出目录就能检查归档内容、入口及候选记录是否一致。打包本身不授予正式发布资格。
+
+## 2. 架构方案
+
+产品仓构建独立运行目录并提供元数据 → AutoPacs 核对产品登记和输入 → 暂存文件、生成包内清单和 ZIP → 回读归档、生成单项记录 → 验证后交付全新候选目录。正式流程继续由 001 的仓库准入、附件核验和受控签发负责。AutoMan 消费既有 v1 合同。
+
+## 3. 技术栈
+
+Auto `.at` 实现规则校验和清单、记录生成，沿用[索引器的包级 A2R 准备方式](../../README.md#准备索引生成器)。PowerShell 负责文件操作和进程编排，归档与 SHA-256 用现成系统库或工具。测试使用已有 Node 测试框架、专用测试钥和 Windows x64 的 AutoMan Core。终端用户无构建工具依赖。
+
+## 4. 需求分析与背景调查
+
+依据[多应用设计](../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)、[索引 v1](../specs/software/official-release-index.md)及已交付的 [001](archived/001-official-artifact-index.md)、[002](archived/002-signed-artifact-cli.md)。
+
+- [AutoScape 打包脚本](../../../auto-scape/scripts/package-preview.ps1#L178)已有逐文件清单和 ZIP 样板。其 UI 缓存、示例资源、开发构建配置和 Inno 安装器归该产品。既有已发行包及构建脚本不迁移。
+- AutoPacs `bc7910f` 的 [生成器](../../indexer/release_index.at#L18)验证仓库准入与目标，[发布脚本](../../scripts/publish-index.mjs#L15)绑定 Release 和附件地址、核验下载数据。包内校验在 AutoMan `ab21959` 的 [extract_zip](../../../auto-man/crates/auto-man-install/src/provider/pacs/archive.rs#L178)、[入口解析](../../../auto-man/crates/auto-man-install/launcher/target.rs)和[运行时检查](../../../auto-man/crates/auto-man-install/src/provider/pacs/windows.rs#L191)。打包阶段也检查这些约束，可提前发现安装端无法使用的制品。
+- 2026-12-24 用户要求细化第一阶段和登记独立的 Auto Store。拟实施范围仅在 AutoPacs，独立于 [004](004-multi-app-web-catalog.md)。使用产品和客户端仓作只读参考。此次立项不执行打包、上传、签发或部署。产品专属编译、外部系统安装器、客户端升级与 Store 自更新均在本计划之外。
+
+## 5. 详细设计
+
+### 5.1 拟新增的产品接口
+
+从 AutoPacs 仓根调用。`$inputDir` 为仅含预定发行文件的目录，元数据文件在该目录外，`$out` 为与输入分离的全新目录。
+
+```powershell
+pwsh -NoProfile -File scripts/package-windows.ps1 -InputDir $inputDir -Metadata $metadata -OutputDir $out
+pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadata -OutputDir $out
+```
+
+| 输入 | 规则 |
+|---|---|
+| 产品登记 | 生产入口读 `catalog/products.json`，校验 `schema = auto-pacs-products/1`、`products` 数组、唯一有效 ID、标题和分发方式。仅登记为 `user-zip` 的 ID 可走此入口，标题须与登记一致。未知 ID、重复项、未知方式和 `system-installer` 请求均明确拒绝。隔离测试可在独立目录提供测试登记表。 |
+| `id / title / summary / version / source_commit` | 采用登记的 ID 和标题，非空摘要，兼容 AutoMan 的语义版本与 40 位小写十六进制完整提交。产品负责冻结实际构建来源、工具及依赖版本，保留可追溯构建收据。 |
+| `repository_url / tag` | 产品明确提供 GitHub 仓库地址与固定 tag，遵循 `checkedAssetUrl` 的命名和 URL 规则。缺少远端或 tag 时不生成候选。输出为将来上传的预期地址，未经公开回读不得宣称可下载。 |
+| `entrypoint / runtime_requirements` | 入口为相对 `InputDir` 的现有 EXE，用正斜线，不带 `payload/`。运行时为 `{id,name}` 数组，可为空。首批与客户端对齐，仅声明实际需要且可检查的 `windows-webview2`、`windows-vc-runtime-x64`。后续扩展与客户端同步。 |
+
+产品登记与官方准入独立。已批准的 ID 与仓库地址冲突时立即拒绝。新产品可以先生成本地候选，仍须通过 `catalog/approved-repositories.json` 与 001 的生成器才能进入正式渠道。AutoInput 的系统安装器不得装成普通用户包。无远端的 Auto Store 只登记产品，不能推断或填造发布 URL。
+
+### 5.2 文件和记录
+
+- 新建 `packager/` Auto 工程。检查实际枚举到的全部输入文件，包含隐藏资源。禁止目录跳转、设备名、大小写冲突、重解析点和覆盖生成清单。遵守客户端 `valid_path` 及保留名 `.auto-install.json`、`.auto-launch-target`。归档以 `payload/` 为唯一根。沿用客户端上限，ZIP 2 GiB、展开 4 GiB、清单 4 MiB、归档条目 10,000 个。
+- 在 `payload/resources/release-manifest.json` 写入 `app = id`、`version`、`source_revision = source_commit` 和按相对路径稳定排序的 `files`。逐文件记录相对 `payload/` 的 `path`、`bytes` 和小写 `sha256`，含入口及全部非清单文件。禁止清单自引用。归档完成后从 ZIP 内的数据复核，确保声明的版本、实际资源和入口一致。
+- 交付 `<id>-<version>-windows-x86_64-<提交前12位>.zip`、同名 `.zip.sha256` 和 `artifact.json`。后者是 [候选记录](../../catalog/stable-candidate.json)中 `artifacts` 的一个对象，含全部 v1 字段，`archive=zip`，`manifest_path` 和 `entrypoint` 均带 `payload/`。由仓库、tag 和实际文件名生成 `release_url` 与 `url`。按最终 ZIP 字节计算长度和摘要。首次核验后该 ZIP 整体移交，上传不重新压缩。
+- 同卷独立暂存，全部核验通过才提交到新目录。拒绝覆盖旧结果或在输入目录内输出。出错返回非零并指出阶段与具体字段或路径，清理本次拥有的临时数据，清理失败时报告遗留位置。`-VerifyOnly` 只读复核元数据、登记、ZIP、外层摘要、记录和包内清单，拒绝缺项或不一致，不执行包内程序。它能证明本地一致性，正式来源仍依赖准入和签名。
+
+### 规范增量
+
+| ID | 目标文件 | 交付前 → 交付后 | 验收 |
+|---|---|---|---|
+| SD-01 | 新增 `docs/specs/software/windows-payload.md` | 产品各自组包 → 公共输入、产品登记与准入边界、载荷布局、单项记录及两种命令的成功与失败语义 | AC-01～AC-04 |
+
+保留索引 v1 和既有客户端。合入时更新打包工具使用说明、设计的交付状态及路线 005 的证据链接，006 承接真实产品发布。
+
+## 6. 测试设计
+
+全表待执行。work 在 Windows x64 普通用户环境记录构建工具、输入、候选和 CLI 摘要以及每次退出码。拟新增 `node --test test/windows-payload.test.mjs`，调用 §5.1 真实命令。准备 `PACS_INDEXER` 后执行 `node --test test/index-signature.test.mjs test/publish-index.test.mjs`，并加入以下跨组件用例。review 在冻结提交独立复核，merge 核对交付文档和合入状态。
+
+| ID | 控制与入口 | 观察和证据 | 验收 |
+|---|---|---|---|
+| V-01 | 为两个测试产品分别组包，使用零依赖、双运行时、嵌套入口、不同名 EXE、中文和空格资源，目录中含隐藏文件。两次执行只读复核 | 两套输出各自完整，独立枚举归档与输入逐文件核对，入口、清单、URL、字节数和摘要一致。复核前后文件摘要不变 | AC-01 |
+| V-02 | 合法样本每次仅改变登记 ID、重复 ID、分发方式、已批准仓库、运行时、入口、tag、版本或提交之一。新登记但未准入的样本交给实际索引器 | 单项错误具名拒绝，零正式文件改动。合法未准入包能产本地候选，真实索引器在下载前拒绝，加入隔离测试白名单后才接受 | AC-02 |
+| V-03 | 修改 ZIP 数据、单项记录、摘要文件。构造外层摘要同步更新但内部文件缺失、多出、清单错值、入口遗漏、路径冲突或保留名占用的测试 ZIP | `-VerifyOnly` 返回非零并区分外层与内层失败。校验前确认反例确实已写入，不被无关的外层错误掩盖。恢复对照包后通过 | AC-01、AC-03 |
+| V-04 | 预先放置有效候选后再次指定同一输出，另模拟压缩进程失败、最终目录被占用及暂存清理失败。所有输入放在树外临时目录 | 旧结果逐字节不变，复核仍通过，源目录未写入。失败无半套成功结果，可定位清理残留。重试新输出成功 | AC-03 |
+| V-05 | 借用 [发布测试](../../test/publish-index.test.mjs) 的本地附件响应，返回本次真实 ZIP 字节，用实际 A2R 索引器和测试钥生成双包快照。照 [CLI 隔离测试](../../../auto-man/crates/auto/tests/plan002_pacs_cli.rs#L41) 设置临时 `AUTO_INSTALL_STATE_DIR`、`LOCALAPPDATA` 与 `AUTO_INSTALL_WINGET_ARP_FILE`，仅在临时 `pacs-trust.json` 提供测试公钥、`fixture_index` 与 `fixture_archives` 的绝对路径。用无额外运行时且可返回可辨标记的两个样本运行 `auto install catalog`、`auto install <id> --yes`、`auto install inventory` 和两个启动器 | 一份快照、两份独立回执，分别从非安装目录启动，验证各自资源或输出标记。重新打开 CLI 仍回读两个版本。更换第二个 ZIP 为损坏副本后，在新的隔离环境复验拒绝并确认第一个应用仍可用。无真实网络发布或用户 PATH 改动 | AC-04 |
+
+## 7. 验收标准
+
+- **AC-01** V-01、V-03 证明交付集合与 v1 字段完整，能够从独立输入重建、对传递的具体 ZIP 只读复核。
+- **AC-02** V-02 证明登记、候选与正式准入界限可观察，系统安装器和无远端产品不会混入用户级发行。
+- **AC-03** V-03、V-04 证明内容错误及各失败阶段可定位，已有制品和原始输入保持可用。
+- **AC-04** V-05 证明现有索引器、CLI、安装目录、回执和启动器可消费同一批真实测试 ZIP。真实 Edit 的业务功能验收归 006。
+
+## 8. 执行步骤
+
+进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
+
+- [ ] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
+- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。
+- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
+- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
+- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
+- [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
+- [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
+
+## 9. 复审记录
+
+2026-12-24 · stage: new · PLAN-005 r1 · outcome: pass · next: work T-01。依据 §4 设计和第一阶段路线、AutoPacs `bc7910f`、AutoMan `ab21959`、AutoScape `d2b3236`。尚未执行构建、实装和独立复审。
+
+## 10. 待澄清事项
+
+T-01 由工具维护者确认 A2R 准备命令、现有归档工具在 Unicode 与隐藏资源上的行为，记录可复现组合后交 T-02。产品版本、远端和 tag 由产品维护者确认，006 在真实候选阶段提供。Auto Store 远端未就绪不阻塞本计划的隔离样本。

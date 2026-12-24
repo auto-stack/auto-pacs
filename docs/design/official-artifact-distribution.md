@@ -2,7 +2,7 @@
 
 ## 1. 官方索引工程与官网接入
 
-**2026-12-10 · 首版设计。** `auto-pacs` 独立工程维护官方应用目录、发布记录和站点构建。远端为 `auto-stack/auto-pacs`，服务地址为 `https://pacs.auto-lang.cn`。它作为 Auto Language 官网体系的一部分，由主站链接进入，共享品牌和可复用的静态部署设施，域名、站点根目录和发布入口各自独立。AutoOS 保持官方目录准入和签发策略的所有权。各产品仓继续在固定版本的 GitHub Releases 托管可下载制品。
+**2026-12-24 · 第 2 版。** `auto-pacs` 独立工程维护官方应用目录、发布记录和站点构建。远端为 `auto-stack/auto-pacs`，服务地址为 `https://pacs.auto-lang.cn`。它作为 Auto Language 官网体系的一部分，由主站链接进入，共享品牌和可复用的静态部署设施，域名、站点根目录和发布入口各自独立。AutoOS 保持官方目录准入和签发策略的所有权。各产品仓继续在固定版本的 GitHub Releases 托管可下载制品。
 
 | 环节 | 实现与交付 |
 |---|---|
@@ -11,12 +11,44 @@
 | 安装客户端 | AutoMan Core 的原生制品提供方通过固定机器入口获取索引，验签后选择目标版本与制品。现有 `auto install` 负责预览、确认、任务和回读，直接从索引指向的制品地址下载。 |
 | 网页目录 | `auto-pacs` 用 AutoUI `.at` 和 A2Vue 生成静态列表与详情，展示版本、平台、安装命令及 Release 链接。浏览页由同一份发布记录生成，和已签发索引对齐。 |
 
-M1 拟采用 `/v1/stable/index.json` 作为机器入口。该地址返回单份签名封装，绑定原始索引字节与签名；浏览器访问根路径进入目录。索引按渠道记录序号，同序号仅接受同一份有效负载。发布前验证完整制品，新快照可完整读取后再替换渠道当前快照。签发后可核对序号、摘要、提交和 Release 附件身份。签名信任失败保持已安装应用可用。
+M1 已采用 `/v1/stable/index.json` 作为机器入口。该地址返回单份签名封装，绑定原始索引字节与签名；浏览器访问根路径进入目录。索引按渠道记录序号，同序号仅接受同一份有效负载。发布前验证完整制品，新快照可完整读取后再替换渠道当前快照。签发后可核对序号、摘要、提交和 Release 附件身份。签名信任失败保持已安装应用可用。
 
-先用一个 AutoScape Windows x64 制品验证索引与 CLI，网页目录随后消费已验证的发布记录。发布端和网页为静态交付，索引仍可指向将来的对象存储镜像。源码依赖沿现有 AutoMan 工程流程处理。 [交付路线](../roadmaps/auto-pacs-roadmap.md)
+AutoScape 0.1.0 Windows x64 已完成签名索引、CLI 和官网交付。现有索引与 CLI 可以容纳多个产品，官网构建仍限定单个制品。多应用改造见[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)。
 
 ## 2. 首版页面
 
 见 [AutoPacs 页面参考](ui-reference/README.md)。网页与发布数据的连接由 [PLAN-003](../plans/archived/003-auto-pacs-web-catalog.md) 负责。
 
 AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](../../../auto-man/docs/design/auto-install-unified-base.md)。
+
+<a id="multi-app"></a>
+## 3. 多应用发行
+
+### 身份、准入和版本
+
+| 文件 | 职责 | 何时写入 |
+|---|---|---|
+| [products.json](../../catalog/products.json) | 稳定产品 ID、展示名和预定交付方式。`auto-pacs-products/1` 下的 `products` 每个 ID 只出现一次。 | 确定产品身份时即可登记，无需远端或版本。005 将接入打包检查。 |
+| [approved-repositories.json](../../catalog/approved-repositories.json) | 绑定获准签发的 ID 和真实产品仓库 URL。 | 核准仓库归属后。未准入的产品不得签发。 |
+| [stable-candidate.json](../../catalog/stable-candidate.json) | 本批完整正式候选，按 ID、版本、系统、架构唯一。网页与索引共享发布事实。 | 已有 Release 附件、可复验摘要、来源提交和运行证据后。 |
+| [正式索引](https://pacs.auto-lang.cn/v1/stable/index.json) | 经签发、未过期的可安装快照。 | 与对应网页完成对账后同步切换。 |
+
+`user-zip` 指由 AutoMan 在用户空间管理的自包含载荷。`system-installer` 指涉及机器级更改的外部安装器，后续单独核对下载来源和权限。v1 的每条记录都必须是兼容 ZIP，旧客户端会整体拒绝混入其他格式的快照。正式页不从登记表猜测下载地址、安装命令或上架状态。
+
+### 打包、验证和切换
+
+1. 产品仓冻结源码、依赖、版本、平台和功能变体，交出可独立运行的目录。[公共工具](../plans/005-windows-payload-kit.md)生成 `payload/`、逐文件清单、ZIP、摘要和单项 `artifact.json`。产品团队验证脱离开发机的启动与主要功能。
+2. 上传同一 ZIP 至固定 Release。核对仓库、标签、完整提交和下载字节，将已审记录合入完整集合。已发行的同一身份不可换包。以上一受信快照为比较基线，递增序号，给出新有效期。未新增应用也需在到期前续签。
+3. [官网构建](../plans/004-multi-app-web-catalog.md)双向核对候选与签名快照，按 ID 和目标与 CLI 一致地选最新语义版本。按产品计数，运行时支持零至多项。逐个浏览 `/packages/<id>/` 核对实际显示的版本、链接、命令和摘要。未通过时保留旧站。
+4. 部署同批页面和快照，保留预览入口。若客户端已接受新序号，需要撤回时用更高序号签发修正集合并同步发布。已安装状态和回滚由 AutoMan 负责。
+
+### 六个产品的交付差异
+
+| 产品 | 进入发行流程的条件 |
+|---|---|
+| AutoScape | 保留现有 0.1.0 的 URL、字节、摘要和主入口，作为兼容对照。 |
+| AutoEdit | 首个新增包。重新构建便携 EXE，验证多文档保存、重开和两应用共存。 |
+| AutoExplorer | 保留工程名 `file-manager` 和桌面 ID `027-file-manager`。离开 AutoOS 仍能管理文件，未配置 AutoGet 时明确下载能力边界。 |
+| AutoJade | 保留桌面 ID `jade-edit`。交付独立宿主和后端，验证保存、冲突保护、重开及工作区隔离。 |
+| AutoInput | 机器级 TSF 注册和原用户词典部署分别验收。先设计受核验的系统安装包下载，后续由支持该范围的安装服务接管。 |
+| [Auto Store](../../../auto-store/docs/designs/auto-store.md#distribution) | 已登记 `auto-store`，远端由所有者补充。取得真实远端、兼容宿主、可运行制品与固定 Release 后走 ZIP 准入，届时支持从 CLI 首装。后续版本仍通过该 ID 发布，退出、切换和失败恢复由外部 AutoMan 服务执行。 |
