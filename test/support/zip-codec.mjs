@@ -88,3 +88,29 @@ export function buildZipBuffer(entries) {
   eocd.writeUInt32LE(localOffset, 16);
   return Buffer.concat([...locals, cd, eocd]);
 }
+
+export function withCorruptedCrc32(buffer) {
+  const out = Buffer.from(buffer);
+  let eocd = -1;
+  for (let i = out.length - 22; i >= Math.max(0, out.length - 65558); i--) {
+    if (out.readUInt32LE(i) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("EOCD not found");
+  const count = out.readUInt16LE(eocd + 10);
+  let offset = out.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i++) {
+    const nameLen = out.readUInt16LE(offset + 28);
+    const extraLen = out.readUInt16LE(offset + 30);
+    const commentLen = out.readUInt16LE(offset + 32);
+    const localOffset = out.readUInt32LE(offset + 42);
+    const name = out.subarray(offset + 46, offset + 46 + nameLen).toString("utf8");
+    if (!name.endsWith("/")) {
+      const crc = out.readUInt32LE(offset + 16) ^ 0x5a5a5a5a;
+      out.writeUInt32LE(crc, offset + 16);
+      out.writeUInt32LE(crc, localOffset + 14);
+      return out;
+    }
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  throw new Error("no file entry to corrupt");
+}

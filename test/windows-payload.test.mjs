@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { publishIndex } from "../scripts/publish-index.mjs";
 import { verifyIndex } from "../scripts/index-signature.mjs";
 import { testKey, testPublicKey } from "./support/fixture-key.mjs";
-import { buildZipBuffer, readZipEntries } from "./support/zip-codec.mjs";
+import { buildZipBuffer, readZipEntries, withCorruptedCrc32 } from "./support/zip-codec.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const scriptPath = join(repoRoot, "scripts", "package-windows.ps1");
@@ -318,6 +318,8 @@ testCase("V-02 metadata version, commit, summary and title mutations are named",
     ["commit-uppercase", { source_commit: "A".repeat(40) }, /source_commit/iu],
     ["summary-empty", { summary: "  " }, /summary/iu],
     ["title-mismatch", { title: "Other Title" }, /title/iu],
+    ["version-u64-overflow", { version: "18446744073709551616.0.0" }, /version/iu],
+    ["prerelease-u64-overflow", { version: "1.0.0-18446744073709551616" }, /version/iu],
   ];
   for (const [label, override, pattern] of mutations) {
     const metaPath = saveJson(join(root, `${label}.json`), { ...sample.meta, ...override });
@@ -329,24 +331,12 @@ testCase("V-02 metadata version, commit, summary and title mutations are named",
   }
 });
 
-testCase("V-02 entrypoint, runtime, URL, tag and approved-repository conflicts are named", (t) => {
-  const root = freshDir("pacs-v02-fields-");
+function runFieldMutationBatch(t, prefix, cases) {
+  const root = freshDir(prefix);
   cleanupDirs(t, root);
   const sample = writeBasicSample(root);
   writeFileSync(join(sample.inputDir, "notes.txt"), "not exe");
   writeFileSync(join(sample.inputDir, "dir.exe"), "x");
-  const cases = [
-    ["ep-backslash", { entrypoint: "dir\\app.exe" }, /entrypoint/iu],
-    ["ep-payload-prefix", { entrypoint: "payload/app.exe" }, /entrypoint/iu],
-    ["ep-missing", { entrypoint: "missing.exe" }, /entrypoint/iu],
-    ["ep-not-exe", { entrypoint: "notes.txt" }, /entrypoint/iu],
-    ["runtime-unknown", { runtime_requirements: [{ id: "macos-notary", name: "Bad" }] }, /runtime_requirements/iu],
-    ["runtime-dup", { runtime_requirements: [{ id: "windows-webview2", name: "A" }, { id: "windows-webview2", name: "B" }] }, /duplicate runtime_requirements/iu],
-    ["url-http", { repository_url: "http://github.com/a/b" }, /repository_url/iu],
-    ["url-non-github", { repository_url: "https://example.com/a/b" }, /repository_url/iu],
-    ["tag-dotdot", { tag: ".." }, /tag/iu],
-    ["tag-space", { tag: "bad tag" }, /tag/iu],
-  ];
   for (const [label, override, pattern] of cases) {
     const metaPath = saveJson(join(root, `${label}.json`), { ...sample.meta, ...override });
     const outDir = join(root, `out-${label}`);
@@ -355,6 +345,28 @@ testCase("V-02 entrypoint, runtime, URL, tag and approved-repository conflicts a
     match(res.all, pattern, label);
     ok(!existsSync(outDir), `${label} left no output`);
   }
+}
+
+testCase("V-02 entrypoint and runtime mutations are rejected with named fields", (t) => {
+  runFieldMutationBatch(t, "pacs-v02-fields-a-", [
+    ["ep-backslash", { entrypoint: "dir\\app.exe" }, /entrypoint/iu],
+    ["ep-payload-prefix", { entrypoint: "payload/app.exe" }, /entrypoint/iu],
+    ["ep-missing", { entrypoint: "missing.exe" }, /entrypoint/iu],
+    ["ep-not-exe", { entrypoint: "notes.txt" }, /entrypoint/iu],
+    ["runtime-unknown", { runtime_requirements: [{ id: "macos-notary", name: "Bad" }] }, /runtime_requirements/iu],
+    ["runtime-dup", { runtime_requirements: [{ id: "windows-webview2", name: "A" }, { id: "windows-webview2", name: "B" }] }, /duplicate runtime_requirements/iu],
+  ]);
+});
+
+testCase("V-02 URL and tag mutations and non-GitHub URLs are rejected with named fields", (t) => {
+  runFieldMutationBatch(t, "pacs-v02-fields-b-", [
+    ["url-http", { repository_url: "http://github.com/a/b" }, /repository_url/iu],
+    ["url-non-github", { repository_url: "https://example.com/a/b" }, /repository_url/iu],
+    ["tag-dotdot", { tag: ".." }, /tag/iu],
+    ["tag-space", { tag: "bad tag" }, /tag/iu],
+    ["url-dotdot-owner", { repository_url: "https://github.com/../alpha-app" }, /repository_url/iu],
+    ["url-dotdot-repo", { repository_url: "https://github.com/alpha/../b" }, /repository_url/iu],
+  ]);
 });
 
 testCase("V-02 approved repository conflict uses default approvals and is rejected before staging", (t) => {
@@ -581,6 +593,122 @@ testCase("V-03 inner entrypoint omission, case collision, reserved names and sel
   runVariant("manifest self-reference", nonManifest, selfRef, /self-reference|manifest/iu);
 });
 
+testCase("V-03 inner directory entries terminate with named rules and do not trap budget", (t) => {
+  const root = freshDir("pacs-v03-dirs-");
+  cleanupDirs(t, root);
+  const sample = writeBasicSample(root);
+  const outDir = join(root, "out");
+  runPackage(sample.inputDir, sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+  const zipPath = join(outDir, expectedZipName(sample.meta));
+  const originalZip = readFileSync(zipPath);
+  const baseZipEntries = readZipEntries(originalZip).map((e) => ({ name: e.name, data: e.data }));
+  const manifestEntry = baseZipEntries.find((e) => e.name === MANIFEST_ZIP);
+  const nonManifest = baseZipEntries.filter((e) => e.name !== MANIFEST_ZIP);
+  const extraArgs = ["-ProductsFile", sample.productsPath];
+
+  const withDirs = (dirs) => replaceBundleZip(outDir, sample.meta, [...dirs, ...nonManifest, manifestEntry]);
+  withDirs([{ name: "payload/", data: Buffer.alloc(0) }, { name: "payload/res/", data: Buffer.alloc(0) }]);
+  verifyOk(sample.metaPath, outDir, extraArgs);
+
+  for (const [label, badDir] of [["outside-root dir", "outside-dir/"], ["traversal dir", "payload/../escape/"]]) {
+    withDirs([{ name: badDir, data: Buffer.alloc(0) }]);
+    const res = runVerify(sample.metaPath, outDir, extraArgs);
+    equal(res.code, 1, `${label} rejected`);
+    match(res.all, /inner-verify/iu);
+    match(res.all, /invalid directory path/iu, `${label} names directory rule, got: ${res.all}`);
+    notMatch(res.all, /Budget|outer-verify/iu, `${label} has no budget trap or outer error`);
+  }
+
+  writeFileSync(zipPath, originalZip);
+  const artifact = JSON.parse(readFileSync(join(outDir, "artifact.json"), "utf8"));
+  artifact.bytes = originalZip.byteLength;
+  artifact.sha256 = sha256(originalZip);
+  saveJson(join(outDir, "artifact.json"), artifact);
+  writeFileSync(join(outDir, `${expectedZipName(sample.meta)}.sha256`), `${sha256(originalZip)}\n`, "utf8");
+  verifyOk(sample.metaPath, outDir, extraArgs);
+});
+
+testCase("V-03 inner CRC32 header mismatch with unchanged data and synced outer fails inner-verify", (t) => {
+  const root = freshDir("pacs-v03-crc-");
+  cleanupDirs(t, root);
+  const sample = writeBasicSample(root);
+  const outDir = join(root, "out");
+  runPackage(sample.inputDir, sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+  verifyOk(sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+
+  const zipPath = join(outDir, expectedZipName(sample.meta));
+  const shaPath = `${zipPath}.sha256`;
+  const artPath = join(outDir, "artifact.json");
+  const originals = [zipPath, shaPath, artPath].map((p) => readFileSync(p));
+
+  const damaged = withCorruptedCrc32(originals[0]);
+  ok(!damaged.equals(originals[0]), "corrupted ZIP differs from original");
+  const origEntries = readZipEntries(originals[0]).filter((e) => !e.isDir);
+  const badEntries = readZipEntries(damaged).filter((e) => !e.isDir);
+  for (let i = 0; i < origEntries.length; i++) {
+    ok(origEntries[i].data.equals(badEntries[i].data), "decompressed data bytes unchanged in CRC counterexample");
+  }
+
+  writeFileSync(zipPath, damaged);
+  const digest = sha256(damaged);
+  writeFileSync(shaPath, `${digest}\n`, "utf8");
+  const art = JSON.parse(originals[2].toString("utf8"));
+  art.bytes = damaged.byteLength;
+  art.sha256 = digest;
+  saveJson(artPath, art);
+  equal(readFileSync(shaPath, "utf8").trim(), sha256(readFileSync(zipPath)));
+  equal(JSON.parse(readFileSync(artPath, "utf8")).sha256, sha256(readFileSync(zipPath)));
+
+  const res = runVerify(sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+  equal(res.code, 1, `CRC32 mismatch rejected: ${res.all}`);
+  match(res.all, /inner-verify/iu);
+  match(res.all, /CRC32/iu);
+  notMatch(res.all, /outer-verify/iu);
+
+  for (const [idx, p] of [zipPath, shaPath, artPath].entries()) writeFileSync(p, originals[idx]);
+  verifyOk(sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+});
+
+testCase("V-03 inner non-ASCII and dir-vs-file case collisions fail inner-verify with synced outer", (t) => {
+  const root = freshDir("pacs-v03-unicase-");
+  cleanupDirs(t, root);
+  const sample = writeBasicSample(root);
+  const outDir = join(root, "out");
+  runPackage(sample.inputDir, sample.metaPath, outDir, ["-ProductsFile", sample.productsPath]);
+  const zipPath = join(outDir, expectedZipName(sample.meta));
+  const originalZip = readFileSync(zipPath);
+  const baseZipEntries = readZipEntries(originalZip).map((e) => ({ name: e.name, data: e.data }));
+  const baseManifest = JSON.parse(baseZipEntries.find((e) => e.name === MANIFEST_ZIP).data.toString("utf8"));
+  const nonManifest = baseZipEntries.filter((e) => e.name !== MANIFEST_ZIP);
+  const extraArgs = ["-ProductsFile", sample.productsPath];
+
+  const upper = Buffer.from("umlaut-upper");
+  const lower = Buffer.from("umlaut-lower");
+  const m = structuredClone(baseManifest);
+  m.files.push({ path: "Ä.txt", bytes: upper.byteLength, sha256: sha256(upper) });
+  m.files.push({ path: "ä.txt", bytes: lower.byteLength, sha256: sha256(lower) });
+  replaceBundleZip(outDir, sample.meta, [...nonManifest, { name: "payload/Ä.txt", data: upper }, { name: "payload/ä.txt", data: lower }, { name: MANIFEST_ZIP, data: Buffer.from(JSON.stringify(m), "utf8") }]);
+  let res = runVerify(sample.metaPath, outDir, extraArgs);
+  equal(res.code, 1, `Unicode case collision rejected: ${res.all}`);
+  match(res.all, /inner-verify/iu);
+  match(res.all, /case-conflicting|duplicate/iu);
+  notMatch(res.all, /outer-verify/iu);
+
+  replaceBundleZip(outDir, sample.meta, [...nonManifest, { name: "payload/APP.EXE/", data: Buffer.alloc(0) }, baseZipEntries.find((e) => e.name === MANIFEST_ZIP)]);
+  res = runVerify(sample.metaPath, outDir, extraArgs);
+  equal(res.code, 1, `dir-vs-file case collision rejected: ${res.all}`);
+  match(res.all, /inner-verify/iu);
+  match(res.all, /case-conflicting|duplicate/iu);
+
+  writeFileSync(zipPath, originalZip);
+  const art = JSON.parse(readFileSync(join(outDir, "artifact.json"), "utf8"));
+  art.bytes = originalZip.byteLength;
+  art.sha256 = sha256(originalZip);
+  saveJson(join(outDir, "artifact.json"), art);
+  writeFileSync(join(outDir, `${expectedZipName(sample.meta)}.sha256`), `${sha256(originalZip)}\n`, "utf8");
+  verifyOk(sample.metaPath, outDir, extraArgs);
+});
+
 // V-04 / AC-03
 testCase("V-04 repeat output and overlapping InputDir/metadata are rejected without touching existing data", (t) => {
   const root = freshDir("pacs-v04-overwrite-");
@@ -610,6 +738,11 @@ testCase("V-04 repeat output and overlapping InputDir/metadata are rejected with
   equal(metaInRes.code, 1);
   match(metaInRes.all, /metadata/iu);
   ok(!existsSync(join(root, "out2")));
+
+  const emptyMeta = runPwsh(["-VerifyOnly", "-Metadata", "", "-OutputDir", outDir]);
+  equal(emptyMeta.code, 1, emptyMeta.all);
+  match(emptyMeta.all, /metadata/iu);
+  deepEqual(fileBytesMap(outDir), outBefore, "empty metadata rejection leaves output unchanged");
 });
 
 testCase("V-04 injected compress, cleanup and commit-occupancy failures leave no partial candidate", (t) => {
