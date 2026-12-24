@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-005
-status: reviewed
+status: executing
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 6
+current_step: 1
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -99,11 +99,11 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
 
 - [x] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
-- [x] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。
-- [x] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
-- [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
-- [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
-- [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
+- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。**F-4 重开**：Unicode 完整小写折叠与客户端对齐。
+- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。**F-4 重开**：修正内层路径折叠键来源。
+- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**F-4 重开**：增加 İ / i̇ 冲突永久回归。
+- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**F-4 重开**：新提交重新预构建并复跑。
+- [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。**F-4 重开**：前次 pass 未覆盖完整 Unicode 小写折叠。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
 ## 9. 复审记录
@@ -189,6 +189,8 @@ SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-pa
 pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-01～AC-04 及测试纪律）；T-07 merge 合入、design/路线状态更新、报告与归档清理。首轮 F-1～F-3 复现输入与 Review 证据保留在 `docs/reviews/005-windows-payload-kit.md` 和 `D:/autostack/plan-artifacts/plan-005/review/`。
 
 2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。终审复核基于 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（base `083a00a`），独立终审者 `plan005-reviewer`（fresh context 独立子代理，未参与实现，同树只读、只写 Review 文档）。首轮 F-1～F-3 及非阻断项 NB-1～NB-3 全部确认关闭（含与 pinned Core `deps/auto.exe` 的正反例对照）；聚焦复核统一测试 22/22 pass（17 新增 + 5 既有，TAP `44549.405 ms`、wall `44588.988 ms`，占用等待 `157.918 s` 单列），全 17 个新用例在两次运行中的最大 TAP `duration_ms` 为 `5127.1872 ms`（≤10 s 门槛）。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 核对一致，0 阻断 finding。正式 Review：`docs/reviews/005-windows-payload-kit.md`（首次 `a9f0ce2`，聚焦复核 docs-only 提交 `a3af6698936f42cd30cc9d5d788a85bf37148d93`）。非阻断备注 NB-R2-1（仅包内手工构造 `payload/.auto-install.json/` 目录条目时本地复核与 Core 后续回执写入阶段的差异，打包器从不产目录条目）留档于 Review/Report。T-06 勾选，冻结代码供 merge T-07 合入。
+
+2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: needs_fix（撤回前次 pass；F-4） · next: work 修复后复审 T-06。独立复审者随后按约定复测完整 Unicode 小写折叠（`review-r2/plan005-review-r2-20261224-164523/probe-unicode.mjs`, `probe-result.json`）：对同步外层摘要和清单的 ZIP 同时加入 `payload/İ.txt`（U+0130）与 `payload/i̇.txt`（`i`+U+0307），`-VerifyOnly` **exit 0** 返回 `verified:true`，而真实 A2R 索引器 + `publishIndex` 签发后 pinned Core `install alpha-app --yes` **exit 1**（`provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`）。.NET `ToLowerInvariant()` 对 U+0130 保留原字符（1 code unit），客户端 Rust `to_lowercase()` 完整折叠为 `i`+U+0307（2 code units），因此 `lower_path` 由 PowerShell 传入的方案不能保证与客户端一致。该反例违反 Plan §5.2 的“大小写冲突”与 AC-01/AC-03 的客户端一致性，阻断交付。按 non-pass 再次重开 T-02～T-06 并重算完成计数；T-01 与既有首轮/修复证据保留。并发合入到 `5e40d98` 的源代码与 plan 前次 `reviewed` 勾选被本次新证据撤回，不能宣称交付完成；合入后修复需在相同工作树继续、复审通过后重新验证并更新交付记录。复审者另报告其 r2 统一测试曾因未预建 `PACS_TEST_ROOT` 出现 3 个旧用例 ENOENT，预建后一次 21/22（V-03 outer 测试缺 `lower_path`），需由复审/修复方在空闲门禁后按真实提交重放并如实记录，不得引用前次 22/22 为新提交的证据。NB-R2-1 交易目录条目保留名边界仍按非阻断记录。
 
 ## 10. 待澄清事项
 
