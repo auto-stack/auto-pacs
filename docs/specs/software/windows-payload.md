@@ -64,7 +64,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 
 此外：
 
-- 相对路径按 Unicode 不区分大小写折叠（`.NET ToLowerInvariant()`，与客户端 `to_lowercase()` 和 Windows 文件系统对齐）不得冲突（同时拒绝精确重复）。
+- 相对路径按 Unicode 完整小写折叠（逐字符小写并保留长度展开，语义与客户端 `path.to_lowercase()` 相同；例如 `İ` 折叠为 `i`+U+0307）不得冲突（同时拒绝精确重复）。输入校验与 ZIP 内层复核共用同一 Auto 规则实现，不从调用者提供的折叠键推断。
 - 相对 `payload/` 根的位置不得为保留名 `.auto-install.json` 或 `.auto-launch-target`（大小写不敏感）。
 - 输入相对路径大小写不敏感地不得等于 `resources/release-manifest.json`（不得覆盖生成清单）。
 
