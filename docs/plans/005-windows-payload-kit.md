@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-005
-status: executing
+status: execution_done
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 0
+current_step: 5
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -98,11 +98,11 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 
 进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
 
-- [ ] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。
-- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
-- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
-- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
+- [x] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
+- [x] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。
+- [x] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
+- [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
+- [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
 - [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
@@ -111,6 +111,44 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 2026-12-24 · stage: new · PLAN-005 r1 · outcome: pass · next: work T-01。依据 §4 设计和第一阶段路线、AutoPacs `bc7910f`、AutoMan `ab21959`、AutoScape `d2b3236`。尚未执行构建、实装和独立复审。
 
 2026-12-24 · stage: work · PLAN-005 r1 · outcome: in_progress · T-01 开始，T-01～T-05 执行中。任务树 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，基线 `083a00a`（004 已归档合入，001、002 已交付）。依赖工具：AutoMan `auto 0.1.0+v0.6-pre-1277-legacy-retire-71-ge70dca7-dirty`（`target/debug/auto.exe`），A2R `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0` 已验证。
+
+2026-12-24 · stage: work · PLAN-005 r1 · outcome: execution_done · next: review T-06。工作树 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，分支基线 `083a00a`，冻结交付提交 `572424d0f8f5d7b099389123e3fbe670866ab8b1`（代码提交 `b1571fe`、`e3126df`、`234ff62`，规范与 README 提交 `572424d`）。T-01～T-05 完成并勾选，T-06、T-07 未执行。
+
+依赖与工具身份（只读参考仓未改动）：AutoMan `ab21959abd065eac597d798bf482007734f76ced`，AutoScape `d2b3236`；A2R 编译器 `auto 0.1.0+v0.6-pre-1277-legacy-retire-71-ge70dca7-dirty`（`D:/autostack/auto-man/target/debug/auto.exe`），`rustc 1.98.0 (88d9e12ae 2026-08-18)`，Node `v25.2.1`，PowerShell `7.6.11`。实际客户端 Core 二进制为 `D:/autostack/auto-man/target/debug/deps/auto.exe`（`auto 0.1.0+v0.6-pre-1277-legacy-retire-87-gab21959-dirty`，SHA-256 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`；注意同目录上级 `target/debug/auto.exe` 是 12-21 早于 002 的旧文件，不含 `catalog_for` Pacs 合并，已避免误用）。A2R 收据打包器与索引器均为 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`；预构建打包器 SHA-256 `00cd83e91d4b6e1527f319faaaa44c27d663bf779e60358cf4075f47be925c33`，索引器 SHA-256 `7332c39b81440c75a84a6a4423d83a783c84f58dd4336c109df010a9315d5898`（位于 `D:/autostack/plan-artifacts/plan-005/prep-final/`，`receipt.json` 绑定提交 `572424d`）。
+
+构建与客户端限制核对结论：A2R `main` 返回非零时进程退出码仍为 `0`，stdout 末尾打印 `value:1`（`publish-index.mjs` 同样按 `value:0` 判定），因此 PowerShell 只接受精确 `value:0` 并把其余诊断转为非零退出；Windows MSVC 默认 PE 主线程栈保留 1 MiB，多记录索引 `render` 返回/释放阶段与多文件打包在 debug A2R 下溢出主栈，显式使用 `-C link-args=/STACK:16777216`（16 MiB 按页提交）后 2 记录索引与两产品打包稳定通过（README 索引器命令同步注明）。样本 EXE 为预构建阶段 `rustc`（默认 debug 配置，无 Cargo/release）编译的原生小程序，运行时仅读取自身目录资源并打印唯一标记，不依赖额外运行时。
+
+AC 与用例证据（全部在 `572424d` 真实执行，测试体零编译/零 Cargo/rustc/auto trans）：
+- **AC-01（V-01、V-03）**：`auto-edit`（零运行时、嵌套中文空格入口、隐藏文件/目录）与 `auto-explorer`（双运行时、`.EXE` 入口）两套输出各自完整；测试用独立 JS ZIP 解析器逐文件核对输入字节、清单排序/哈希/版本/入口、16 字段与顺序、URL 与 `.zip.sha256`；`-VerifyOnly` 前后输入/输出/元数据 SHA-256 不变。外层 4 类篡改（ZIP 字节、记录 version、记录 bytes、`.zip.sha256`）均报 `outer-verify` 而非 `inner-verify`，每次篡改前确认写入且恢复后 `-VerifyOnly` 通过；外层摘要/长度与 `artifact.json` 同步更新后的内层反例（缺文件、多文件、清单错哈希、清单错版本、入口从包与清单遗漏、大小写路径冲突、`.auto-install.json` / `.auto-launch-target` 占用、清单自引用）全部报 `inner-verify` 且未被外层掩盖。
+- **AC-02（V-02）**：未知登记 ID、重复 ID、未知 delivery、坏 `products.schema`、真实 `auto-input`（`system-installer`）、`auto-store` 缺 `repository_url`、缺 `tag`、非法 semver（`1.2`、`01.2.3`、`1.2.3-01`）、大写/坏 commit、空摘要、标题不符、入口反斜杠/`payload/` 前缀/不存在/非 EXE、未知或重复运行时、非 GitHub/HTTP URL、非法 tag、已批准仓库 URL 冲突均退出 1、指名字段且 `$out` 不生成；真实 `products.json`/`approved-repositories.json`/`stable-candidate.json`/`stable-trust.json` 前后摘要不变。未准入合法本地候选可生成；真实 A2R 索引器输出 `unapproved package: alpha-app` 与 `value:1` 且不写 payload，`publishIndex` 在下载前拒绝（`downloads == 0`）；加入隔离测试白名单后 `publishIndex` 成功（`downloads == 1`）并通过测试公钥验签。
+- **AC-03（V-03、V-04）**：重复指定已存在 `$out`、`OutputDir` 落入 `InputDir`、元数据位于 `InputDir` 内均拒绝，旧结果逐字节不变、源目录未写入、复核仍通过；注入 `compress` 失败与 `commit` 目标占用失败均无半套输出且无 `.pacs-stage-*` 残留，注入 `cleanup` 失败报出树外可定位残留路径且不创建 `$out`（测试确认残留存在后清理）；故障后新输出重试成功并通过 `-VerifyOnly`。代表性候选、元数据与复验收据保存在 `D:/autostack/plan-artifacts/plan-005/handoff-006/`。
+- **AC-04（V-05）**：用 `scripts/package-windows.ps1` 实际打出 `alpha-app`（AuroraNote.exe）与 `beta-reader`（QuartzPad.exe）两个无额外运行时样本 ZIP，借 `publishIndex` 本地附件响应（核对请求 URL 并返回真实 ZIP 字节）与测试钥、真实 A2R 索引器生成双包签名快照。隔离临时 `AUTO_INSTALL_STATE_DIR`、`LOCALAPPDATA`、`AUTO_INSTALL_WINGET_ARP_FILE` 和临时 `pacs-trust.json`（测试公钥、`fixture_index`、`fixture_archives` 绝对路径）下，真实 Core `install catalog`、`install <id> --yes`、`install inventory` 成功；两个启动器从非安装目录 cwd 启动分别输出 `AURORA_RUN_MARKER|...` 与 `QUARTZ_RUN_MARKER|...` 并读到各自安装资源；两份 `.auto-install.json` 回执的 id/version/`archive_sha256`/entrypoint 匹配；新进程重开 `inventory` 仍回读两版本。第二个全新隔离环境换入损坏的第二 ZIP 后安装 B 退出 1 拒绝，A 仍安装、目录树哈希与回执不变、启动器仍输出标记。无真实网络发布或用户 PATH 改动。
+
+| 测试模块 / 实际范围 | 结果与执行/排除计数 | 准备/构建 | 发现 | 测试执行 | 清理 | 总 wall time |
+|---|---|---|---|---|---|---|
+| 显式预构建 `node scripts/prepare-payload-tools.mjs --out .../prep-final` | 成功；打包器/索引器 A2R proof 合规，2 样本 EXE + Core 哈希入收据 | `auto trans` ×2 + debug `rustc` ×4（脚本内合计，103.124 s wall，含于本阶段） | 不适用（构建脚本） | 不适用 | 输入/输出均在树外 | `103124 ms`（103.124 s） |
+| `node --test test/index-signature.test.mjs test/publish-index.test.mjs` | 5/5 pass（0 fail/skip，5 执行 0 排除；既有用例非新增义务） | 0 s 测试内构建（索引器为上述预构建产物） | Node runner 内部未单列 | Node runner `396.2778 ms` | 用例内 `t.after` 清理未单列 | `434.262 ms` |
+| `node --test test/windows-payload.test.mjs` | 13/13 pass（全部新增，0 fail/skip/cancel，13 执行 0 排除） | 0 s 测试内构建（工具与样本均为上述预构建产物） | Node runner 内部未单列 | Node runner `34939.404 ms` | 用例内 `t.after` 清理未单列 | `34978.336 ms` |
+
+统一合并复跑 `node --test test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs`（`--test-reporter=tap`）：18/18 pass，0 fail/skip，TAP `duration_ms 37769.9632`。统一运行前检查机器进程占用：无 `rustc`/`cargo` 活跃任务（仅无关后台 node 常驻服务），无等待（0 s 占用等待）。各新用例 Node 报告精确 `duration_ms`（均在用例内计入子进程与断言，`t.after` 临时目录清理另由 runner 计入总时长）：
+
+| 新用例 | 行为 / oracle 摘要 | Profile / 配置 | 实际 elapsed | 结果（≤10s 门槛） |
+|---|---|---|---|---|
+| V-01 two products package with hidden/unicode resources and VerifyOnly is read-only | 两产品独立组包、独立枚举归档逐字节/清单/记录核对，只读复核哈希不变 | Node `node:test` + pwsh 7.6.11 + A2R debug | `3132.4940 ms`（模块复跑 `2524.6605 ms`） | pass |
+| V-02 registry IDs, duplicate IDs, delivery and system-installer rejections name fields | 登记 ID/重复/delivery/schema/真实 system-installer 与 Store 缺远端拒绝、正式目录零改动 | 同上 | `3775.3439 ms`（`3326.5735 ms`） | pass |
+| V-02 metadata version, commit, summary and title mutations are named | 6 类元数据身份字段反例具名拒绝且零输出目录 | 同上 | `3383.9013 ms`（`2632.6735 ms`） | pass |
+| V-02 entrypoint, runtime, URL, tag and approved-repository conflicts are named | 10 类入口/运行时/URL/tag 反例具名拒绝且零输出目录 | 同上 | `5459.6314 ms`（`4545.7888 ms`） | pass |
+| V-02 approved repository conflict uses default approvals and is rejected before staging | 默认白名单下已批准 ID 仓库冲突在暂存前拒绝 | 同上 | `459.2092 ms`（`471.6395 ms`） | pass |
+| V-02 unapproved local candidate passes indexer gate only after test whitelist, before any download | 真实 A2R 索引器与 `publishIndex` 白名单门控、`downloads==0` 证明下载前拒绝、白名单后接受 | 同上 | `776.5720 ms`（`715.906 ms`） | pass |
+| V-03 outer tampering of ZIP bytes and artifact version is outer-verify and restores cleanly | ZIP/记录 version 外层篡改报 outer-verify、确认写入、恢复通过 | 同上 | `3151.6564 ms`（`3067.2245 ms`） | pass |
+| V-03 outer tampering of artifact bytes and .zip.sha256 is outer-verify and restores cleanly | 记录 bytes/摘要文件外层篡改报 outer-verify、确认写入、恢复通过 | 同上 | `3407.1555 ms`（`3129.9409 ms`） | pass |
+| V-03 inner missing, extra, wrong hash and wrong manifest identity fail inner-verify with synced outer | 同步外层后的缺/多/错哈希/错身份 4 类内层反例均报 inner-verify | 同上 | `3275.3654 ms`（`3367.2475 ms`） | pass |
+| V-03 inner entrypoint omission, case collision, reserved names and self-reference fail inner-verify | 入口遗漏/大小写冲突/两类保留名/自引用 5 类内层反例具名 inner-verify | 同上 | `2985.8548 ms`（`3069.1336 ms`） | pass |
+| V-04 repeat output and overlapping InputDir/metadata are rejected without touching existing data | 重复输出/目录重叠/输入内元数据拒绝，旧输出与输入逐字节保护 | 同上 | `2074.8712 ms`（`2102.3906 ms`） | pass |
+| V-04 injected compress, cleanup and commit-occupancy failures leave no partial candidate | 三类阶段故障隔离、清理残留定位与故障后新输出重试通过 | 同上 | `2592.8578 ms`（`2609.4095 ms`） | pass |
+| V-05 real A2R indexer, signed snapshot and AutoMan Core install, launch, receipt and corrupt-zip isolation | 双真实 ZIP 签名快照经 Core 目录/安装/盘点/双启动器外部 cwd/资源/回执/重开及损坏 B 不影响 A | 同上，Core `ab21959` debug exe | `3202.0002 ms`（`3313.2001 ms`） | pass |
+
+SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-payload.md`，与实现和本计划 §5 一致；`new_spec_components` 保持 `[docs/specs/software/windows-payload.md]`，`supersedes_spec_components: []`、`touched_goals: []` 与实际相符；索引 v1 与 `indexer/` 源码未改动（仅 README 构建参数注明主栈保留）。使用说明与 006 交接输入示例见 `README.md`「Windows x64 公共打包」及 `D:/autostack/plan-artifacts/plan-005/handoff-006/auto-edit-metadata.example.json`。待 review T-06 独立复核及 merge T-07 合入、design/路线状态更新与归档清理。
 
 ## 10. 待澄清事项
 
