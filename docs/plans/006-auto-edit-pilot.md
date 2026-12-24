@@ -109,6 +109,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · 用户答复 2（AskUserQuestion）：AutoEdit 首个 Pacs 版本按现有 tag 线 `v0.5.0` 加一补丁，取 `version: "0.5.1"`、待发布 `tag: "v0.5.1"`（**尚未创建或上传该 tag**）；同时继续授权在独立固定树逐项修复生成器，并延续正式发布授权（上传、更新候选、签发、对账、部署）。版本口径已记录为后续 T-03 元数据输入；发布前仍须重新读回线上基线和确认发布环境。收到该答复后已继续做到尝试 2（AutoLang 修复 + AutoUI f0ef 重编）但 fresh `--regen` 仍 200 个 Rust 编译错误，T-01 保持 blocked；下一步只能继续修生成器或由维护者提供可用固定提交（工作树保留，不清理）。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 诊断轮；未新增代码补丁）。为区分生成器问题与 `build_portable.py` 的失败清理，直接在固定 AutoEdit `specs/auto-edit` 以同一 `auto 87`/`auto-ui-tool` 跑 `auto build -r rust`（不经过 build_portable.py）；生成目录保留在 `D:/autostack/.wt/pacs-006/auto-edit/specs/auto-edit/rust-workspace/auto-edit-fbbd4515/`，日志 `plan-006/t01/direct-regen-debug.log`，wall `31,307.507 ms`，仍 exit 1。解析 200 个编译诊断：`E0425` 71（其中 `List` 26、缺 `FileDialog`/`FileDialogMsg`、`Regex`、`code_editor_search`/`code_editor_draft`/`code_editor_ape_action` 等）、`E0308` 42、`E0615` 33（`TreeView.rows` 方法取值）、`E0609` 21、`E0433` 6；另有 3 处 `<input id>` 被 `a2r codegen PLAN-027` 明确 reject，`TreeView::new` 给 4 个参数但定义需要 7 个，`ScrollControllerBinding` 被当函数调用但实际为结构体。对比 `f0efb6908` 的 `ui_gen/rust.rs`、`f0e` 的 `auto-ui-runtime`、`auto-lang c75/7450a246cd` 的 `a2r_std` 后确认这不是单一导入遗漏：生成器既缺一批类型/别名与内建映射，也有若干构造签名失配，需要逐个在 `auto-ui-compiler`/Web 生成器补臂或由上维护者给出兼容固定组合。固定 AutoEdit 未被编写（只有 `.gitignore` 下生成物与未跟踪的 results JSONL）；`wt-guard.ps1` 返回 clean。T-01 仍未完成、T-02～T-09 未开始，未组包、未发布。**用户已授权继续逐项修复与正式发布；当前阻塞是技术上的生成器兼容缺口，不是等待授权。**
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
