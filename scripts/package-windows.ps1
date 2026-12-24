@@ -15,6 +15,11 @@ $PSNativeCommandUseErrorActionPreference = $false
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
+$instanceFlags = [System.Reflection.BindingFlags]'Public,NonPublic,Instance'
+$script:crcProperty = [System.IO.Compression.ZipArchiveEntry].GetProperty('Crc32', $instanceFlags)
+$crcHelperType = [System.IO.Compression.ZipArchive].Assembly.GetType('System.IO.Compression.Crc32Helper')
+$script:crcUpdateMethod = $crcHelperType.GetMethod('UpdateCrc32', [System.Reflection.BindingFlags]'Static,Public,NonPublic', $null, [type[]]@([uint32], [byte[]], [int], [int]), $null)
+
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 $repoRoot = Split-Path -Parent $PSScriptRoot
 if (-not $ProductsFile) { $ProductsFile = Join-Path $repoRoot 'catalog/products.json' }
@@ -50,15 +55,17 @@ function Get-StreamDigest([System.IO.Stream]$Stream) {
     try {
         $buffer = [byte[]]::new(65536)
         [int64]$total = 0
+        [uint32]$crc = 0
         while ($true) {
             $read = $Stream.Read($buffer, 0, $buffer.Length)
             if ($read -le 0) { break }
             $null = $sha.TransformBlock($buffer, 0, $read, $buffer, 0)
+            $crc = [uint32]$script:crcUpdateMethod.Invoke($null, @([uint32]$crc, $buffer, 0, $read))
             $total += $read
         }
         $null = $sha.TransformFinalBlock([byte[]]::new(0), 0, 0)
         $hex = ([System.BitConverter]::ToString($sha.Hash)).Replace('-', '').ToLowerInvariant()
-        return @{ bytes = $total; sha256 = $hex }
+        return @{ bytes = $total; sha256 = $hex; crc32 = $crc }
     } finally {
         $sha.Dispose()
     }
@@ -81,17 +88,24 @@ function Get-InputFiles([string]$RootFull) {
     $stack.Push($RootFull)
     while ($stack.Count -gt 0) {
         $current = $stack.Pop()
-        foreach ($entryPath in [System.IO.Directory]::EnumerateFileSystemEntries($current)) {
-            $item = Get-Item -LiteralPath $entryPath -Force
-            if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
-                throw "input-files: reparse point is not allowed in input: $entryPath"
-            }
-            if ($item.PSIsContainer) {
-                $stack.Push($entryPath)
-            } else {
-                $rel = [System.IO.Path]::GetRelativePath($RootFull, $item.FullName).Replace('\', '/')
-                $digest = Get-FileDigest $item.FullName
-                $list.Add(@{ path = $rel; bytes = $digest.bytes; sha256 = $digest.sha256 })
+        try { $children = @([System.IO.Directory]::EnumerateFileSystemEntries($current)) } catch {
+            throw "input-files: cannot enumerate directory ${current}: $($_.Exception.Message)"
+        }
+        foreach ($entryPath in $children) {
+            try {
+                $item = Get-Item -LiteralPath $entryPath -Force
+                if ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) {
+                    throw "reparse point is not allowed in input"
+                }
+                if ($item.PSIsContainer) {
+                    $stack.Push($entryPath)
+                } else {
+                    $rel = [System.IO.Path]::GetRelativePath($RootFull, $item.FullName).Replace('\', '/')
+                    $digest = Get-FileDigest $item.FullName
+                    $list.Add(@{ path = $rel; lower_path = $rel.ToLowerInvariant(); bytes = $digest.bytes; sha256 = $digest.sha256 })
+                }
+            } catch {
+                throw "input-files: failed to inspect $entryPath : $($_.Exception.Message)"
             }
         }
     }
@@ -152,7 +166,7 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
     try {
         $zipPath = Join-Path $BundleDir $zipName
         $manifestFullName = 'payload/resources/release-manifest.json'
-        $dirs = [System.Collections.Generic.List[string]]::new()
+        $dirs = [System.Collections.Generic.List[object]]::new()
         $files = [System.Collections.Generic.List[object]]::new()
         $manifestPath = Join-Path $WorkDir 'inner-manifest.json'
         $foundManifest = $false
@@ -169,13 +183,20 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
             foreach ($entry in $archive.Entries) {
                 $fullName = $entry.FullName
                 if ($fullName.EndsWith('/') -or $entry.Name -eq '') {
-                    $dirs.Add($fullName)
+                    $trimFull = $fullName.TrimEnd('/')
+                    $dirs.Add(@{ path = $fullName; lower_path = $trimFull.ToLowerInvariant() })
                     continue
                 }
                 $stream = $entry.Open()
                 try { $digest = Get-StreamDigest $stream } finally { $stream.Dispose() }
                 if ($digest.bytes -ne [int64]$entry.Length) {
                     throw "ZIP entry uncompressed size mismatch: $fullName"
+                }
+                $headerCrc = [uint32]$script:crcProperty.GetValue($entry)
+                if ([uint32]$digest.crc32 -ne $headerCrc) {
+                    $computedHex = ([uint32]$digest.crc32).ToString('x8')
+                    $headerHex = $headerCrc.ToString('x8')
+                    throw "ZIP entry CRC32 checksum mismatch for ${fullName}: computed $computedHex, header $headerHex"
                 }
                 if ($fullName -ceq $manifestFullName) {
                     $foundManifest = $true
@@ -189,7 +210,7 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
                         $mem.Dispose()
                     }
                 }
-                $files.Add(@{ path = $fullName; bytes = $digest.bytes; sha256 = $digest.sha256 })
+                $files.Add(@{ path = $fullName; lower_path = $fullName.ToLowerInvariant(); bytes = $digest.bytes; sha256 = $digest.sha256 })
             }
         } finally {
             $archive.Dispose()
@@ -210,6 +231,15 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
 }
 
 try {
+    if (-not $script:crcProperty -or -not $script:crcUpdateMethod) {
+        throw "preparation: .NET CRC32 primitives are unavailable in this PowerShell runtime"
+    }
+    if ([string]::IsNullOrWhiteSpace($Metadata)) {
+        throw "metadata: -Metadata must be a non-empty file path"
+    }
+    if ([string]::IsNullOrWhiteSpace($OutputDir)) {
+        throw "output-dir: -OutputDir must be a non-empty path"
+    }
     if (-not $Packager -or -not [System.IO.File]::Exists($Packager)) {
         throw "preparation: prepared A2R pacs-packager.exe is required via -Packager or PACS_PACKAGER"
     }
