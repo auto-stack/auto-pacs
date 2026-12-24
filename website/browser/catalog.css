@@ -130,12 +130,16 @@
 .pacs-catalog.pacs-no-results :is(.pacs-catalog-row, .pacs-result-count, .pacs-reset),
 .pacs-catalog.pacs-filtered .pacs-footer { display: none; }
 
-.pacs-catalog-row {
+.pacs-catalog-rows {
+  display: grid;
+  gap: 16px;
   margin-top: clamp(26px, 3.3vw, 48px);
+}
+.pacs-catalog-row {
   border: 1px solid var(--pacs-border);
   border-radius: 9px;
 }
-.pacs-filtered .pacs-catalog-row { margin-top: 22px; }
+.pacs-filtered .pacs-catalog-rows { margin-top: 22px; }
 .pacs-catalog-row > a {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(133px, 17%) minmax(76px, 11%) auto;

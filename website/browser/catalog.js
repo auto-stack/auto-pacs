@@ -1,26 +1,39 @@
 function enableFilters(catalog) {
   const query = catalog.querySelector("#package-search");
   const platform = catalog.querySelector("#package-platform");
-  const row = catalog.querySelector(".pacs-catalog-row");
+  const rows = [...catalog.querySelectorAll(".pacs-catalog-row")];
   const title = catalog.querySelector(".pacs-catalog-title span");
   const count = catalog.querySelector(".pacs-result-count");
-  const packageId = row.querySelector("a").pathname.split("/").filter(Boolean).at(-1);
-  const packageText = `${row.textContent} ${packageId}`.toLowerCase();
-  const target = row.querySelector(".pacs-package-platform").textContent.trim();
+  if (!query || !platform || !title || !count || rows.length === 0) return;
+
+  const entries = rows.map((row) => {
+    const href = row.querySelector("a").getAttribute("href") ?? "";
+    const packageId = href.split("/").filter(Boolean).at(-1) ?? "";
+    const target = row.querySelector(".pacs-package-platform").textContent.trim();
+    return { row, target, text: `${row.textContent} ${packageId}`.toLowerCase() };
+  });
+  const targets = new Set(entries.map((entry) => entry.target));
   const currentUrl = new URL(window.location.href);
   query.value = currentUrl.searchParams.get("q") ?? "";
-  platform.value = currentUrl.searchParams.get("platform") === target ? target : "";
+  const requestedPlatform = currentUrl.searchParams.get("platform");
+  platform.value = requestedPlatform && targets.has(requestedPlatform) ? requestedPlatform : "";
 
   function refresh() {
     const term = query.value.trim();
+    const words = term.toLowerCase().split(/\s+/u).filter(Boolean);
+    let visible = 0;
+    for (const entry of entries) {
+      const match = words.every((word) => entry.text.includes(word))
+        && (!platform.value || platform.value === entry.target);
+      entry.row.hidden = !match;
+      if (match) visible += 1;
+    }
     const filtered = Boolean(term || platform.value);
-    const match = term.toLowerCase().split(/\s+/u).every(word => packageText.includes(word))
-      && (!platform.value || platform.value === target);
     catalog.classList.toggle("pacs-filtered", filtered);
     catalog.classList.toggle("pacs-has-query", query.value.length > 0);
-    catalog.classList.toggle("pacs-no-results", !match);
-    title.textContent = !match ? "Catalog" : filtered ? "Search packages" : "Auto software";
-    count.textContent = match ? "1 package found" : "0 packages found";
+    catalog.classList.toggle("pacs-no-results", visible === 0);
+    title.textContent = visible === 0 ? "Catalog" : filtered ? "Search packages" : "Auto software";
+    count.textContent = `${visible} package${visible === 1 ? "" : "s"} found`;
     if (term) currentUrl.searchParams.set("q", term);
     else currentUrl.searchParams.delete("q");
     if (platform.value) currentUrl.searchParams.set("platform", platform.value);
@@ -35,7 +48,7 @@ function enableFilters(catalog) {
   }
 
   query.addEventListener("input", refresh);
-  query.addEventListener("keydown", event => {
+  query.addEventListener("keydown", (event) => {
     if (event.key === "Escape") clearQuery();
   });
   platform.addEventListener("change", refresh);

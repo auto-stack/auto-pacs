@@ -51,31 +51,18 @@ widget App {
                     }
                     native_select (id: "package-platform") {
                         option (value: "") { text "All platforms" }
-                        option (value: "__PACKAGE_TARGET__") { text "__PACKAGE_TARGET__" }
+__PLATFORM_OPTIONS__
                         style: "pacs-platform"
                     }
                     style: "pacs-filters"
                 }
                 p (role: "status") {
-                    text "1 package found"
+                    text "__RESULT_COUNT__"
                     style: "pacs-result-count"
                 }
                 div {
-                    link (href: "__PACKAGE_DETAIL_PATH__") {
-                        div {
-                            icon (name: "app-window", size: 26)
-                            style: "pacs-app-icon"
-                        }
-                        div {
-                            h2 { text "__PACKAGE_TITLE__" }
-                            p { text "__PACKAGE_SUMMARY__" }
-                            style: "pacs-package-text"
-                        }
-                        text "__PACKAGE_TARGET__" { style: "pacs-package-platform" }
-                        text "v__PACKAGE_VERSION__" { style: "pacs-package-version" }
-                        icon (name: "chevron-right", size: 21)
-                    }
-                    style: "pacs-catalog-row"
+__CATALOG_ROWS__
+                    style: "pacs-catalog-rows"
                 }
                 div {
                     icon (name: "search", size: 52)
@@ -94,7 +81,7 @@ widget App {
                 footer {
                     div {
                         icon (name: "book-open", size: 22)
-                        link (href: "__PACKAGE_DETAIL_PATH__#install", text: "Installing official releases")
+                        link (href: "__GUIDE_PATH__", text: "Installing official releases")
                         style: "pacs-guide"
                     }
                     link (href: "/v1/stable/index.json", text: "Signed index")
@@ -106,7 +93,7 @@ widget App {
                 nav (title: "Breadcrumb") {
                     link (href: "/", text: "Catalog")
                     text "/"
-                    text "__PACKAGE_TITLE__"
+                    text "__DETAIL_TITLE__"
                     style: "pacs-breadcrumb"
                 }
                 div {
@@ -115,8 +102,8 @@ widget App {
                         style: "pacs-app-icon"
                     }
                     div {
-                        h1 { text "__PACKAGE_TITLE__" }
-                        p { text "__PACKAGE_SUMMARY__" }
+                        h1 { text "__DETAIL_TITLE__" }
+                        p { text "__DETAIL_SUMMARY__" }
                     }
                     style: "pacs-package-hero"
                 }
@@ -124,11 +111,11 @@ widget App {
                     div {
                         section (id: "install") {
                             h2 { text "Install" }
-                            p { text "Install __PACKAGE_TITLE__ for __PACKAGE_TARGET__ using AutoMan CLI, or download the ZIP from GitHub and extract it." }
+                            p { text "Install __DETAIL_TITLE__ for __DETAIL_TARGET__ using AutoMan CLI, or download the ZIP from GitHub and extract it." }
                             div {
                                 div {
                                     p { text "AutoMan CLI" }
-                                    code { text "__PACKAGE_INSTALL_COMMAND__" }
+                                    code { text "__DETAIL_INSTALL_COMMAND__" }
                                 }
                                 native_button (type: "button") {
                                     icon (name: "copy", size: 17)
@@ -139,13 +126,13 @@ widget App {
                             }
                             p (role: "status") { style: "pacs-command-status" }
                             div {
-                                link (href: "__PACKAGE_ASSET_URL__", text: "Download ZIP ↗")
+                                link (href: "__DETAIL_ASSET_URL__", text: "Download ZIP ↗")
                                 style: "pacs-download"
                             }
                             div {
                                 div {
                                     p { text "SHA-256" }
-                                    code { text "__PACKAGE_SHA256__" }
+                                    code { text "__DETAIL_SHA256__" }
                                 }
                                 native_button (type: "button") {
                                     icon (name: "copy", size: 17)
@@ -169,9 +156,9 @@ widget App {
                                 }
                                 tbody {
                                     tr {
-                                        td { text "v__PACKAGE_VERSION__" }
-                                        td { text "__PACKAGE_TARGET__" }
-                                        td { link (href: "__PACKAGE_RELEASE_URL__", text: "GitHub Release ↗") }
+                                        td { text "v__DETAIL_VERSION__" }
+                                        td { text "__DETAIL_TARGET__" }
+                                        td { link (href: "__DETAIL_RELEASE_URL__", text: "GitHub Release ↗") }
                                     }
                                 }
                             }
@@ -183,16 +170,13 @@ widget App {
                         h2 { text "Package details" }
                         dl {
                             dt { text "Package ID" }
-                            dd { code { text "__PACKAGE_ID__" } }
+                            dd { code { text "__DETAIL_ID__" } }
                             dt { text "Runtime requirements" }
                             dd {
-                                ul {
-                                    li { text "__PACKAGE_RUNTIME_PRIMARY__" }
-                                    li { text "__PACKAGE_RUNTIME_SECONDARY__" }
-                                }
+__DETAIL_RUNTIME__
                             }
                         }
-                        link (href: "__PACKAGE_REPOSITORY_URL__", text: "Source repository ↗")
+                        link (href: "__DETAIL_REPOSITORY_URL__", text: "Source repository ↗")
                         style: "pacs-panel pacs-metadata"
                     }
                     style: "pacs-detail-layout"
@@ -201,7 +185,7 @@ widget App {
                     link (href: "/v1/stable/index.json", text: "Signed index")
                     style: "pacs-footer pacs-detail-footer"
                 }
-                style: "pacs-page pacs-detail"
+                style: "pacs-page pacs-detail pacs-package-detail-__DETAIL_ID__"
             }
             style: "pacs-site"
         }
