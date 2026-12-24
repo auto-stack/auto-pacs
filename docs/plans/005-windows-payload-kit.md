@@ -38,7 +38,7 @@ Auto `.at` 实现规则校验和清单、记录生成，沿用[索引器的包�
 
 - [AutoScape 打包脚本](../../../auto-scape/scripts/package-preview.ps1#L178)已有逐文件清单和 ZIP 样板。其 UI 缓存、示例资源、开发构建配置和 Inno 安装器归该产品。既有已发行包及构建脚本不迁移。
 - AutoPacs `bc7910f` 的 [生成器](../../indexer/release_index.at#L18)验证仓库准入与目标，[发布脚本](../../scripts/publish-index.mjs#L15)绑定 Release 和附件地址、核验下载数据。包内校验在 AutoMan `ab21959` 的 [extract_zip](../../../auto-man/crates/auto-man-install/src/provider/pacs/archive.rs#L178)、[入口解析](../../../auto-man/crates/auto-man-install/launcher/target.rs)和[运行时检查](../../../auto-man/crates/auto-man-install/src/provider/pacs/windows.rs#L191)。打包阶段也检查这些约束，可提前发现安装端无法使用的制品。
-- 2026-12-24 用户要求细化第一阶段和登记独立的 Auto Store。拟实施范围仅在 AutoPacs，独立于 [004](004-multi-app-web-catalog.md)。使用产品和客户端仓作只读参考。此次立项不执行打包、上传、签发或部署。产品专属编译、外部系统安装器、客户端升级与 Store 自更新均在本计划之外。
+- 2026-12-24 用户要求细化第一阶段和登记独立的 Auto Store。拟实施范围仅在 AutoPacs，独立于 [004](archived/004-multi-app-web-catalog.md)。使用产品和客户端仓作只读参考。此次立项不执行打包、上传、签发或部署。产品专属编译、外部系统安装器、客户端升级与 Store 自更新均在本计划之外。
 
 ## 5. 详细设计
 

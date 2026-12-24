@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-004
-status: reviewed
+status: archived
 feature_name: AutoPacs 多应用官网与逐包对账
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002, PLAN-003]
-current_step: 6
+current_step: 7
 total_steps: 7
 supersedes_spec_components: [docs/specs/web-catalog.md]
 new_spec_components: []
@@ -34,11 +34,11 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 
 ## 4. 需求分析与背景调查
 
-依据[多应用设计](../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)、[网页规范](../specs/web-catalog.md)、[索引 v1](../specs/software/official-release-index.md)和[界面参考](../design/ui-reference/README.md)。
+依据[多应用设计](../../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../../roadmaps/auto-pacs-roadmap.md#phase-1)、[网页规范](../../specs/web-catalog.md)、[索引 v1](../../specs/software/official-release-index.md)和[界面参考](../../design/ui-reference/README.md)。
 
-- [001](archived/001-official-artifact-index.md)、[002](archived/002-signed-artifact-cli.md)、[003](archived/003-auto-pacs-web-catalog.md) 已归档。AutoPacs `bc7910f` 的 [prepare-website.mjs](../../scripts/prepare-website.mjs#L81) 要求一个制品、至少两个运行时，按 ID 只取首条记录。[汇编器](../../scripts/finalize-website.mjs#L31)只生成一个详情并在拼接后的全部脚本中搜索字段。第二个页面错用首包链接时，其他脚本里恰好有正确链接也可能通过。
-- [现有模板](../../website/src/front/app.at#L59)写死一行和计数，[浏览器代码](../../website/browser/catalog.js#L4)只选择首行。[AutoMan 的 Index::catalog](../../../auto-man/crates/auto-man-install/src/provider/pacs/index.rs#L511)已按包、系统和架构取 Rust `semver::Version` 最大值。要用相同样本核对网页和 CLI。
-- 2026-12-24 用户同意分阶段扩展并要求细化立项。此计划书覆盖 AutoPacs 官网、测试与交付规范，使用外部工具链作只读消费者。与 [005](005-windows-payload-kit.md) 独立并行。真实产品接入和线上发布由 [006](006-auto-edit-pilot.md) 跟踪。此处不改产品准入、正式候选、签名密钥、主站或部署环境。
+- [001](001-official-artifact-index.md)、[002](002-signed-artifact-cli.md)、[003](003-auto-pacs-web-catalog.md) 已归档。AutoPacs `bc7910f` 的 [prepare-website.mjs](../../../scripts/prepare-website.mjs#L81) 要求一个制品、至少两个运行时，按 ID 只取首条记录。[汇编器](../../../scripts/finalize-website.mjs#L31)只生成一个详情并在拼接后的全部脚本中搜索字段。第二个页面错用首包链接时，其他脚本里恰好有正确链接也可能通过。
+- [现有模板](../../../website/src/front/app.at#L59)写死一行和计数，[浏览器代码](../../../website/browser/catalog.js#L4)只选择首行。[AutoMan 的 Index::catalog](../../../../auto-man/crates/auto-man-install/src/provider/pacs/index.rs#L511)已按包、系统和架构取 Rust `semver::Version` 最大值。要用相同样本核对网页和 CLI。
+- 2026-12-24 用户同意分阶段扩展并要求细化立项。此计划书覆盖 AutoPacs 官网、测试与交付规范，使用外部工具链作只读消费者。与 [005](../005-windows-payload-kit.md) 独立并行。真实产品接入和线上发布由 [006](../006-auto-edit-pilot.md) 跟踪。此处不改产品准入、正式候选、签名密钥、主站或部署环境。
 
 ## 5. 详细设计
 
@@ -69,7 +69,7 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 
 | ID | 入口与输入 | 预期与断言 | 验收 |
 |---|---|---|---|
-| V-01 | `node --test test/index-signature.test.mjs test/website-reconciliation.test.mjs`。1、2、5、6 个不同 ID，加同包历史版本、乱序、0/1/2/3 项运行时。将同一测试索引交给[隔离用户状态](../../../auto-man/crates/auto/tests/plan002_pacs_cli.rs#L41)下的 `auto install catalog` | 产品数不受历史版本数量影响，ID 和默认版本逐项与 CLI 对照。覆盖 `0.9.0`、`0.10.0-rc.1`、`0.10.0`、仅构建元数据不同的版本。只有 Scape 的快照仍只出一个产品 | AC-01 |
+| V-01 | `node --test test/index-signature.test.mjs test/website-reconciliation.test.mjs`。1、2、5、6 个不同 ID，加同包历史版本、乱序、0/1/2/3 项运行时。将同一测试索引交给[隔离用户状态](../../../../auto-man/crates/auto/tests/plan002_pacs_cli.rs#L41)下的 `auto install catalog` | 产品数不受历史版本数量影响，ID 和默认版本逐项与 CLI 对照。覆盖 `0.9.0`、`0.10.0-rc.1`、`0.10.0`、仅构建元数据不同的版本。只有 Scape 的快照仍只出一个产品 | AC-01 |
 | V-02 | 同一入口分别改变候选或重新签发测试快照，制造第二个包缺失、重复、历史包摘要错、序号不同、过期、错误签名和不支持目标 | 每个错误独立拒绝。用有效签名验证内容错误，确认失败在预期检查位置。恢复样本后通过 | AC-01 |
 | V-03 | 拟新增 `node --test test/website-browser.test.mjs`，使用隔离的测试锚点调用相同生成与汇编逻辑，经 `auto build --render vue` 构建，启动本地静态站点。测试桌面和窄屏 | 从第二行进入，检查所有详情直达和刷新、查询/筛选/清空/返回、复制命令、运行时全量、下载链接、哈希。六包用纯测试数据。无真实记录的登记项无页面 | AC-02 |
 | V-04 | 在测试输出中互换两页绑定、替换单页下载链接、删除详情、替换 stable 字节，保留公共脚本中的正确文本。复跑 `reconcileRenderedDist` | 分别失败并指明错误，旧输出可重新读取。对照组逐页核对通过，preview 与原文件相同。失败目录无可交付报告 | AC-03 |
@@ -83,7 +83,7 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 
 ## 8. 执行步骤
 
-主检出 `docs/plans/` 登记进度。拟用 `D:/autostack/.wt/pacs-004/auto-pacs` 和 `codex/plan-004-multi-app-web-catalog`。按 [AGENTS.md](../../AGENTS.md) 查找工具、记录依赖，work、review、merge 在同一专树依次交接，证据存树外。若使用任务跟踪器，按 T 编号登记负责人、前置、对应 V/AC、结果和证据路径。
+主检出 `docs/plans/` 登记进度。拟用 `D:/autostack/.wt/pacs-004/auto-pacs` 和 `codex/plan-004-multi-app-web-catalog`。按 [AGENTS.md](../../../AGENTS.md) 查找工具、记录依赖，work、review、merge 在同一专树依次交接，证据存树外。若使用任务跟踪器，按 T 编号登记负责人、前置、对应 V/AC、结果和证据路径。
 
 - [x] T-01 `owner_stage: work` 前置 001–003 已归档。锁定实际基线和工具，扩展 `test/website-reconciliation.test.mjs` 夹具，复现双包和零依赖失败，冻结选版对照。V-01、V-02，AC-01。
 - [x] T-02 `owner_stage: work` 依赖 T-01。修改 `scripts/prepare-website.mjs` 的集合核验、选版和生成输入，执行 V-01、V-02，AC-01。
@@ -91,7 +91,7 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 - [x] T-04 `owner_stage: work` 依赖 T-03。实现逐页对账、报告和失败隔离。检查 `scripts/build-website.ps1` 与部署入口兼容，执行 V-04、V-05，AC-03。
 - [x] T-05 `owner_stage: work` 依赖 T-04。跑 V-01～V-05，按 AC-01～AC-03 汇总实际构建与回读证据，交接 006 所需的构建参数和报告样例。
 - [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定候选提交复验全部 AC，重点核对页面与 CLI 对照及串页反例。发现问题退回同一专树修复后复验。
-- [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入并核对 SD-01、SD-02、文档及实际提交，归档后按工作树守卫规则清理并核实计数。AC-01～AC-03。
+- [x] T-07 `owner_stage: merge` 依赖 T-06 通过。合入并核对 SD-01、SD-02、文档及实际提交，归档后按工作树守卫规则清理并核实计数。AC-01～AC-03。
 
 ## 9. 复审记录
 
@@ -105,7 +105,7 @@ V-03：预构建 `node test/support/prepare-browser-site.mjs --out D:/autostack/
 V-05：正常入口 `pwsh -NoProfile -File scripts/build-website.ps1 -ArtifactRoot D:/autostack/plan-artifacts/plan-004/build-official-final -IndexFile D:/autostack/plan-artifacts/plan-004/stable-20261224.json -PreviewIndexFile D:/autostack/plan-artifacts/plan-004/preview-20261224.json` 退出 0（`11.7 s`，未部署）；产物 `<...>/dist` 为 1 产品/1 制品，`reconciliation.json` SHA-256 `AC498D6D103ED59A6028344DDC75C9851B30CF52635CBDAEFF1A0CAF024E7859`，stable 字节 `01F873E7…`、preview 字节 `DD1048E0…` 原样保留，`index.html` `4C45B1B4…`、详情页 `287373B9…`。独立 `reconcileRenderedDist` 与 Edge 实际打开官方首页/详情、刷新和 390px 检查通过（0 pageerror）。截图、日志与报告样例在 `D:/autostack/plan-artifacts/plan-004/`（`final-tests-reconciliation.log`、`final-tests-browser.log`、`build-official-final.log`、`browser-site/`、`evidence-20261224/`、`verify-official-v05.out`）。
 准备构建前机器被其他代理的 `edit-036` / `auto-explorer` / `auto-lookup` AutoUI 测试与 `cargo/rustc` 占用；按占用规则等待并记录 10 分钟后执行本次单分支准备构建，等待日志 `browser-site-occupancy-wait.log`（等待时间未计入用例耗时）。交接 006：正式构建用默认官方锚点，`-PublicKey`/`-Trust`/`-Candidate` 仅测试传参；报告样例 `D:/autostack/plan-artifacts/plan-004/browser-site/build/auto-pacs-ac2d403e-6b39-4385-8fd3-d9ad20dff8f7/dist/reconciliation.json`（`auto-pacs-reconciliation/2`）；产品页面专属资源为 `pacs-package-<id>-<hash>.js/.css`。待 review T-06 与 merge T-07。
 
-2026-12-24 · stage: review · review_scope: final · PLAN-004 r1 · outcome: pass · reviewed_commit: `581816121c0a1782f4ed44a02bca8fcdb5fc322d` · base: `16a228d31f2a856a1b8ffcb44f53e70f17ba454d` · worktree/branch: `D:/autostack/.wt/pacs-004/auto-pacs` / `codex/plan-004-multi-app-web-catalog` · reviewer: 独立子代理 `plan004-reviewer`（fresh context，同树只读，另写 Review 文档）。独立复跑 scoped Node 用例 12/12 与 6/6（Node 533.4042 ms / 5687.6386 ms，wall 603 ms / 5805.4 ms，最长 257.2762 ms / 1945.031 ms），并从实际 dist 用默认正式锚点重算 `reconcileRenderedDist` 与 Edge 复核官方首页/详情/刷新/390px（1 行、1 列、0 溢出、0 pageerror，wall 6002.5 ms）。AC-01～AC-03 全部通过，0 阻断 finding；非阻断备注：NB-1 V-05 记录未绑定实际 AutoMan 可执行路径（随后产物与正式锚点已独立验证，建议空闲时以 pinned `-AutoExe` 复跑确认），NB-2 runtime requirement 对象成员顺序尚未规范化。正式 Review：[004-multi-app-web-catalog.md](../reviews/004-multi-app-web-catalog.md)（docs-only 提交 `872d61f78f041cddd37b808cd797fa82b5d4cde9`）。next: merge T-07（合入冻结的 `3296246`、`5818161`、`872d61f`；同步 SD-01/SD-02、design、路线与部署说明后归档清理）。
+2026-12-24 · stage: review · review_scope: final · PLAN-004 r1 · outcome: pass · reviewed_commit: `581816121c0a1782f4ed44a02bca8fcdb5fc322d` · base: `16a228d31f2a856a1b8ffcb44f53e70f17ba454d` · worktree/branch: `D:/autostack/.wt/pacs-004/auto-pacs` / `codex/plan-004-multi-app-web-catalog` · reviewer: 独立子代理 `plan004-reviewer`（fresh context，同树只读，另写 Review 文档）。独立复跑 scoped Node 用例 12/12 与 6/6（Node 533.4042 ms / 5687.6386 ms，wall 603 ms / 5805.4 ms，最长 257.2762 ms / 1945.031 ms），并从实际 dist 用默认正式锚点重算 `reconcileRenderedDist` 与 Edge 复核官方首页/详情/刷新/390px（1 行、1 列、0 溢出、0 pageerror，wall 6002.5 ms）。AC-01～AC-03 全部通过，0 阻断 finding；非阻断备注：NB-1 V-05 记录未绑定实际 AutoMan 可执行路径（随后产物与正式锚点已独立验证，建议空闲时以 pinned `-AutoExe` 复跑确认），NB-2 runtime requirement 对象成员顺序尚未规范化。正式 Review：[004-multi-app-web-catalog.md](../../reviews/004-multi-app-web-catalog.md)（docs-only 提交 `872d61f78f041cddd37b808cd797fa82b5d4cde9`）。next: merge T-07（合入冻结的 `3296246`、`5818161`、`872d61f`；同步 SD-01/SD-02、design、路线与部署说明后归档清理）。
 
 ## 10. 待澄清事项
 
