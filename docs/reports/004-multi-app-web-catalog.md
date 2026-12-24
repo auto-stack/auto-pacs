@@ -71,7 +71,7 @@
 - V-05 官方 dist（`.../build-official-final/auto-pacs-480fbf43-4396-4b16-8612-c69e8ae2a787/dist`）：`index.html` `4C45B1B4…`，`packages/auto-scape/index.html` `287373B9…`，`assets/pacs-package-auto-scape-8d8694720d40.js` 95,312 B，`assets/pacs-package-auto-scape-ffcdcafe8314.css` 11,724 B，`assets/pacs-site-c7a14a554395.{css,js}`，报告 `AC498D6D103ED59A6028344DDC75C9851B30CF52635CBDAEFF1A0CAF024E7859`。
 - 六包夹具 dist（`.../browser-site/build/auto-pacs-ac2d403e-6b39-4385-8fd3-d9ad20dff8f7/dist`）：11 artifact / 6 product；报告 `6D6FCC82D536EDC2E2AC933E7714CC580A9380196D89F3AE1CA6404206048BCE`；`preview_envelope_sha256` `e91600d2d8cf7ad3f18ea37db53b519709ac21ed00a5f29de7de38e8f2a4723c`。每产品专属 `pacs-package-<id>-<hash>.js/.css` 与共享 `pacs-site-…` 文件均在下。
 - 工具：Node `v25.2.1`；V-01/V-02 CLI 对照与夹具准备使用配置解析出的 `D:/autostack/auto-man/target/debug/deps/auto.exe`（`auto 0.1.0+v0.6-pre-1277-legacy-retire-87-gab21959-dirty`，SHA-256 `1939D70350C157E1A786E1B56347061DC2EAB056F1A01EB1B958799A8BE82582`）；AutoUI `auto-ui-tool.exe` SHA-256 `CB40A6D4B6237C8EFD2F090A2DB2421FF1C53ED021BE2C9EF2CEC8A95C559F18`；V-05 正常入口走 PATH 默认 `auto.exe`（`0C025E3F…`，旧 tag `…71-ge70dca7-dirty`），浏览器用 AutoUI 依赖的 Playwright 以 Edge channel 运行。
-- 证据（树外 `D:/autostack/plan-artifacts/plan-004/`）：`final-tests-reconciliation.log`、`final-tests-browser.log`、`build-official-final.log`、`verify-official-v05.out`、`browser-site/`、`evidence-20261224/`（9 张目录/详情/筛选/390px 截图）、`browser-site-occupancy-wait.log`。
+- 工作阶段证据（树外 `D:/autostack/plan-artifacts/plan-004/`）：`final-tests-reconciliation.log`、`final-tests-browser.log`、`build-official-final.log`、`verify-official-v05.out`、`browser-site/`、`evidence-20261224/`（9 张目录/详情/筛选/390px 截图）、`browser-site-occupancy-wait.log`。摘要、hash 与耗时已折入本报告和 Review；该 Plan 独有 scratch 在合入清理时按规则整体删除，不保留未决 hold。
 
 ## 残留限制（非阻断，随独立终审记录）
 
@@ -83,4 +83,4 @@
 
 - 计划文档移至 [docs/plans/archived/004-multi-app-web-catalog.md](../plans/archived/004-multi-app-web-catalog.md)，frontmatter `status: archived`，`current_step: 7 / total_steps: 7`，T-01..T-07 全部勾选，§9 记录 work→review→merge 及其提交、时序与残留限制。
 - 路线 004 行改为“已交付并归档（2026-12-24）”，设计链接指向归档路径，`005` 的 004 相对链接同步为 `archived/004…`；相关规范/deployment 与本报告同批发布。
-- 工作树按 [AGENTS.md](../../AGENTS.md) 的 `wt-guard` 规则在核验并清理后移除；清理结果与保留的树外证据索引记于 Plan §9 与 `.retention/policy.json`。无部署、无远端变更。
+- 移除前 `pwsh -NoProfile -File D:/autostack/wt-guard.ps1 D:/autostack/.wt/pacs-004/auto-pacs` 返回 `wt-guard: clean`（无 reparse point）；确认工作树提交均已落地后移除工作树、分支 `codex/plan-004-multi-app-web-catalog` 与空群组目录 `D:/autostack/.wt/pacs-004`。`D:/autostack/plan-artifacts/plan-004/` 删除 108,413 文件、13,616 目录、4,605 reparse junctions（仅链接本身、未跟随）共 1,562,884,859 字节；另删 3 个自建的 `plan-artifacts/auto-pacs/plan-004-download-*.json` 探针。无 holds；已更新 `.retention/policy.json`。无部署、无远端变更。
