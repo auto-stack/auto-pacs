@@ -1,0 +1,65 @@
+param(
+    [ValidateSet("Local", "Published")]
+    [string]$Mode = "Local",
+    [string]$Core = $env:PACS_CORE_BIN,
+    [string]$AutoEditZip,
+    [string]$AutoEditArtifact,
+    [string]$AutoScapeZip,
+    [string]$ScapeCandidate,
+    [string]$EvidenceDir,
+    [string]$PublishedIndex,
+    [string]$PublicKey,
+    [string]$KeyId
+)
+
+$ErrorActionPreference = 'Stop'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$runner = Join-Path $PSScriptRoot 'support\auto-edit-pilot-runner.mjs'
+
+if (-not $Core) {
+    $candidates = @(
+        (Join-Path $repoRoot '..\auto-man\target\debug\deps\auto.exe'),
+        $env:PACS_CORE_BIN,
+        'D:\autostack\auto-man\target\debug\deps\auto.exe'
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    $Core = $candidates | Select-Object -First 1
+}
+
+$node = if ($env:NODE_BIN) { $env:NODE_BIN } else { (Get-Command node -ErrorAction Stop).Source }
+
+if ($Mode -eq 'Local') {
+    $artifactRoot = @(
+        (Join-Path $repoRoot '..\plan-artifacts'),
+        (Join-Path $repoRoot '..\..\..\plan-artifacts'),
+        'D:\autostack\plan-artifacts'
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $AutoEditZip) {
+        $AutoEditZip = Join-Path $artifactRoot 'plan-006\t03\candidate\auto-edit-0.5.1-windows-x86_64-ed7b47844e54.zip'
+    }
+    if (-not $AutoEditArtifact) {
+        $AutoEditArtifact = Join-Path $artifactRoot 'plan-006\t03\candidate\artifact.json'
+    }
+    if (-not $AutoScapeZip) {
+        $AutoScapeZip = Join-Path $artifactRoot 'plan-006\t04\autoscape-0.1.0-0169b30b9444.zip'
+    }
+    if (-not $ScapeCandidate) {
+        $ScapeCandidate = Join-Path $repoRoot 'catalog\stable-candidate.json'
+    }
+    if (-not $EvidenceDir) {
+        $EvidenceDir = Join-Path ([IO.Path]::GetTempPath()) 'auto-edit-pilot'
+    }
+    foreach ($pair in @(
+        @('Core', $Core), @('AutoEditZip', $AutoEditZip), @('AutoEditArtifact', $AutoEditArtifact),
+        @('AutoScapeZip', $AutoScapeZip), @('ScapeCandidate', $ScapeCandidate)
+    )) {
+        if (-not $pair[1] -or -not (Test-Path -LiteralPath $pair[1])) {
+            [Console]::Error.WriteLine("auto-edit-pilot Local failed: missing $($pair[0]): $($pair[1])")
+            exit 2
+        }
+    }
+    & $node $runner local --core $Core --autoedit-zip $AutoEditZip --autoedit-artifact $AutoEditArtifact --autoscape-zip $AutoScapeZip --scape-candidate $ScapeCandidate --evidence $EvidenceDir
+    exit $LASTEXITCODE
+}
+
+[Console]::Error.WriteLine('auto-edit-pilot Published is implemented after publication authorization; use -Mode Local now.')
+exit 2

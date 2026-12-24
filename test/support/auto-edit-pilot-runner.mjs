@@ -1,0 +1,455 @@
+import { spawn, spawnSync } from "node:child_process";
+import { createHash, createPublicKey } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync } from "node:fs";
+import net from "node:net";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { signIndex } from "../../scripts/index-signature.mjs";
+import { testKey, testPublicKey } from "./fixture-key.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..");
+const KEY_ID = "fixture-v1";
+const EXPIRY = "2099-01-01T00:00:00Z";
+const PUBLIC_KEY_B64 = createPublicKey(testPublicKey)
+  .export({ format: "der", type: "spki" })
+  .subarray(-32)
+  .toString("base64");
+
+function sleep(ms) { return new Promise((done) => setTimeout(done, ms)); }
+function sha256(bytes) { return createHash("sha256").update(bytes).digest("hex"); }
+function readText(path, fallback = "") {
+  try { return readFileSync(path, "utf8"); } catch { return fallback; }
+}
+
+function parseJson(text, label) {
+  const clean = String(text || "").replace(/^\uFEFF/u, "").trim();
+  try { return JSON.parse(clean); }
+  catch (error) { throw new Error(`${label}: stdout is not JSON: ${error.message}; text=${clean.slice(0, 1200)}`); }
+}
+
+function zipName(artifact) {
+  const name = decodeURIComponent(new URL(artifact.url).pathname.split("/").pop() || "");
+  if (!name.endsWith(".zip")) throw new Error(`artifact URL has no zip name: ${artifact.url}`);
+  return name;
+}
+
+function treeSnapshot(root) {
+  if (!existsSync(root)) return null;
+  const rows = [];
+  const walk = (dir, prefix = "") => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = join(dir, name);
+      const rel = prefix ? `${prefix}/${name}` : name;
+      const st = statSync(full);
+      if (st.isDirectory()) {
+        rows.push({ path: rel, directory: true });
+        walk(full, rel);
+      } else {
+        rows.push({ path: rel, bytes: st.size, sha256: sha256(readFileSync(full)) });
+      }
+    }
+  };
+  walk(root);
+  return rows;
+}
+
+async function freePort() {
+  return await new Promise((done, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const port = server.address().port;
+      server.close(() => done(port));
+    });
+  });
+}
+
+async function killTree(pid) {
+  spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { encoding: "utf8", windowsHide: true });
+  await sleep(350);
+}
+
+async function runLocal(values) {
+  const core = resolve(values.core);
+  const autoEditZip = resolve(values["autoedit-zip"]);
+  const autoEditArtifactPath = resolve(values["autoedit-artifact"]);
+  const autoScapeZip = resolve(values["autoscape-zip"]);
+  const candidateCatalogPath = resolve(values["scape-candidate"]);
+  const evidenceRoot = resolve(values.evidence);
+  const runId = `local-${new Date().toISOString().replace(/[:.]/gu, "-")}-${process.pid}`;
+  const runDir = join(evidenceRoot, runId);
+  const logsDir = join(runDir, "logs");
+  mkdirSync(logsDir, { recursive: true });
+
+  const record = {
+    schema: "auto-edit-pilot/local/1",
+    started_at: new Date().toISOString(),
+    run_dir: runDir,
+    core,
+    inputs: { autoEditZip, autoEditArtifactPath, autoScapeZip, candidateCatalogPath },
+    checks: [],
+    commands: [],
+    launches: [],
+    scenarios: [],
+  };
+  const logLines = [];
+  const log = (line) => {
+    process.stdout.write(line + "\n");
+    logLines.push(line);
+  };
+  let commandCounter = 0;
+  let failed = false;
+
+  const expect = (condition, name, detail = "") => {
+    const ok = Boolean(condition);
+    record.checks.push({ name, ok, detail: typeof detail === "string" ? detail : JSON.stringify(detail) });
+    log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${typeof detail === "string" ? detail : JSON.stringify(detail)}` : ""}`);
+    if (!ok) throw new Error(`check failed: ${name}`);
+  };
+
+  const coreEnv = (sb) => {
+    const env = { ...process.env };
+    for (const key of [
+      "AUTO_PACS_PREVIEW", "AUTO_INSTALL_CATALOG", "AUTO_INSTALL_PROVIDER",
+      "CARGO_MANIFEST_DIR", "AUTO_UI_TOOL_BIN", "AUTO_UI_ROOT",
+    ]) delete env[key];
+    return {
+      ...env,
+      AUTO_INSTALL_STATE_DIR: sb.state,
+      LOCALAPPDATA: sb.localappdata,
+      AUTO_INSTALL_WINGET_ARP_FILE: sb.arp,
+    };
+  };
+
+  function runCore(sb, args, label, expectedStatus = 0, extraEnv = {}, timeout = 180_000) {
+    commandCounter += 1;
+    const stem = `${String(commandCounter).padStart(3, "0")}-${label.replace(/[^A-Za-z0-9_.-]+/gu, "_")}`;
+    const stdoutPath = join(logsDir, `${stem}.stdout.txt`);
+    const stderrPath = join(logsDir, `${stem}.stderr.txt`);
+    const env = { ...coreEnv(sb), ...extraEnv };
+    const res = spawnSync(core, args, { cwd: sb.outsideCwd, env, encoding: "utf8", timeout, windowsHide: true });
+    writeFileSync(stdoutPath, res.stdout || "");
+    writeFileSync(stderrPath, res.stderr || "");
+    record.commands.push({
+      label, args, status: res.status, signal: res.signal, error: res.error?.message,
+      stdout: stdoutPath, stderr: stderrPath,
+    });
+    log(`$ auto ${args.join(" ")} [${label}] -> ${res.status}`);
+    if (res.error) throw new Error(`${label}: could not launch Core: ${res.error.message}`);
+    if (res.status !== expectedStatus) {
+      throw new Error(`${label}: expected exit ${expectedStatus}, got ${res.status}; stdout=${(res.stdout || "").slice(0, 800)} stderr=${(res.stderr || "").slice(0, 800)}`);
+    }
+    return res;
+  }
+
+  function jsonResult(sb, args, label, expectedStatus = 0) {
+    const res = runCore(sb, args, label, expectedStatus);
+    return { res, json: parseJson(res.stdout, label) };
+  }
+
+  function writeTrust(sb, indexPath) {
+    writeFileSync(join(sb.state, "pacs-trust.json"), JSON.stringify({
+      key_id: KEY_ID,
+      public_key_b64: PUBLIC_KEY_B64,
+      fixture_index: resolve(indexPath),
+      fixture_archives: resolve(sb.archives),
+    }, null, 2) + "\n", "utf8");
+  }
+
+  function writeSignedIndex(path, sequence, artifacts) {
+    const candidate = {
+      schema: "auto-pacs-index/1",
+      channel: "stable",
+      sequence,
+      expires_at: EXPIRY,
+      artifacts,
+    };
+    const payload = Buffer.from(JSON.stringify(candidate) + "\n", "utf8");
+    const envelope = signIndex(payload, KEY_ID, testKey);
+    writeFileSync(path, JSON.stringify(envelope) + "\n", "utf8");
+    writeFileSync(path.replace(/\.json$/u, ".candidate.json"), JSON.stringify(candidate, null, 2) + "\n", "utf8");
+    return candidate;
+  }
+
+  function makeSandbox(name, indexPath) {
+    const dir = join(runDir, name);
+    const sb = {
+      name, dir,
+      state: join(dir, "state"), localappdata: join(dir, "localappdata"),
+      archives: join(dir, "archives"), outsideCwd: join(dir, "outside-cwd"),
+      arp: join(dir, "arp.json"),
+    };
+    for (const d of [sb.state, sb.localappdata, sb.archives, sb.outsideCwd]) mkdirSync(d, { recursive: true });
+    writeFileSync(sb.arp, '{"user":{},"machine":{}}\n', "utf8");
+    copyFileSync(autoEditZip, join(sb.archives, zipName(editArtifact)));
+    copyFileSync(autoScapeZip, join(sb.archives, zipName(scapeArtifact)));
+    writeTrust(sb, indexPath);
+    log(`sandbox ${name}: ${dir}`);
+    return sb;
+  }
+
+  function catalog(sb, label, expectedIds) {
+    const { json } = jsonResult(sb, ["install", "catalog"], label);
+    const ids = (json.entries || []).map((entry) => entry.id).sort();
+    expect(JSON.stringify(ids) === JSON.stringify([...expectedIds].sort()), `${label}: catalog ids`, ids);
+    return json;
+  }
+
+  function installOne(sb, id, expectedVersion, expectedIds, label) {
+    const cat = catalog(sb, `${label}-catalog-before-${id}`, expectedIds);
+    const entry = (cat.entries || []).find((item) => item.id === id);
+    expect(entry && Array.isArray(entry.actions) && entry.actions.includes("install"), `${label}: catalog offers install for ${id}`, entry);
+    const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", id], `${label}-plan-${id}`);
+    expect(typeof plan.plan_id === "string" && plan.plan_id.length > 0, `${label}: ${id} plan has plan_id`, plan.plan_id);
+    expect(plan.target && plan.target.provider === "auto-pacs", `${label}: ${id} plan provider auto-pacs`, plan.target);
+    expect(plan.target_version === expectedVersion, `${label}: ${id} plan version ${expectedVersion}`, plan.target_version);
+    const { json: task } = jsonResult(sb, ["install", id, "--yes"], `${label}-install-${id}`);
+    expect(task.state === "succeeded", `${label}: ${id} install succeeded`, task.state);
+    const { json: inv } = jsonResult(sb, ["install", "inventory"], `${label}-inventory-after-${id}`);
+    const installed = (inv.entries || []).filter((item) => item.package_id === id);
+    expect(installed.length === 1, `${label}: one inventory entry for ${id}`, installed);
+    expect(installed[0].provider === "auto-pacs" && installed[0].version === expectedVersion && installed[0].ownership === "managed",
+      `${label}: ${id} inventory version/provider`, installed[0]);
+    return { plan, task, inventory: inv };
+  }
+
+  function artifactsOf(sb) {
+    const root = join(sb.localappdata, "auto");
+    return { apps: join(root, "apps"), bin: join(root, "bin") };
+  }
+
+  function installedRecord(sb, id, artifact, expectedVersion) {
+    const { apps, bin } = artifactsOf(sb);
+    const appDir = join(apps, id);
+    const exe = join(appDir, id === "auto-edit" ? "auto-edit.exe" : "auto-scape.exe");
+    const launcher = join(bin, `${id}.exe`);
+    const receiptPath = join(appDir, ".auto-install.json");
+    const manifestPath = join(appDir, "resources", "release-manifest.json");
+    expect(existsSync(exe), `${sb.name}: ${id} payload exe exists`, exe);
+    expect(existsSync(launcher), `${sb.name}: ${id} launcher exists`, launcher);
+    expect(existsSync(receiptPath), `${sb.name}: ${id} receipt exists`, receiptPath);
+    expect(existsSync(manifestPath), `${sb.name}: ${id} manifest exists`, manifestPath);
+    const receipt = JSON.parse(readText(receiptPath));
+    expect(receipt.id === id && receipt.version === expectedVersion, `${sb.name}: receipt id/version ${id}@${expectedVersion}`, { id: receipt.id, version: receipt.version });
+    expect(receipt.archive_sha256 === artifact.sha256, `${sb.name}: receipt archive sha ${id}`, receipt.archive_sha256);
+    const expectedEntry = String(artifact.entrypoint || "").replace(/^payload\//u, "");
+    expect(String(receipt.entrypoint).replace(/^payload\//u, "") === expectedEntry,
+      `${sb.name}: receipt entrypoint ${id}`, receipt.entrypoint);
+    const manifest = JSON.parse(readText(manifestPath));
+    expect(manifest.app === id && manifest.version === expectedVersion, `${sb.name}: installed manifest ${id}@${expectedVersion}`, { app: manifest.app, version: manifest.version });
+    return { appDir, launcher, receiptPath, manifestPath, receipt, manifest };
+  }
+
+  async function launchViaLauncher(sb, id, label) {
+    const launcher = join(artifactsOf(sb).bin, `${id}.exe`);
+    const outPath = join(logsDir, `${label}-launch-${id}.stdout.log`);
+    const errPath = join(logsDir, `${label}-launch-${id}.stderr.log`);
+    const outFd = openSync(outPath, "w");
+    const errFd = openSync(errPath, "w");
+    const env = { ...coreEnv(sb) };
+    if (id === "auto-edit") {
+      env.AUTO_BENCH = "1";
+      env.AUTO_FRAME_BENCH = "0";
+    } else {
+      env.WEBVIEW2_USER_DATA_FOLDER = join(sb.dir, "webview2-profile");
+    }
+    env.AUTOUI_MCP_PORT = String(await freePort());
+    const child = spawn(launcher, [], { cwd: sb.outsideCwd, env, stdio: ["ignore", outFd, errFd], windowsHide: true });
+    closeSync(outFd);
+    closeSync(errFd);
+    let ready = false;
+    let why = "";
+    const deadline = Date.now() + 15_000;
+    try {
+      while (Date.now() < deadline) {
+        if (child.exitCode !== null) break;
+        if (id === "auto-edit") {
+          const text = readText(outPath);
+          if (text.includes("Running with Iced backend") && text.includes("BENCH bench_ws_loaded")) { ready = true; why = "cold-start markers"; break; }
+        } else {
+          await sleep(4_000);
+          if (child.exitCode === null) { ready = true; why = "process remained alive 4s"; }
+          break;
+        }
+        await sleep(250);
+      }
+    } finally {
+      const alive = child.exitCode === null;
+      if (alive) await killTree(child.pid);
+    }
+    const snapshot = { label, id, launcher, pid: child.pid, ready, why, exitCode: child.exitCode,
+      stdout: outPath, stderr: errPath, stdout_tail: readText(outPath).slice(-1200), stderr_tail: readText(errPath).slice(-800) };
+    record.launches.push(snapshot);
+    expect(ready, `${label}: ${id} launches through installed bin launcher`, snapshot);
+    return snapshot;
+  }
+
+  let editArtifact;
+  let scapeArtifact;
+  let indexFullPath;
+  let indexFull;
+  let indexHighPath;
+  let indexLowPath;
+  let fullSeq = 31;
+  const VER = { "auto-edit": "0.5.1", "auto-scape": "0.1.0" };
+
+  async function freshOrder(name, order) {
+    const sb = makeSandbox(name, indexFullPath);
+    record.scenarios.push({ name, kind: "fresh-order", order });
+    for (const id of order) {
+      installOne(sb, id, VER[id], ["auto-edit", "auto-scape"], name);
+    }
+    const { json: inv } = jsonResult(sb, ["install", "inventory"], `${name}-inventory-both`);
+    expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-scape", "0.1.0"]]),
+      `${name}: inventory contains both exact versions`, inv.entries);
+    const editRec = installedRecord(sb, "auto-edit", editArtifact, VER["auto-edit"]);
+    const scapeRec = installedRecord(sb, "auto-scape", scapeArtifact, VER["auto-scape"]);
+    await launchViaLauncher(sb, "auto-edit", name);
+    await launchViaLauncher(sb, "auto-scape", name);
+    // Separate user-owned sentinel in both app roots; snapshots include all installed files and manifests.
+    writeFileSync(join(editRec.appDir, "user-sample.txt"), `user-owned auto-edit sample ${name}\n`, "utf8");
+    writeFileSync(join(scapeRec.appDir, "user-sample.txt"), `user-owned auto-scape sample ${name}\n`, "utf8");
+    const before = {
+      editTree: treeSnapshot(editRec.appDir), scapeTree: treeSnapshot(scapeRec.appDir),
+      editLauncher: sha256(readFileSync(editRec.launcher)), scapeLauncher: sha256(readFileSync(scapeRec.launcher)),
+      editReceipt: readText(editRec.receiptPath), scapeReceipt: readText(scapeRec.receiptPath),
+    };
+    for (const id of ["auto-edit", "auto-scape"]) {
+      const res = runCore(sb, ["install", id, "--yes"], `${name}-reinstall-${id}`, 1);
+      expect(`${res.stdout || ""}\n${res.stderr || ""}`.includes("already installed"), `${name}: reinstall ${id} reports already installed`, `${res.stdout || ""}\n${res.stderr || ""}`.slice(0, 600));
+    }
+    const after = {
+      editTree: treeSnapshot(editRec.appDir), scapeTree: treeSnapshot(scapeRec.appDir),
+      editLauncher: sha256(readFileSync(editRec.launcher)), scapeLauncher: sha256(readFileSync(scapeRec.launcher)),
+      editReceipt: readText(editRec.receiptPath), scapeReceipt: readText(scapeRec.receiptPath),
+    };
+    expect(JSON.stringify(before) === JSON.stringify(after), `${name}: reinstall did not overwrite apps, user samples, launchers or receipts`);
+    writeFileSync(join(runDir, `${name}-preservation.json`), JSON.stringify({ before, after }, null, 2) + "\n", "utf8");
+    const { json: inv2 } = jsonResult(sb, ["install", "inventory"], `${name}-inventory-after-reinstall`);
+    expect((inv2.entries || []).length === 2, `${name}: inventory still has two apps after reinstall`, inv2.entries);
+  }
+
+  async function sequenceUpgrade() {
+    const sb = makeSandbox("upgrade-scape-first", indexLowPath);
+    record.scenarios.push({ name: "upgrade-scape-first", kind: "high-sequence-add" });
+    catalog(sb, "upgrade-low-catalog", ["auto-scape"]);
+    installOne(sb, "auto-scape", VER["auto-scape"], ["auto-scape"], "upgrade-low");
+    const scapeRec = installedRecord(sb, "auto-scape", scapeArtifact, VER["auto-scape"]);
+    writeFileSync(join(scapeRec.appDir, "user-sample.txt"), "existing AutoScape user data\n", "utf8");
+    const before = { tree: treeSnapshot(scapeRec.appDir), launcher: sha256(readFileSync(scapeRec.launcher)), receipt: readText(scapeRec.receiptPath) };
+    writeTrust(sb, indexHighPath);
+    catalog(sb, "upgrade-high-catalog", ["auto-edit", "auto-scape"]);
+    const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", "auto-edit"], "upgrade-high-plan-auto-edit");
+    expect(plan.target_version === VER["auto-edit"] && plan.target?.provider === "auto-pacs", "upgrade: high-sequence plan selects AutoEdit 0.5.1", plan);
+    const { json: task } = jsonResult(sb, ["install", "auto-edit", "--yes"], "upgrade-high-install-auto-edit");
+    expect(task.state === "succeeded", "upgrade: AutoEdit install from high-sequence index succeeded", task.state);
+    const { json: inv } = jsonResult(sb, ["install", "inventory"], "upgrade-high-inventory");
+    expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-scape", "0.1.0"]]),
+      "upgrade: both apps installed after receiving high-sequence double index", inv.entries);
+    installedRecord(sb, "auto-edit", editArtifact, VER["auto-edit"]);
+    const after = { tree: treeSnapshot(scapeRec.appDir), launcher: sha256(readFileSync(scapeRec.launcher)), receipt: readText(scapeRec.receiptPath) };
+    expect(JSON.stringify(before) === JSON.stringify(after), "upgrade: pre-existing AutoScape tree/user sample/launcher/receipt unchanged");
+    writeFileSync(join(runDir, "upgrade-scape-preservation.json"), JSON.stringify({ before, after }, null, 2) + "\n", "utf8");
+  }
+
+  async function corruptSecond() {
+    const sb = makeSandbox("corrupt-autoedit", indexFullPath);
+    record.scenarios.push({ name: "corrupt-autoedit", kind: "damaged-second-package" });
+    const damagedPath = join(sb.archives, zipName(editArtifact));
+    const bytes = readFileSync(damagedPath);
+    const goodSha = sha256(bytes);
+    bytes[Math.floor(bytes.length / 2)] ^= 0x7f;
+    writeFileSync(damagedPath, bytes);
+    expect(sha256(bytes) !== goodSha, "corrupt: AutoEdit ZIP copy was actually altered", sha256(bytes));
+    catalog(sb, "corrupt-catalog", ["auto-edit", "auto-scape"]);
+    installOne(sb, "auto-scape", VER["auto-scape"], ["auto-edit", "auto-scape"], "corrupt");
+    const scapeRec = installedRecord(sb, "auto-scape", scapeArtifact, VER["auto-scape"]);
+    writeFileSync(join(scapeRec.appDir, "user-sample.txt"), "AutoScape user sample survives corrupt second package\n", "utf8");
+    const before = { tree: treeSnapshot(scapeRec.appDir), launcher: sha256(readFileSync(scapeRec.launcher)), receipt: readText(scapeRec.receiptPath) };
+    const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", "auto-edit"], "corrupt-plan-auto-edit");
+    expect(plan.target_version === VER["auto-edit"], "corrupt: plan still names AutoEdit 0.5.1", plan.target_version);
+    const bad = runCore(sb, ["install", "auto-edit", "--yes"], "corrupt-install-auto-edit", 1);
+    expect(`${bad.stdout || ""}\n${bad.stderr || ""}`.length > 0, "corrupt: rejected installation carries error detail");
+    const { json: inv } = jsonResult(sb, ["install", "inventory"], "corrupt-inventory");
+    expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version])) === JSON.stringify([["auto-scape", "0.1.0"]]),
+      "corrupt: inventory still only pre-existing AutoScape", inv.entries);
+    const after = { tree: treeSnapshot(scapeRec.appDir), launcher: sha256(readFileSync(scapeRec.launcher)), receipt: readText(scapeRec.receiptPath) };
+    expect(JSON.stringify(before) === JSON.stringify(after), "corrupt: first app tree/user sample/launcher/receipt unchanged");
+    expect(!existsSync(join(artifactsOf(sb).apps, "auto-edit")), "corrupt: rejected AutoEdit has no active app directory");
+    writeFileSync(join(runDir, "corrupt-preservation.json"), JSON.stringify({ before, after }, null, 2) + "\n", "utf8");
+    await launchViaLauncher(sb, "auto-scape", "corrupt-after");
+  }
+
+  try {
+    for (const [path, label] of [[core, "core"], [autoEditZip, "autoedit zip"], [autoScapeZip, "autoscape zip"]]) {
+      expect(existsSync(path), `input exists: ${label}`, path);
+    }
+    editArtifact = JSON.parse(readText(autoEditArtifactPath));
+    const catalog = JSON.parse(readText(candidateCatalogPath));
+    scapeArtifact = (catalog.artifacts || []).find((item) => item.id === "auto-scape");
+    expect(editArtifact.id === "auto-edit" && editArtifact.version === "0.5.1", "AutoEdit artifact is auto-edit 0.5.1", { id: editArtifact.id, version: editArtifact.version });
+    expect(scapeArtifact && scapeArtifact.version === "0.1.0", "AutoScape artifact baseline is auto-scape 0.1.0", { id: scapeArtifact?.id, version: scapeArtifact?.version });
+    expect(statSync(autoEditZip).size === editArtifact.bytes && sha256(readFileSync(autoEditZip)) === editArtifact.sha256, "AutoEdit ZIP matches artifact bytes/sha256");
+    expect(statSync(autoScapeZip).size === scapeArtifact.bytes && sha256(readFileSync(autoScapeZip)) === scapeArtifact.sha256, "AutoScape ZIP matches baseline artifact bytes/sha256");
+    record.inputs.autoEditArtifact = editArtifact;
+    record.inputs.autoScapeArtifact = scapeArtifact;
+    const indexesDir = join(runDir, "indexes");
+    mkdirSync(indexesDir, { recursive: true });
+    indexFullPath = join(indexesDir, "full.json");
+    indexLowPath = join(indexesDir, "upgrade-low.json");
+    indexHighPath = join(indexesDir, "upgrade-high.json");
+    indexFull = writeSignedIndex(indexFullPath, fullSeq, [scapeArtifact, editArtifact]);
+    writeSignedIndex(indexLowPath, 91, [scapeArtifact]);
+    writeSignedIndex(indexHighPath, 92, [scapeArtifact, editArtifact]);
+    record.indexes = { full: { sequence: fullSeq, path: indexFullPath, ids: indexFull.artifacts.map((a) => a.id) }, low: { sequence: 91, path: indexLowPath }, high: { sequence: 92, path: indexHighPath } };
+
+    await freshOrder("fresh-edit-first", ["auto-edit", "auto-scape"]);
+    await freshOrder("fresh-scape-first", ["auto-scape", "auto-edit"]);
+    await sequenceUpgrade();
+    await corruptSecond();
+  } catch (error) {
+    failed = true;
+    record.fatal = error.stack || String(error);
+    log(`FATAL: ${record.fatal}`);
+  }
+
+  record.finished_at = new Date().toISOString();
+  record.verdict = failed ? "fail" : "pass";
+  const passed = record.checks.filter((check) => check.ok).length;
+  record.counts = { passed, failed: record.checks.length - passed };
+  writeFileSync(join(runDir, "checks.log"), logLines.join("\n") + "\n", "utf8");
+  writeFileSync(join(runDir, "result.json"), JSON.stringify(record, null, 2) + "\n", "utf8");
+  log(`PILOT ${record.verdict.toUpperCase()} checks=${passed}/${record.checks.length} run=${runDir}`);
+  process.exitCode = failed ? 1 : 0;
+}
+
+const [mode, ...args] = process.argv.slice(2);
+if (mode !== "local") {
+  console.error("usage: auto-edit-pilot-runner.mjs local ...");
+  process.exitCode = 2;
+} else {
+  const { values } = parseArgs({
+    args,
+    options: {
+      "core": { type: "string" },
+      "autoedit-zip": { type: "string" },
+      "autoedit-artifact": { type: "string" },
+      "autoscape-zip": { type: "string" },
+      "scape-candidate": { type: "string" },
+      "evidence": { type: "string" },
+    },
+    allowPositionals: false,
+  });
+  try {
+    for (const key of ["core", "autoedit-zip", "autoedit-artifact", "autoscape-zip", "scape-candidate", "evidence"]) {
+      if (!values[key]) throw new Error(`missing --${key}`);
+    }
+    await runLocal(values);
+  } catch (error) {
+    console.error(error.stack || String(error));
+    process.exitCode = 1;
+  }
+}
