@@ -49,9 +49,9 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 | `id` | 满足 3.1 的有效产品 ID，且已登记为 `user-zip`。 |
 | `title` | 非空字符串，且与登记表中该产品的 `title` 完全一致。 |
 | `summary` | 非空且去空白后非空的字符串。 |
-| `version` | 语义版本 2.0（与 AutoMan 的 `semver::Version::parse` 兼容）：`major.minor.patch` 非负整数且无多余前导零，可选 `-预发布`（标识符非空、`[0-9A-Za-z-]`、纯数字标识符无前导零）与可选 `+构建`（标识符非空、`[0-9A-Za-z-]`）。 |
+| `version` | 语义版本 2.0（与 AutoMan 的 `semver::Version::parse` 兼容）：`major.minor.patch` 非负整数、无多余前导零且不超过 `u64` 最大值（`18446744073709551615`），可选 `-预发布`（标识符非空、`[0-9A-Za-z-]`、纯数字标识符无前导零且不超过 `u64` 最大值）与可选 `+构建`（标识符非空、`[0-9A-Za-z-]`，不限制数值上限）。 |
 | `source_commit` | 40 位小写十六进制 Git 提交。 |
-| `repository_url` | 匹配 `^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$` 的仓库 URL。若 `ApprovalsFile` 中存在该 `id` 键，其值必须与 `repository_url` 完全一致，冲突立即拒绝。 |
+| `repository_url` | 匹配 `^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$` 且 owner 与仓库名分段均不为 `.` 或 `..` 的仓库 URL。若 `ApprovalsFile` 中存在该 `id` 键，其值必须与 `repository_url` 完全一致，冲突立即拒绝。 |
 | `tag` | 非空字符串，仅含 `[A-Za-z0-9_.+-]`，且不等于 `.` 或 `..`（与 `publish-index.mjs` 的 `safeComponent` 一致）。 |
 | `entrypoint` | 相对 `InputDir` 的现存 EXE 路径：仅正斜线分隔，不带 `payload/` 前缀，不以 `/` 开头，不含 `\`，通过 3.3 路径规则，最后一个路径段以 `.exe` 结尾（大小写不敏感，基名非空），且精确匹配 `InputDir` 中枚举到的一个文件相对路径。不得等于生成清单路径。 |
 | `runtime_requirements` | 数组，可为空。每条为 `{ "id": ..., "name": ... }` 对象：`id` 仅允许 `windows-webview2` 或 `windows-vc-runtime-x64`，`name` 为非空字符串，同一数组内 `id` 不重复。 |
@@ -64,7 +64,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 
 此外：
 
-- 相对路径按大小写不敏感比较不得冲突（同时拒绝精确重复）。
+- 相对路径按 Unicode 不区分大小写折叠（`.NET ToLowerInvariant()`，与客户端 `to_lowercase()` 和 Windows 文件系统对齐）不得冲突（同时拒绝精确重复）。
 - 相对 `payload/` 根的位置不得为保留名 `.auto-install.json` 或 `.auto-launch-target`（大小写不敏感）。
 - 输入相对路径大小写不敏感地不得等于 `resources/release-manifest.json`（不得覆盖生成清单）。
 
@@ -111,7 +111,7 @@ URL 表示预期发布地址；未经公开回读与发布核验不得宣称附�
 `-VerifyOnly` 只读执行两层检查，均不执行包内程序：
 
 - **外层（失败标记 `outer-verify:`）**：确认 `$OutputDir` 存在且只含期望的 3 个文件；用 Auto 打包器核对元数据、登记表、`ApprovalsFile` 冲突及 `artifact.json` 全部字段（含 URL、`bytes` 范围、`sha256` 格式和 `runtime_requirements`）；计算实际 ZIP 的字节长度与 SHA-256 并与 `artifact.json` 比对；核对 `<zip>.sha256` 格式和值与实际 ZIP 摘要一致。
-- **内层（失败标记 `inner-verify:`）**：在外层全部通过后打开 ZIP；核对条目数上限、所有文件/目录条目路径合法且位于 `payload/` 下、无保留路径占用、无大小写冲突、无自引用清单；逐条目读取实际解压流并核对读取字节数与条目声明一致；确认包内恰有一个精确路径的 `release-manifest.json` 且其大小不超过 4 MiB；解析清单 JSON 并核对 `app`、`version`、`source_revision` 与 `artifact.json` 一致；比对清单 `files`（排序、去重、路径合法、非自引用）与 ZIP 内全部非清单文件的 `path`/`bytes`/实测 `sha256` 完全一致；确认入口在 ZIP 与清单中均存在；合计展开字节不超过 4 GiB。
+- **内层（失败标记 `inner-verify:`）**：在外层全部通过后打开 ZIP；核对条目数上限、所有文件/目录条目路径合法（目录条目以 `/` 结尾，裁剪末尾 `/` 后须为 `payload` 或以 `payload/` 开头的合法相对路径）且位于 `payload/` 下、无保留路径占用、目录与文件合集中的条目键按 Unicode 折叠无大小写冲突（与客户端 `seen` 集一致）、清单无自引用；逐文件条目读取实际解压流并核对读取字节数与条目声明一致、计算 CRC-32 并与 ZIP 中央目录声明的 CRC-32 字段一致（与客户端 `zip` crate 校验一致）；确认包内恰有一个精确路径的 `release-manifest.json` 且其大小不超过 4 MiB；解析清单 JSON 并核对 `app`、`version`、`source_revision` 与 `artifact.json` 一致；比对清单 `files`（排序、去重、路径合法、非自引用）与 ZIP 内全部非清单文件的 `path`/`bytes`/实测 `sha256` 完全一致；确认入口在 ZIP 与清单中均存在；合计展开字节不超过 4 GiB。
 
 调用者必须先修通外层错误再检查内层内容：当外层摘要未同步更新时，损坏 ZIP 被报为 `outer-verify`；当外层摘要与记录同步更新但包内内容错误时，报为 `inner-verify`。`-VerifyOnly` 只证明本地候选一致性，正式来源仍依赖仓库准入、发布附件下载核验与签名索引。
 
