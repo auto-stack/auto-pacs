@@ -1,5 +1,7 @@
 # PLAN-005 Windows x64 用户级应用公共打包工具 · 独立终审（T-06）
 
+> **最新有效结论（聚焦终审 r2，2026-12-24）**：`review_scope: final`，`verdict`: **pass**，`reviewed_commit`: `aaac2cc1e6af513b6577f645251d169ceb11cbdd`。首轮 F-1～F-3 阻断项全部关闭，NB-1～NB-3 在打包工具入口全部关闭；统一运行 22/22 通过、独立模块 5/5 与 17/17 通过，17 个新增用例在两轮实测中最长均为 `5127.1872 ms`（≤10.000 s）。下方首个 `- verdict: needs_fix` 起的完整章节为首轮终审历史记录（原样保留）；本轮修复后终审的身份、证据地图、反例复验、计时与剩余 merge 关闭门详见文末「聚焦终审复核（r2，修复后最终结论）」。
+
 - `plan_id`: PLAN-005
 - `plan_revision`: 1
 - `review_scope`: final
@@ -233,3 +235,169 @@ PACS_TIMINGS_FILE=D:/autostack/plan-artifacts/plan-005/review/timings-unified.js
 2. **work 修复**：在原工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit` 修复 F-1、F-2、F-3（建议同批处理低成本的 NB-1～NB-3 或明确说明暂不处理的边界），并补充对应永久回归用例；保持每个新增用例 ≤10.000 s，且测试体零构建。
 3. **重新验证与复审**：修复后重新执行显式预构建（`node scripts/prepare-payload-tools.mjs --out <新的检出外目录>`，核验 A2R proof 与收据），并在机器占用检查空闲后重跑 `node --test test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs`，保留新冻结提交与逐用例耗时供下一轮 focused/final review 复验。
 4. **merge（T-07）**：须待后续 review 对修复后的新提交给出 `pass` 后再执行；合入时按 Plan §5 核对/更新设计交付状态与路线 005 证据链接、归档并执行 `wt-guard` 检查清理。
+
+---
+
+## 聚焦终审复核（r2，修复后最终结论）
+
+- `plan_id`: PLAN-005
+- `plan_revision`: 1
+- `review_scope`: final
+- `verdict`: **pass**
+- `reviewed_commit`: `aaac2cc1e6af513b6577f645251d169ceb11cbdd`
+- 审查日期：2026-12-24
+- 审查者：`plan005-reviewer`（由 lead 委派的独立 fresh-context 子代理，延续首轮 reviewer 身份；未参与首轮或修复轮任何实现代码编写）。本轮为 `needs_fix` 后的第 1 次聚焦复核（cycle 1 of 3），依据共同合同 `auto-plan:review` 与 `test-discipline.md` 执行；结论限于本机源码、预构建工具和 pinned Core 客户端实测，不是外部安全认证。
+- 写入边界：本轮未修改任何实现、测试、规范、AGENTS.md 或 Plan 文件，未合入、变基或触碰主检出 `D:/autostack/auto-pacs` 的任何文件（主检出查询均带只读/`GIT_OPTIONAL_LOCKS=0`）。本 Review 文件在原首轮 `needs_fix` 全文之后追加本节，并以文首横幅标注最新有效结论；单独提交为 documentation-only commit。主检出 Plan 的 `status: reviewed`、`T-06` 勾选与 §9 `stage: review` 回执由编排方在本结论后写入。
+
+### 1. 冻结基线与依赖工具身份（r2）
+
+| 项目 | 身份与复核结果 |
+|---|---|
+| 权威 Plan | 主检出 `D:/autostack/auto-pacs/docs/plans/005-windows-payload-kit.md`；进入与退出时主检出 HEAD 均为 `f23ae07847b48bc7a63aabfbddda4fbf4aa29960`（`f23ae07`），Plan 文件 SHA-256 均为 `f267aca9ba5428782cf085dc72901d660ef32f743e7e2597ae78e6237adafc06`（未变）；`status: execution_done`、`current_step: 5`、`plan_revision: 1`，§9 已含首轮 `stage: review` `needs_fix` 回执与修复后 `stage: work` `execution_done` 回执。工作树内 Plan 旧副本 SHA-256 `9c9ca771…` 未改动 |
+| 实现工作树 / 分支 | `D:/autostack/.wt/pacs-005/auto-pacs` / `codex/plan-005-windows-payload-kit` |
+| 候选 `reviewed_commit` | `aaac2cc1e6af513b6577f645251d169ceb11cbdd`，提交链为 `5d71ee68ef68166f3582e54b4bcd689c7dc59341`（修复）→ `7cd936a52b62273c7ab0f0b87db5dd8fd12c5886`（测试）→ `aaac2cc…`（SD-01），位于首轮 Review 提交 `a9f0ce2…` 与 `572424d…` 之上 |
+| 冻结检查 | 入口与记录 verdict 前两次核对：`git rev-parse HEAD` 均等于 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`，`git status --porcelain` 均为空，`bash D:/autostack/wt-guard.sh D:/autostack/.wt/pacs-005/auto-pacs` 均为 clean（0 reparse point） |
+| 修复差异面 | `git diff 572424d..aaac2cc` 相对首轮：除首轮 Review 文档外，仅改 `packager/payload_rules.at`、`scripts/package-windows.ps1`、`test/support/zip-codec.mjs`、`test/windows-payload.test.mjs`、`docs/specs/software/windows-payload.md`（README、`indexer/`、`catalog/`、`official-release-index.md` 均未变） |
+| 预构建产物 | 本轮复用显式预构建目录 `D:/autostack/plan-artifacts/plan-005/prep-repair/`（本轮构建耗时 `0 s`）：`receipt.json` `git_revision` = `aaac2cc…`、`repo_root` 为权威工作树；实测 `pacs-packager.exe` SHA-256 `bb50a98a2be3e6b9393ef205a23bfbf06568207c1f0afb141e318cf12275737b`、`pacs-indexer.exe` SHA-256 `8be4f6260938de7ad416f552aef140f89bd371b207a6f45500ff2a1a1a4de9eb`（均与收据一致），两 `a2r-proof.json` 均为 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`；样本 `AuroraNote.exe` `7cdbd44869c3a2c4395e5be87fff790ccf83c231b34b9002e645fc49e1a81264`、`QuartzPad.exe` `40159c1b368e468434719513218165bedc16696c558ce3da7978e64ad665d0de` |
+| 客户端 Core 与工具链 | Core `D:/autostack/auto-man/target/debug/deps/auto.exe`（AutoMan `ab21959abd065eac597d798bf482007734f76ced`），SHA-256 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`（本轮实测不变），版本 `auto 0.1.0+v0.6-pre-1277-legacy-retire-87-gab21959-dirty`。Node `v25.2.1`、PowerShell `7.6.11`、`rustc 1.98.0 (88d9e12ae 2026-08-18)`（本轮未调用编译器）；`auto` PATH 编译器仍为 `-71-ge70dca7-dirty`（仅用于预构建 `auto trans`，未当 Core 用） |
+
+### 2. 逐 AC 证据地图（r2 复核）
+
+| AC | 本轮复核范围与证据 | 本轮实测结果 | 结论 |
+|---|---|---|---|
+| AC-01 | V-01、V-03 永久回归（含 3 个新内层反例用例）在 `aaac2cc` 统一与独立模块各跑一遍；树外独立重放 F-1 合法/非法目录 ZIP、F-2 CRC32 篡改（store 与 deflate、普通文件与清单）、F-3 五组非 ASCII 大小写对；`handoff-006` 新刷新候选只读复核 | 22/22（统一）与 17/17（payload 模块）全部通过；F-1 合法目录 ZIP `-VerifyOnly` exit 0 且 Core `install` exit 0，各类非法/重复/冲突目录 exit 1 `inner-verify` 无 `Budget`；CRC 反例全部 `inner-verify` 且与 Core 同拒；Unicode 冲突全部被两侧拒绝；`handoff-006` 两个候选 `-VerifyOnly` exit 0 且字节不变 | 通过（首轮 F-1/F-2/F-3 阻断全部关闭） |
+| AC-02 | V-02 全部永久用例（拆分后的字段批次 + u64/仓库 `.`/`..` 新反例）+ 独立元数据/URL/semver 边界复验 | V-02 7 个用例全部通过；NB-1 `.`/`..` 分段、NB-2 core 与数字预发布 `u64` 溢出均退出 1 且指名字段、不留 `$out`；`u64` 最大值 core/预发布及无界构建元数据正例通过打包与 Core `install catalog` | 通过 |
+| AC-03 | V-03 外层/内层区分与恢复、V-04 覆盖/重叠/三阶段故障/空元数据保护 + 独立 NB-3 与 junction 复验 | 外层篡改均 `outer-verify`、恢复通过；内层错误均 `inner-verify`；`-Metadata ""`/省略报 `metadata: -Metadata must be a non-empty file path` 不含 `GetFullPath`；真实尾点文件与 junction 均带 `input-files:` 前缀和完整路径退出 1，旧输出/输入不变 | 通过 |
+| AC-04 | V-05 真实 A2R 索引器 + `publishIndex` + pinned Core 双包安装/启动器/回执/重开/坏包隔离；本轮反例链路的 Core `install catalog`/`install` 对照 | V-05 在统一运行和独立模块运行中均通过（模块运行最长 `5127.1872 ms`）；各对照 Core 退出码与客户端预期一致；打包工具无网络调用、`catalog/` 正式四文件哈希保持不变 | 通过（正式交付物无构建依赖、不触正式目录与网络） |
+
+### 3. 首轮 F-1～F-3 与 NB-1～NB-3 复验记录
+
+全部树外探针脚本与日志位于 `D:/autostack/plan-artifacts/plan-005/review-r2/`（`probes-r2.mjs`、`probes-r2.log`、`probes-r2-results.json`），调用真实公开入口 `package-windows.ps1` 以及 `pacs-packager.exe` 子命令和真实 A2R 索引器/`publishIndex`/pinned Core。机器核对共 **35/35 探针断言通过**（另附下述 NB-R2-1 的独立探针）。测试用 junction 在 `review-r2` 树外 scratch 中创建并已用 PowerShell `[System.IO.Directory]::Delete($link, $false)` 仅删除链接本身；目标目录完好，结束后对 `review-r2` 运行 `wt-guard.sh` 确认 0 个 reparse point。
+
+#### F-1（目录条目循环与规则）——已关闭
+
+- 原复现 ZIP（加入 `payload/`、`payload/res/` 目录条目，文件与清单不变，外层 `bytes`/`sha256` 与 `.zip.sha256` 同步）：
+  - 修复后 `-VerifyOnly` **exit 0**（耗时约 709 ms，含 pwsh 子进程启动与流式校验），无 `trap:Budget`、无 `Budget` 字样。
+  - 同一 ZIP 经真实 A2R 索引器 + `publishIndex`（测试钥签名、本地 `fetchAsset` 返回真实字节）后，pinned Core `install catalog` **exit 0**、`install alpha-app --yes` **exit 0**（`catStatus:0, instStatus:0`）。两侧一致接受。
+- 非法/冲突目录条目反例（全部外层摘要同步后走公开 `-VerifyOnly`）：根外目录 `outside-dir/`、`payload/sub/../../evil/` 与 `../evil/` 跳转、尾点目录 `payload/baddir./`、设备名目录 `payload/CON/`、完全重复目录 `payload/res/` 两次、大小写冲突目录 `payload/Res/` + `payload/res/`、目录与现有文件冲突 `payload/app.exe/`、目录与新文件大小写冲突 `payload/res/` vs `payload/RES`（后者已入清单）：全部 **exit 1、`inner-verify`、错误信息包含具体目录路径与规则、0 个 `Budget`**。具体错误如 `invalid directory path in archive: outside-dir/`、`duplicate or case-conflicting archive path: payload/res`。
+- 直接调用 `pacs-packager.exe check-inner`：`dirs` 中给非斜杠路径 `{"path":"payload","lower_path":"payload"}` 被拒（`archive directory path missing trailing slash: payload`，`value:1`）；PowerShell 侧非斜杠条目进入文件路径检查也会被拒绝。
+- 代码与循环审计：`payload_rules.at` `dirs` 循环已补 `i = i + 1`；目录与文件统一把折叠后的完整路径键（目录为去尾 `/` 后的 `trimFull.ToLowerInvariant()`，与客户端 `archive.rs#L195-L205` 的 `seen` 键口径一致）放入同一个 `lowerPaths` 排序查重列表。独立脚本审计 `packager/payload_rules.at` 与 `packager/main.at` 全部 **37 个 `for` 循环**，`missingIncrement=0`。
+
+#### F-2（ZIP 条目 CRC-32 校验）——已关闭
+
+- 原复现 ZIP（store 条目数据不变，仅将 local header 与 central directory 的 CRC32 各异或 `0xFFFFFFFF`，外层摘要与长度同步）：
+  - `-VerifyOnly` **exit 1**，报 `package-windows failed: inner-verify: ZIP entry CRC32 checksum mismatch for payload/app.exe: computed 5568ba55, header aa9745aa`（无 `outer-verify`）。
+  - 同一 ZIP 经签名索引交给 pinned Core，`install catalog` exit 0，`install alpha-app --yes` **exit 1**（`Invalid checksum`）。两侧一致拒绝。
+- 扩展复验（本轮独立构造 deflate method 8 压缩流）：未改 CRC 的 deflate 对照包 `-VerifyOnly` exit 0；非清单条目 `payload/res/data.txt` CRC 篡改与包内清单 `payload/resources/release-manifest.json` 自身 CRC 篡改均在数据可读的情况下报 `inner-verify` 和具体路径的 `CRC32 checksum mismatch`（证明 CRC 覆盖全部文件条目含清单，且对压缩流同样生效）。
+- 实现检查：`package-windows.ps1` 使用内置 .NET `ZipArchive` 程序集中的 `System.IO.Compression.Crc32Helper.UpdateCrc32` 反射方法对解压流增量计算 CRC-32，并读取 `ZipArchiveEntry` 的 `Crc32` 属性（中央目录头字段）比对；若反射原语在运行时缺失，会在入口以 `preparation: .NET CRC32 primitives are unavailable...` 退出 1（fail closed）。全文检索 `scripts/`、`test/`、`packager/` 确认仅有原有的 `Add-Type -AssemblyName System.IO.Compression(.FileSystem)`，**无 `Add-Type -TypeDefinition`**，无 C# 编译或任何其他编译子进程。
+
+#### F-3（Unicode 大小写冲突与 `lower_path` 防伪造）——已关闭
+
+- 原 `payload/Ä.txt` + `payload/ä.txt`（清单同时列出、外层同步）复现：`-VerifyOnly` **exit 1** `inner-verify: check-inner failed: duplicate or case-conflicting archive path: payload/ä.txt`；同 ZIP 经真实签名索引交 Core `install` **exit 1**（`unsafe or duplicate ZIP path: payload/ä.txt`）。
+- 额外四组非 ASCII 对全部 `-VerifyOnly` exit 1 `inner-verify`（含 `case-conflicting` 与具体路径）且 Core `install` exit 1： accented 拉丁 `É.txt`/`é.txt`、希腊 `Β.txt`/`β.txt`、西里尔 `Я.txt`/`я.txt`、西里尔 `Ё.txt`/`ё.txt`。正向对照 `Ä.txt` 与 `Σ.txt`（非冲突对）在 `-VerifyOnly` 与 Core 安装中均通过（exit 0）。
+- `lower_path` 防伪造（直接喂给 `pacs-packager.exe check-inner`）：目录 `path="payload/Sub"` 配 `lower_path="payload/sub-wrong"`、文件 `path="payload/app.exe"` 配 `lower_path="payload/fake.exe"` 均报 `lowercase path key mismatch for: <key>`（`value:1`）；空 `lower_path` 报 `lowercase path key must not be empty for: ...`。公开 `package-windows.ps1` 路径下 `lower_path` 完全由脚本内部用 `$rel.ToLowerInvariant()` / `$fullName.ToLowerInvariant()` 计算，外部调用者无法注入。清单 JSON `files` 项键集合经核对仍严格为 `["bytes","path","sha256"]`，`lower_path` 只作中间输入不泄漏进包内清单。
+
+#### NB-1～NB-3 —— 均已按原最小检查关闭
+
+- **NB-1**：`repository_url` 为 `https://github.com/../b`、`https://github.com/a/..`、`https://github.com/./b` 时，公开打包均 **exit 1**，报 `prepare failed: repository_url must be a GitHub repository URL: <url>`，不创建 `$out`。SD-01 §3.2 已同步写明 owner/repo 分段不得为 `.`/`..`。（附带观察：`scripts/publish-index.mjs` 自身的 `githubRepository` 正则未改，手工绕过打包器写候选记录时 `checkedAssetUrl` 仍只查正则；这是发布工具既有边界而非打包器入口漏洞，不影响本计划打包产物，可在后续发布工具加固时一并收紧。）
+- **NB-2**：
+  - 反例 `18446744073709551616.0.0` 与数字预发布溢出 `1.0.0-18446744073709551616`：打包均 exit 1，报 `version is not a valid semantic version: <值>`，无输出目录。
+  - 正例边界 `18446744073709551615.0.0` 与 `1.0.0-18446744073709551615`（均 `u64::MAX`）：打包 exit 0，且经真实索引器 + `publishIndex` 后 Core `install catalog` **exit 0**（`catStatus:0`，与 Core 一致接受）。构建元数据 `1.0.0+18446744073709551616` 打包与 Core `install catalog` 也均 exit 0（符合 semver 构建段无 `u64` 数值上限及 SD-01 新表述）。SD-01 §3.2 已同步写明 `u64` 上限。
+- **NB-3**：
+  - `-VerifyOnly -Metadata ""` 与普通打包省略 `-Metadata` 均 **exit 1**，stderr 精确为 `package-windows failed: metadata: -Metadata must be a non-empty file path`（含 `metadata` 标签，无 `GetFullPath`）。
+  - 磁盘真实尾点文件（`\\?\` 创建 `traildot.`）输入：打包 **exit 1**，报 `package-windows failed: input-files: failed to inspect <完整路径\traildot.> : ...`，无 `$out`。`Get-InputFiles` 枚举目录失败也包为 `input-files: cannot enumerate directory ...`。
+  - 重解析点 junction 回归：仍 **exit 1** 且报 `input-files: failed to inspect <链接路径> : reparse point is not allowed in input`（同时含 `input-files:`、`reparse` 和具体路径）。
+
+#### 新观察的非阻断边界项（NB-R2-1，不阻塞本轮 pass）
+
+- **NB-R2-1（非阻断，目录条目占用根级保留文件名时的极端第三方 ZIP）**：
+  - 位置：[`packager/payload_rules.at#L806-L827`](../../packager/payload_rules.at#L806-L827) `dirs` 循环未对去尾 `/` 后的目录名调用 `is_reserved_rel`（`is_reserved_rel` 仅在文件循环检查）；SD-01 §6 总起句写了“无保留路径占用”。
+  - 复现：在正常包 ZIP 中仅追加目录条目 `payload/.auto-install.json/`（文件、清单不变，外层摘要同步），`-VerifyOnly` **exit 0** 返回 `verified: true`；同一 ZIP 经真实索引器/`publishIndex` 交 pinned Core 时，`install catalog` exit 0 但 `install alpha-app --yes` **exit 1**，`failure.message` 为创建回执文件 `...\\payload\\.auto-install.json` 时 `拒绝访问。 (os error 5)`（目录占住了回执文件路径，与客户端 `archive.rs#L210-L219` 只在非目录分支查保留名、后续写回执失败的顺序一致）。
+  - 影响与定性理由：本打包器自身生成的 ZIP 明确不含任何目录条目（SD-01 §4），该情形仅出现在手工构造第三方目录条目且把目录命名为 `.auto-install.json/`（或同理 `.auto-launch-target/`）时，不改变正常打包/复核/安装路径；客户端自身 `extract_zip` 目录循环也未在前置检查中拒绝它。故按非阻断边界项记录，不要求本轮返工。
+  - 最小后续加固建议（可留作后续小改进或 merge 时评估）：在 `dirs` 校验中对去掉 `payload/` 前缀的目录名同步拒绝 `is_reserved_rel`，或在 SD-01 §6 将“无保留路径占用”明确限定为文件条目并注明目录名碰撞客户端行为。
+
+### 4. SD-01 与 Plan 契约一致性（r2）
+
+- SD-01 三处增量（§3.2 `u64` 与 `repository_url` 分段、§3.3 `.ToLowerInvariant()` Unicode 折叠口径、§6 目录条目尾斜杠与 `seen` 集合冲突及中央目录 CRC-32 比对）与当前 `payload_rules.at`、`package-windows.ps1` 的实际行为逐项一致（唯一未完全对齐措辞为上述非阻断 NB-R2-1 的目录保留名边界）。
+- 未改动 Plan §5 公开接口形状、16 字段 `artifact.json` 顺序/内容、索引 v1、`indexer/` 或 `catalog/`；`plan_revision` 仍为 `1`，`new_spec_components: [docs/specs/software/windows-payload.md]`、`supersedes_spec_components: []`、`touched_goals: []` 与实际一致。SD-01 内 `official-release-index.md` 与 `../../../README.md`（含 `#准备索引生成器` 锚点标题）链接本轮重新解析确认存在；未写 `specs.json`。
+- `handoff-006` 代表性候选已刷新：本轮用新打包器对 `handoff-006/alpha-app/candidate` 和 `beta-reader/candidate` 分别执行 `-VerifyOnly`（带其 `products.json`/`approvals.json`/`metadata.json`），均 exit 0（`alpha-app` sha256 `0ffdfcf2…`、`beta-reader` sha256 `417c4fed…`），复核前后文件哈希逐一不变。
+
+### 5. 本轮测试计时与占用检查（冻结提交 `aaac2cc`）
+
+#### 机器占用检查与独立等待时间
+
+- 16:39:47 首次手工进程检查：全机有 **9** 个相关编译/测试进程，包括 `D:\autostack\auto-lang` 的 `cargo.exe test --lib`（PID 38296/32848）、`rustc --crate-name ace_core`（PID 40020）/ `naga`（19056）/ `cranelift_assembler_x64`（32852）/ `ring`（38112）/ `toml_edit`（34084），以及 `auto.exe rust src/main.at`（PID 34756、39392）。该时段用于运行轻量独立探针（只启动预编译 `.exe` 与 pwsh 子进程，零构建）。
+- 统一运行门禁脚本 `review-r2/gate-r2.mjs` 从 16:43:50.5 开始检查：日志首条 08:43:52.046Z 采样即 `count=0`，08:43:54.617Z 立即二次复核 `count=0` 后启动统一测试。统一运行前门禁内部占用等待实测 **`waitedMs = 3,979 ms`（3.979 s）**（含 1.5 s 二次确认与进程查询开销），与测试执行时间分开。
+- 可选独立模块复跑门禁：统一结束后其他代理开始连续 `cargo test`（`autoscape_plan048_live_web_page_loops`、`autoscape_webview_probe`、`autoscape_windows_browser_mvp` 等）和 `rustc` 编译，脚本按 15 s 间隔有界采样（每周期远低于 60 s）等待并记录到 `occupancy-gate-r2.log`：
+  - `module-existing` 占用等待 **`150,181 ms`（150.181 s）**，于 08:47:09.430Z 立即复核 `count=0` 后启动（08:47:09.471Z 开始执行）；
+  - `module-windows` 占用等待 **`3,758 ms`（3.758 s）**，于 08:47:13.676Z 立即复核 `count=0` 后启动（08:47:13.711Z 开始执行）。
+  - 三次测试运行前的立即占用复核全部 `count=0`。三次测试前累计门禁内占用等待为 `3.979 + 150.181 + 3.758 = 157.918 s`，单独记录，未并入任何测试 wall time。
+
+#### 本轮执行命令、环境与模块计时表
+
+三次运行工作目录均为 `D:/autostack/.wt/pacs-005/auto-pacs`，命令分别为：
+
+```text
+node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs
+node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs
+node --test --test-reporter=tap test/windows-payload.test.mjs
+```
+
+环境变量（Windows 路径）：
+
+```text
+PACS_PAYLOAD_PREP=D:/autostack/plan-artifacts/plan-005/prep-repair
+PACS_INDEXER=D:/autostack/plan-artifacts/plan-005/prep-repair/build-indexer/pacs-indexer.exe
+PACS_PACKAGER=D:/autostack/plan-artifacts/plan-005/prep-repair/build-packager/pacs-packager.exe
+PACS_CORE_BIN=D:/autostack/auto-man/target/debug/deps/auto.exe
+PACS_TEST_ROOT=D:/autostack/plan-artifacts/plan-005/review-r2/test-tmp
+PACS_TIMINGS_FILE=D:/autostack/plan-artifacts/plan-005/review-r2/timings-<label>.jsonl
+```
+
+| 测试模块 / 实际范围 | 结果与执行/排除计数 | 准备/构建 | 发现 | 测试执行 | 清理 | 总 wall time |
+|---|---|---|---|---|---|---|
+| 显式预构建 `prep-repair`（复用编排方预构建，本轮核对收据/哈希/proof） | 本轮未重跑，产物全部匹配 `aaac2cc` 与 A2R proof | 本轮 `0 s`（未执行编译；修复方预构建为 debug `rustc` + `/STACK:16777216`，§9 记录 shell wall `117.704 s` 为复用既有记录） | 不适用 | 不适用 | 不适用 | 本轮 `0 s` |
+| 统一合并运行（本轮新跑，空闲门禁通过） | **22/22 pass**（22 执行：17 新增 + 5 既有；0 排除、0 fail/skip/cancel/todo），exit 0 | `0 s`（测试内零构建） | 未单列（Node runner 内部，3 个测试文件并行） | Node TAP `duration_ms 44,549.405 ms` | 未单列（各用例 `t.after` 在子用例 `duration_ms` 内） | 外层实测 **`44,588.988 ms`**（`08:43:54.649Z`–`08:44:39.239Z`） |
+| 独立模块 `index-signature` + `publish-index`（本轮新跑，空闲门禁通过） | **5/5 pass**（5 既有非新增义务，0 排除），exit 0 | `0 s` | 未单列（Node runner 内部） | Node TAP `duration_ms 391.7357 ms`（5 子用例 TAP：`2.4575`、`1.2269`、`89.5174`、`65.0612`、`155.3584 ms`） | 未单列（在各子用例内） | 外层实测 **`435.200 ms`**（`08:47:09.471Z`–`08:47:09.907Z`） |
+| 独立模块 `windows-payload`（本轮新跑，空闲门禁通过） | **17/17 pass**（17 新增全执行，0 排除、0 fail/skip/cancel），exit 0 | `0 s` | 未单列（Node runner 内部） | Node TAP `duration_ms 54,259.3319 ms`（单文件内 17 子用例串行，TAP 子用例之和为 `54,176.2071 ms`，逐例精确值见下表） | 未单列（各子用例 `t.after` 在子用例 `duration_ms` 内） | 外层实测 **`54,314.926 ms`**（`08:47:13.711Z`–`08:48:08.027Z`） |
+
+补充计时口径：统一运行中 3 个文件并行，单用例耗时不求和充当模块时长。内部 `elapsed_ms` 来自 `testCase` 包装器（含 setup、子进程和断言，不含 `t.after`），TAP `duration_ms` 含 `t.after`；统一运行两者差为 `0.9293`–`9.7185 ms`，独立 payload 模块运行差为 `0.988`–`15.4062 ms`，表明清理开销为毫秒级，两个口径全部列出、不做平均或舍入隐藏。
+
+#### 逐用例精确耗时（17 新增 + 5 既有；每例均 ≤10.000 s）
+
+| 用例名称 | 类别 | 统一 TAP `duration_ms` | 统一内部 `elapsed_ms` | 独立模块 TAP `duration_ms` | 独立模块内部 `elapsed_ms` | 结果 / ≤10 s 门槛 |
+|---|---|---|---|---|---|---|
+| signing reproduces the golden envelope and verifies the exact payload bytes | 既有 | 2.0496 ms | —（非包装） | 2.4575 ms | —（非包装） | pass（非新增义务） |
+| payload changes, unknown keys, and noncanonical encodings are rejected | 既有 | 0.5706 ms | —（非包装） | 1.2269 ms | —（非包装） | pass（非新增义务） |
+| A2R creates a reproducible signed snapshot and the reader verifies its artifact | 既有 | 80.7886 ms | —（非包装） | 89.5174 ms | —（非包装） | pass（非新增义务） |
+| the Auto generator rejects duplicate and unapproved records before network access | 既有 | 59.0478 ms | —（非包装） | 65.0612 ms | —（非包装） | pass（非新增义务） |
+| failed download and conflicting sequence retain the last signed snapshot | 既有 | 143.3683 ms | —（非包装） | 155.3584 ms | —（非包装） | pass（非新增义务） |
+| V-01 two products package with hidden/unicode resources and VerifyOnly is read-only | V-01 新增 | 2483.2083 ms | 2479.487 ms | 2600.1403 ms | 2595.468 ms | pass |
+| V-02 registry IDs, duplicate IDs, delivery and system-installer rejections name fields | V-02 新增 | 3106.9035 ms | 3102.679 ms | 3577.6237 ms | 3572.421 ms | pass |
+| V-02 metadata version, commit, summary and title mutations are named | V-02 新增 | 3556.1442 ms | 3554.084 ms | 4440.5513 ms | 4437.681 ms | pass |
+| V-02 entrypoint and runtime mutations are rejected with named fields | V-02 新增（由原组合用例拆分，全新文件义务） | 2721.8405 ms | 2719.697 ms | 2979.7619 ms | 2977.701 ms | pass |
+| V-02 URL and tag mutations and non-GitHub URLs are rejected with named fields | V-02 新增（拆分） | 2683.3023 ms | 2680.987 ms | 2941.4507 ms | 2939.450 ms | pass |
+| V-02 approved repository conflict uses default approvals and is rejected before staging | V-02 新增 | 470.4253 ms | 469.496 ms | 556.0280 ms | 555.040 ms | pass |
+| V-02 unapproved local candidate passes indexer gate only after test whitelist, before any download | V-02 新增 | 754.9016 ms | 752.711 ms | 801.9628 ms | 799.784 ms | pass |
+| V-03 outer tampering of ZIP bytes and artifact version is outer-verify and restores cleanly | V-03 新增 | 2937.7433 ms | 2935.782 ms | 3847.2008 ms | 3845.119 ms | pass |
+| V-03 outer tampering of artifact bytes and .zip.sha256 is outer-verify and restores cleanly | V-03 新增 | 3560.9140 ms | 3559.209 ms | 3589.0748 ms | 3587.218 ms | pass |
+| V-03 inner missing, extra, wrong hash and wrong manifest identity fail inner-verify with synced outer | V-03 新增 | 3323.2476 ms | 3321.448 ms | 3535.2162 ms | 3533.025 ms | pass |
+| V-03 inner entrypoint omission, case collision, reserved names and self-reference fail inner-verify | V-03 新增 | 3047.2645 ms | 3045.205 ms | 3505.0835 ms | 3502.890 ms | pass |
+| V-03 inner directory entries terminate with named rules and do not trap budget | V-03 新增（F-1 回归） | 2661.5415 ms | 2659.830 ms | 3638.5181 ms | 3636.695 ms | pass |
+| V-03 inner CRC32 header mismatch with unchanged data and synced outer fails inner-verify | V-03 新增（F-2 回归） | 2155.0781 ms | 2153.435 ms | 2574.4613 ms | 2572.559 ms | pass |
+| V-03 inner non-ASCII and dir-vs-file case collisions fail inner-verify with synced outer | V-03 新增（F-3 回归） | 2163.1865 ms | 2161.546 ms | 2732.1553 ms | 2730.171 ms | pass |
+| V-04 repeat output and overlapping InputDir/metadata are rejected without touching existing data | V-04 新增 | 2544.8804 ms | 2543.274 ms | 2914.0997 ms | 2912.251 ms | pass |
+| V-04 injected compress, cleanup and commit-occupancy failures leave no partial candidate | V-04 新增 | 3059.6116 ms | 3058.304 ms | 4815.6915 ms | 4814.151 ms | pass |
+| V-05 real A2R indexer, signed snapshot and AutoMan Core install, launch, receipt and corrupt-zip isolation | V-05 新增 | 3246.4355 ms | 3236.717 ms | 5127.1872 ms | 5111.781 ms | pass |
+
+- **新增用例数量与门槛核对**：相对分支基线 `083a00a`（当时不存在 `test/windows-payload.test.mjs`）共 17 个新增用例义务；本轮在统一运行与独立模块运行两种模式下各执行一遍。全部新用例最大 TAP `duration_ms` 为 **`5127.1872 ms`**（独立模块 V-05），最大内部 `elapsed_ms` 为 **`5111.781 ms`**；统一运行内最大 TAP 为 `3560.9140 ms`。无任何一例超过 `10.000 s`（`10,000 ms`），无慢例被移到特殊 lane 或舍入。
+- 永久新增回归测试 oracle 核对：F-1 回归验证合法目录通过、非法目录 `inner-verify` 且不含 `Budget`/`outer-verify` 并恢复通过；F-2 回归通过独立 JS `readZipEntries` 先确认篡改 ZIP 解压字节与原字节逐一相等、外层已同步，再断言 `inner-verify` + `CRC32` 且非 `outer-verify`；F-3 回归同时覆盖 `Ä/ä` 与目录 `APP.EXE/` 对文件 `app.exe` 的冲突；V-04 增加 `-Metadata ""` 拒绝且输出哈希不变断言。未发现弱 oracle 或用签名/外层错误掩盖内容反例。
+- 正式文件零改动：本轮所有操作后工作树 `catalog/products.json`（`42bd0642…`）、`approved-repositories.json`（`19130586…`）、`stable-candidate.json`（`b0b81d62…`）、`stable-trust.json`（`bbade848…`）SHA-256 与首轮记录完全相同；写入本 Review 前工作树 `git status --porcelain` 为空，`wt-guard.sh` clean。
+
+### 6. 最终结论与剩余关闭门（merge T-07）
+
+- 首轮 3 个阻断项（F-1、F-2、F-3）和 3 个非阻断边界项（NB-1、NB-2、NB-3）的打包工具入口验收全部通过独立复验；没有发现新的阻断缺陷。新观察的目录保留名极端第三方 ZIP 差异记录为非阻断 NB-R2-1。故本轮给出 **`pass`**（`review_scope: final`，`reviewed_commit: aaac2cc1e6af513b6577f645251d169ceb11cbdd`）。
+- 剩余关闭门（仅由编排方 / merge 角色执行，本复核不执行）：
+  1. **编排方登记 Plan（主检出）**：在主检出 `docs/plans/005-windows-payload-kit.md` 写入本轮 `stage: review` `outcome: pass` 回执（记录 `reviewed_commit: aaac2cc…` 与本 Review 的 docs-only 提交哈希）、`T-06` 勾选、`status: reviewed`（按 `auto-plan:review` 最终 pass 状态表）。首轮 Review 与本节一并保留在分支历史中。
+  2. **merge（T-07）**：将分支合入主检出，保持历史中的 `reviewed_commit` 为 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（本 Review 提交哈希单独记录为 docs-only）。按 Plan §5 合入时核对 SD-01 已发布、更新设计的交付状态与路线 `005` 证据链接，生成/核对交付报告并归档 Plan。
+  3. **归档与工作树清理**：按 `AGENTS.md` 先运行 `bash D:/autostack/wt-guard.sh <路径>` 确认无 reparse point 后清理专用工作树与组目录，核实主检出最终提交、Plan 归档计数与工作树状态；向 006 交接已验提交和已用本轮新打包器验证通过的 `handoff-006` 示例。NB-R2-1 与 `publish-index.mjs` 仓库正则的 `.`/`..` 收紧可作为后续非阻断改进项跟踪，不阻塞 T-07。
