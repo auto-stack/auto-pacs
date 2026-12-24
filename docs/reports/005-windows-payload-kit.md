@@ -1,7 +1,7 @@
 # PLAN-005 交付报告：Windows x64 用户级应用公共打包工具
 
 - 交付日期：2026-12-24
-- 状态：已合入并归档（公共打包工具、规范与文档交付；未上传、签发或部署，真实 AutoEdit 发行留由 [006](../plans/006-auto-edit-pilot.md) 跟踪）
+- 状态：已合入、归档并清理（公共打包工具、规范与文档交付；未上传、签发或部署，真实 AutoEdit 发行留由 [006](../plans/006-auto-edit-pilot.md) 跟踪）
 - 关联计划：[005 Windows 公共打包工具](../plans/archived/005-windows-payload-kit.md)
 - 独立终审：[005 Windows x64 用户级应用公共打包工具 · 独立终审](../reviews/005-windows-payload-kit.md)（`review_scope: final`，最新 r3 `pass`；`reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`，docs-only 复审提交 `625165e`）
 - 规范增量：SD-01 → [Windows x64 用户级公共载荷规范](../specs/software/windows-payload.md)
@@ -59,5 +59,7 @@ F-4 修复后测试新增义务：扩展 `V-03 inner non-ASCII and dir-vs-file c
 
 ## 归档、清理与交接
 
-- `docs/plans/005-windows-payload-kit.md` 已用 `git mv` 移至 `docs/plans/archived/`，所有入站链接（design、roadmap、006、archived 004、Review、README/规范/auto-man）已同步；存档 Plan 状态 `archived`、T-01～T-07 全完成。
-- 工作树 `D:/autostack/.wt/pacs-005/auto-pacs`（分支 `codex/plan-005-windows-payload-kit`）在合入后可移除；移除前以 `wt-guard.ps1` 核对 clean，确认工作树干净且全部提交已落地。`D:/autostack/plan-artifacts/plan-005/` 的树外证据在哈希/摘要已折入本报告、Plan 与 Review 后按保留策略清理；`handoff-006` 的示例输入与双样本候选移交给 `D:/autostack/plan-artifacts/plan-006/`（若保留）或按 `.retention/policy.json` 具名 hold 登记。实际计数与目的见 Plan §9 的 `stage: merge` 清理回执。
+- `docs/plans/005-windows-payload-kit.md` 已用 `git mv` 移至 `docs/plans/archived/`，所有入站链接（design、roadmap、006、archived 004、Review、README/规范/auto-man）已同步；存档 Plan 状态 `archived`，T-01～T-07 全完成。归档、路线/设计更新、006 入站链接与本报告由 docs-only 提交 `b8f21820b997e3c7712769446e2552d75350f00d` 发布；最终 cleanup 回执为紧随的 docs-only 提交。
+- 移除前 `wt-guard.ps1` 对工作树与 scratch 均 clean（0 reparse point），`git status --porcelain` 为空，reviewed 提交已在 `main`。已移除工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、已合入分支 `codex/plan-005-windows-payload-kit`、空群组目录 `D:/autostack/.wt/pacs-005`；`git worktree list` 仅剩 main。
+- 树外作用域 `D:/autostack/plan-artifacts/plan-005/`（1,166 文件、567 包括根的目录、200,014,635 逻辑字节，0 reparse point）在把 `handoff-006`（22 文件、517,556 字节）、`prep-f4b`（25 文件、23,229,761 字节）与 4 个 F-4 证据副本（`f4-range-diff.txt`、`f4-probe-result.json`、`f4-unified.tap`、`f4-timings.jsonl`）移交到 `D:/autostack/plan-artifacts/plan-006/` 后整体删除。`plan-006` 所收副本供后续真实 AutoEdit 试点复用，不作为 005 新的验收输入；原 `plan-005` 的摘要、哈希与退出码已折入本报告、存档 Plan 与 Review。
+- 无远端变更、无上传/签发/部署、无产品仓写入；`.retention/policy.json` 已登记 005 的 merge closeout。真实 AutoEdit 的构建与发布由 006 独立授权与验收。

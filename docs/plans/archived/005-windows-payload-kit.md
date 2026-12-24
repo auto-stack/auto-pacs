@@ -7,7 +7,7 @@ created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 6
+current_step: 7
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -104,7 +104,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 - [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**F-4 修复**：增加 U+0130 展开的文件/目录/输入冲突永久回归及中文目录正例。
 - [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**F-4 修复**：`prep-f4b` 重新预构建，统一测试 23/23 pass。
 - [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。**F-4 通过**：r3 以 reviewed_commit `43ca357`、review 提交 `625165e` 给出 final pass。
-- [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
+- [x] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。**已交付并归档清理**：`e1268fa` 快进合入，`b8f2182` 发布归档与报告，工作树/分支/scratch 清理，`plan-006` 接手 51 个交接文件。
 
 ## 9. 复审记录
 
@@ -203,6 +203,10 @@ pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-0
 独立 F-4 反例重放：在修复后的 `prep-f4b` 上重跑复核者 `probe-unicode.mjs`（新 scratch `.../f4-tests/probe-unicode-f4`）→ `-VerifyOnly` **exit 1** `inner-verify: check-inner failed: duplicate or case-conflicting archive path: payload/i̇.txt`；真实 A2R 索引器 + `publishIndex` + Core `install catalog` exit 0，`install alpha-app --yes` 仍 exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`。两侧一致拒绝，F-4 关闭；本轮探针 wall `1512.9411 ms`，原始结果在 `.../f4-tests/probe-unicode-f4/probe-result.json`。历史 `prep-repair`、旧统一测试与旧评审计时不用于本提交。
 
 2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。独立终审者 `plan005-review-r3`（fresh context 独立子代理，未参与实现）绑定 `reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`、主计划 `dff5789` 给出 final pass；复审文档单独提交 `625165e73bf8e158e5a8a72ff47297e0e88f772b`（documentation-only，见 [Review](../../reviews/005-windows-payload-kit.md) 文首最新横幅与 r3 章节；旧 needs_fix/pass 历史保留但不生效）。独立证据：统一 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` exit 0、**23/23 pass**（18 新增 + 5 既有；0 fail/cancel/skip；wall 52,648.553 ms，TAP 52,424.025 ms，占用等待 3,579.2 ms 单列；准备/构建 0 s，`prep-f4b` 哈希/proof 与 `43ca357` 收据一致化核验），18 个新用例最大 TAP 4,177.9951 ms（≤10.000 s，含 `t.after`）。F-4 独立重放（`review-r3/.../probe-unicode-f4/probe-result.json`）：修复后 `-VerifyOnly` exit 1 `inner-verify ... duplicate or case-conflicting archive path: payload/i̇.txt`，真实 signed index 的 Core `install catalog` exit 0 而 `install alpha-app --yes` exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`，两侧一致拒绝；单个 `İ.txt` 合法包打包/复核/真实 Core 安装 exit 0，伪造 `lower_path` 直接 `check-inner` 仍 `value:1` 拒绝。旧 V-03 outer `missing lower_path` 不再出现；NB-R2-1（仅手工目录条目占用保留名，非本工具产物）经复核仍为非阻断、未发现新阻断。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 一致，无 legacy `specs.json`；在此之前被错误合入到 `5e40d98` 的状态已因 F-4 撤回，仅在本轮 final pass 后进入 T-07 merge；同一工作树仍为 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`。
+
+2026-12-24 · stage: merge · PLAN-005 r1 · outcome: delivered / archived / cleaned · next: none（真实 AutoEdit 发行由 006 跟踪）。主检出 `main` 从 `34544bb` 将已审分支 `codex/plan-005-windows-payload-kit`（reviewed `43ca357`，回执 docs `625165e`）rebase 并 `--ff-only` 快进至 `e1268fa765e202a104d481542508bbad51726b99`；`git range-diff 5e40d98..625165e 34544bb..e1268fa` 六条均 `=`：`20861b5→a51ae45`、`d126d4b→ef048eb`、`428fd2a→91cd272`、`25c97d3→648064f`、`43ca357→22baa22`、`625165e→e1268fa`，代码/测试/规范树与 reviewed 提交零差异（跨版本树差仅 Plan/Review 文档）。归档/设计/路线/006 入站链接与本报告由 docs-only 提交 `b8f21820b997e3c7712769446e2552d75350f00d` 发布；评审结论仍以 `43ca357` 的 r3 final pass 为准，合并后的归档 Plan 位于 `docs/plans/archived/005-windows-payload-kit.md`，状态 `archived`，T-01～T-07 全完成。
+
+清理（`cleaned`）：移除前 `wt-guard.ps1` 对工作树与 scratch 均 clean（0 reparse point），`git status --porcelain` 为空且 reviewed 提交已在 `main`。已移除工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、已合入分支 `codex/plan-005-windows-payload-kit`、空群组目录 `D:/autostack/.wt/pacs-005`（`git worktree list` 仅剩 main）。树外 `D:/autostack/plan-artifacts/plan-005/` 在把 `handoff-006`（22 文件、517,556 字节）、`prep-f4b`（25 文件、23,229,761 字节）与 4 个 F-4 证据副本（range-diff、probe-result、unified.tap、timings.jsonl）移交到 `D:/autostack/plan-artifacts/plan-006/` 后删除（共 51 个文件，供 006 诊断/复用；scope 原样 1,166 文件、567 包括根的目录、200,014,635 逻辑字节被删，0 reparse point）；`plan-006` 所收副本不作 005 验收输入。无远端变更、无发布/签名/部署、无产品仓写入；真实 AutoEdit 仍由 [006](../006-auto-edit-pilot.md) 授权推进。保留历史 `needs_fix`、r2 `pass`、F-4 `needs_fix` 记录，最新有效结论 r3 `pass`。
 
 ## 10. 待澄清事项
 
