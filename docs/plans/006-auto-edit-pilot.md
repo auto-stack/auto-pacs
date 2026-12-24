@@ -154,6 +154,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 18 轮；18→14）。AutoUI 固定提交 `4b8913577`：`prop_rust_type` 对裸 `List` 且 `default` 为同质标量数组的关联 prop 推断 `Vec<i32>`/`Vec<bool>`/`Vec<f64>`/`Vec<String>`（PaginationControl `pageSizes=[10,25,50]`→`Vec<i32>`）；handler `for` over 该 typed Copy-scalar 列表改 `.iter().copied()` 且不登记 `ref_loop_vars`，循环变量为 i32 可比较并 push 进 `Vec<i32>`。重建 39.916 s（等待 0.223 s）、重新生成 wall 38,959.852 ms、exit 1 → **14 previous errors**：`E0308` 9→8、`E0369` 3→1、`E0277` 2→1、`E0599` 2、`E0609` 1、`E0615` 1；`E0425`/`E0433`/plain 0。证据 `plan-006/t01/direct-regen-debug-14.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：剩余 JSON `vobj`/`edits` 局部、`config_error` 比较调用、`ui_focus` 以外的 FileDialog 字段 type、sync_copy int bytes。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 19 轮；14→12）。AutoUI `7ff3cb70a`：`normalize_eq_neq_compare` 对比较左右值中的 `self.<computed>` 补 `()`（本轮 `config_error` 的 E0615 仍未消失，疑似比较走别的 view 条件路径）；`try_builtin_method_call` 的 String `len_bytes()`→`.as_bytes().len() as i32`（`E0599` 2→1，len_bytes 项清零）；`value_field_access` 整数名启发式加入 `line`（`tl - 1` 的 E0369 清零）。重建 20.076 s、等待 0.193 s，重新生成 wall 36,706.183 ms、exit 1 → **12 previous errors**：`E0308` 8、`E0277` 1、`E0599` 1、`E0609` 1、`E0615` 1；`E0425`/`E0433`/`E0369`/plain 0。证据 `plan-006/t01/direct-regen-debug-12.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：剩余 `edits` 局部遮蔽状态、`v=d.vobj`/cols/rows JSON 被当 String、`json.parse(ev).page`、`config_error` 比较路径、typed int bytes 两处。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
