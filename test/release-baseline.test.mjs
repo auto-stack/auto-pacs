@@ -1,4 +1,4 @@
-import { deepEqual, throws } from "node:assert/strict";
+import { deepEqual, equal, throws } from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { assertTransition } from "../scripts/publish-index.mjs";
@@ -8,8 +8,11 @@ import {
   artifactIdentity,
 } from "../scripts/release-baseline.mjs";
 
+// Frozen real sequence-1 baseline (AutoScape only). Do not derive it from the
+// mutable current candidate: after AutoEdit was added to the live catalog this
+// test would append a duplicate instead of exercising the seq1 -> seq2 case.
 const baseline = JSON.parse(
-  await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"),
+  await readFile(new URL("./fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json", import.meta.url), "utf8"),
 );
 const autoEdit = {
   ...structuredClone(baseline.artifacts[0]),
@@ -58,6 +61,28 @@ test("same-version replacement with a new digest or length is rejected in candid
   throws(() => assertBaselineRetained(baseline.artifacts, changedBytes.artifacts), /release artifact changed for an existing version/u);
 });
 
+test("metadata-only mutation of a trusted record is rejected even when candidate and snapshot agree", () => {
+  for (const [field, value] of [
+    ["title", "Changed Title"],
+    ["entrypoint", "payload/other.exe"],
+    ["url", "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0/other.zip"],
+    ["runtime_requirements", []],
+  ]) {
+    const changedCandidate = structuredClone(next);
+    const changedSnapshot = structuredClone(next);
+    changedCandidate.artifacts[0][field] = value;
+    changedSnapshot.artifacts[0][field] = value;
+    throws(
+      () => assertReviewedReleaseTransition({ ...anchors, candidate: changedCandidate, nextIndex: changedSnapshot }),
+      /release artifact changed for an existing version: auto-scape@0\.1\.0 \(windows\/x86_64\).*changed fields:.*/u,
+    );
+    throws(
+      () => assertTransition({ index: baseline, payload: Buffer.from(JSON.stringify(baseline)) }, changedSnapshot, Buffer.from(JSON.stringify(changedSnapshot))),
+      /release artifact changed for an existing version: auto-scape@0\.1\.0/u,
+    );
+  }
+});
+
 test("an unreviewed extra artifact or a reviewed AutoEdit digest change is rejected", () => {
   const rogue = structuredClone(autoEdit);
   rogue.id = "unreviewed-app";
@@ -75,4 +100,12 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   mismatch.artifacts[1].summary = "different but same digest";
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: mismatch }), /signed snapshot artifact set differs from the reviewed candidate/u);
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
+});
+
+test("current official candidate is the immutable seq1 baseline plus exactly the reviewed AutoEdit", async () => {
+  const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
+  equal(current.sequence, baseline.sequence + 1);
+  assertBaselineRetained(baseline.artifacts, current.artifacts);
+  const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
+  deepEqual(reviewed, autoEdit);
 });

@@ -28,6 +28,9 @@ import {
 } from "./support/website-catalog-fixture.mjs";
 
 const template = await readFile(new URL("../website/src/front/app.at", import.meta.url), "utf8");
+const frozenSingleOfficialCandidate = JSON.parse(
+  await readFile(new URL("./fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json", import.meta.url), "utf8"),
+);
 const officialCandidate = JSON.parse(
   await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"),
 );
@@ -106,9 +109,9 @@ async function runCliCatalog(raw) {
   }
 }
 
-test("valid signed single official snapshot yields one product and escaped multi-row markup", () => {
-  const raw = signCandidate(officialCandidate);
-  const verified = verifyAndReconcileIndex(raw, anchorsFor(officialCandidate));
+test("valid signed frozen single-product official snapshot yields one product and escaped multi-row markup", () => {
+  const raw = signCandidate(frozenSingleOfficialCandidate);
+  const verified = verifyAndReconcileIndex(raw, anchorsFor(frozenSingleOfficialCandidate));
   equal(verified.artifacts.length, 1);
   equal(verified.products.length, 1);
   equal(verified.products[0].id, "auto-scape");
@@ -164,12 +167,22 @@ test("V-01 selects the same IDs and default versions as AutoMan CLI for 1, 2, 5,
   }
 });
 
-test("V-01 official single-product snapshot still yields exactly AutoScape in the CLI catalog", async () => {
-  const raw = signCandidate(officialCandidate);
+test("V-01 frozen official single-product snapshot still yields exactly AutoScape in the CLI catalog", async () => {
+  const raw = signCandidate(frozenSingleOfficialCandidate);
   const cli = await runCliCatalog(raw);
   equal(cli.entries.length, 1);
   equal(cli.entries[0].id, "auto-scape");
   equal(cli.entries[0].mapping.version, "0.1.0");
+});
+
+test("current official seq2 candidate reconciles both AutoEdit and AutoScape", () => {
+  const raw = signCandidate(officialCandidate);
+  const verified = verifyAndReconcileIndex(raw, anchorsFor(officialCandidate));
+  equal(verified.index.sequence, 2);
+  equal(verified.artifacts.length, 2);
+  equal(verified.products.length, 2);
+  equal(verified.products.find((product) => product.id === "auto-edit")?.version, "0.5.1");
+  equal(verified.products.find((product) => product.id === "auto-scape")?.version, "0.1.0");
 });
 
 test("V-01 semver ordering follows Rust semver including prerelease and build metadata", () => {

@@ -23,9 +23,13 @@ export function assertBaselineRetained(previousArtifacts, nextArtifacts) {
       throw new Error(`duplicate artifact identity: ${previous.id}@${previous.version} (${previous.os}/${previous.arch})`);
     }
     const candidate = matches[0];
-    if (candidate.bytes !== previous.bytes || candidate.sha256 !== previous.sha256) {
+    if (JSON.stringify(canonical(previous)) !== JSON.stringify(canonical(candidate))) {
+      const keys = [...new Set([...Object.keys(previous), ...Object.keys(candidate)])].sort();
+      const changed = keys.filter((key) =>
+        JSON.stringify(canonical(previous[key])) !== JSON.stringify(canonical(candidate[key])),
+      );
       throw new Error(
-        `release artifact changed for an existing version: ${previous.id}@${previous.version} (${previous.os}/${previous.arch})`,
+        `release artifact changed for an existing version: ${previous.id}@${previous.version} (${previous.os}/${previous.arch}); changed fields: [${changed.join(", ")}]`,
       );
     }
   }
