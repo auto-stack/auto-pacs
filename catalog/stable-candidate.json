@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 1,
+  "sequence": 2,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -30,6 +30,24 @@
           "name": "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
         }
       ]
+    },
+    {
+      "id": "auto-edit",
+      "title": "AutoEdit",
+      "summary": "AutoEdit portable editor",
+      "version": "0.5.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-edit",
+      "release_url": "https://github.com/auto-stack/auto-edit/releases/tag/v0.5.1",
+      "url": "https://github.com/auto-stack/auto-edit/releases/download/v0.5.1/auto-edit-0.5.1-windows-x86_64-ed7b47844e54.zip",
+      "source_commit": "ed7b47844e54f8111a08115c3eebecad3ae11cf8",
+      "bytes": 17204564,
+      "sha256": "464b3f690b969524af352bbdc2d3aba65fcecdbf539a505c6c95e951882a0f8c",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-edit.exe",
+      "runtime_requirements": []
     }
   ]
 }
