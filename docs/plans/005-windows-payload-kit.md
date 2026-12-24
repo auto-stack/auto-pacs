@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-005
-status: execution_done
+status: reviewed
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 5
+current_step: 6
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -103,7 +103,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 - [x] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。**F-4 修复**：不再由 PowerShell 传入 `lower_path`。
 - [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**F-4 修复**：增加 U+0130 展开的文件/目录/输入冲突永久回归及中文目录正例。
 - [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**F-4 修复**：`prep-f4b` 重新预构建，统一测试 23/23 pass。
-- [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。**F-4 重开**：前次 pass 未覆盖完整 Unicode 小写折叠。
+- [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。**F-4 通过**：r3 以 reviewed_commit `43ca357`、review 提交 `625165e` 给出 final pass。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
 ## 9. 复审记录
@@ -201,6 +201,8 @@ pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-0
 验证（`43ca357`，测试体零编译）：统一命令 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` → **23/23 pass**（18 新增 + 5 既有；0 fail/skip/cancel，TAP `duration_ms 56972.7767 ms`；外层 wall `57046.136 ms`，占用门禁等待 `1918.387 ms` 单列，`PACS_TEST_ROOT` 在树外预建）。18 个新增用例均有 `elapsed_ms`，最大 `7023.132 ms`（V-02 registry IDs），对应 TAP `duration_ms 7029.8127 ms`，全部 ≤10.000 s；F-4 相关：`V-03 inner non-ASCII and dir-vs-file...` elapsed `3401.371 ms` / TAP `3402.8161 ms`，新增 `V-03 Unicode full lowercase input collision...` elapsed `506.982 ms` / TAP `508.5349 ms`。逐例耗时与原始 TAP 在 `D:/autostack/plan-artifacts/plan-005/f4-tests/timings.jsonl`、`unified.tap`、`summary.json`；本轮此前复核者报告的 `V-03 outer` `missing lower_path` 失败在该次稳定工作树上重跑通过（当前实现已不使用该中间字段）。清理由各用例 `t.after` 内计入，不另虚构分项。
 
 独立 F-4 反例重放：在修复后的 `prep-f4b` 上重跑复核者 `probe-unicode.mjs`（新 scratch `.../f4-tests/probe-unicode-f4`）→ `-VerifyOnly` **exit 1** `inner-verify: check-inner failed: duplicate or case-conflicting archive path: payload/i̇.txt`；真实 A2R 索引器 + `publishIndex` + Core `install catalog` exit 0，`install alpha-app --yes` 仍 exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`。两侧一致拒绝，F-4 关闭；本轮探针 wall `1512.9411 ms`，原始结果在 `.../f4-tests/probe-unicode-f4/probe-result.json`。历史 `prep-repair`、旧统一测试与旧评审计时不用于本提交。
+
+2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。独立终审者 `plan005-review-r3`（fresh context 独立子代理，未参与实现）绑定 `reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`、主计划 `dff5789` 给出 final pass；复审文档单独提交 `625165e73bf8e158e5a8a72ff47297e0e88f772b`（documentation-only，见 [Review](../reviews/005-windows-payload-kit.md) 文首最新横幅与 r3 章节；旧 needs_fix/pass 历史保留但不生效）。独立证据：统一 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` exit 0、**23/23 pass**（18 新增 + 5 既有；0 fail/cancel/skip；wall 52,648.553 ms，TAP 52,424.025 ms，占用等待 3,579.2 ms 单列；准备/构建 0 s，`prep-f4b` 哈希/proof 与 `43ca357` 收据一致化核验），18 个新用例最大 TAP 4,177.9951 ms（≤10.000 s，含 `t.after`）。F-4 独立重放（`review-r3/.../probe-unicode-f4/probe-result.json`）：修复后 `-VerifyOnly` exit 1 `inner-verify ... duplicate or case-conflicting archive path: payload/i̇.txt`，真实 signed index 的 Core `install catalog` exit 0 而 `install alpha-app --yes` exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`，两侧一致拒绝；单个 `İ.txt` 合法包打包/复核/真实 Core 安装 exit 0，伪造 `lower_path` 直接 `check-inner` 仍 `value:1` 拒绝。旧 V-03 outer `missing lower_path` 不再出现；NB-R2-1（仅手工目录条目占用保留名，非本工具产物）经复核仍为非阻断、未发现新阻断。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 一致，无 legacy `specs.json`；在此之前被错误合入到 `5e40d98` 的状态已因 F-4 撤回，仅在本轮 final pass 后进入 T-07 merge；同一工作树仍为 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`。
 
 ## 10. 待澄清事项
 
