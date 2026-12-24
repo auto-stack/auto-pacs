@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-004
-status: execution_done
+status: reviewed
 feature_name: AutoPacs 多应用官网与逐包对账
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002, PLAN-003]
-current_step: 5
+current_step: 6
 total_steps: 7
 supersedes_spec_components: [docs/specs/web-catalog.md]
 new_spec_components: []
@@ -90,7 +90,7 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 - [x] T-03 `owner_stage: work` 依赖 T-02。联动 `website/src/front/app.at`、`website/browser/catalog.js`、`catalog.css` 和 `scripts/finalize-website.mjs` 生成所有路由并完成交互。新增浏览器用例，V-03，AC-02。
 - [x] T-04 `owner_stage: work` 依赖 T-03。实现逐页对账、报告和失败隔离。检查 `scripts/build-website.ps1` 与部署入口兼容，执行 V-04、V-05，AC-03。
 - [x] T-05 `owner_stage: work` 依赖 T-04。跑 V-01～V-05，按 AC-01～AC-03 汇总实际构建与回读证据，交接 006 所需的构建参数和报告样例。
-- [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定候选提交复验全部 AC，重点核对页面与 CLI 对照及串页反例。发现问题退回同一专树修复后复验。
+- [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定候选提交复验全部 AC，重点核对页面与 CLI 对照及串页反例。发现问题退回同一专树修复后复验。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入并核对 SD-01、SD-02、文档及实际提交，归档后按工作树守卫规则清理并核实计数。AC-01～AC-03。
 
 ## 9. 复审记录
@@ -100,10 +100,12 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 2026-12-24 · stage: work · PLAN-004 r1 · outcome: in_progress · T-01 开始。任务树 `D:/autostack/.wt/pacs-004/auto-pacs`，分支 `codex/plan-004-multi-app-web-catalog`，基线 `16a228d31f2a856a1b8ffcb44f53e70f17ba454d`。依赖基线：AutoMan `ab21959`、AutoUI `e24eec1c9`。
 
 2026-12-24 · stage: work · PLAN-004 r1 · outcome: execution_done · next: review T-06。工作树 `D:/autostack/.wt/pacs-004/auto-pacs`，分支 `codex/plan-004-multi-app-web-catalog`，基线 `16a228d31f2a856a1b8ffcb44f53e70f17ba454d`，交付代码 `581816121c0a1782f4ed44a02bca8fcdb5fc322d`（`3296246b0810bb58065474d5dc960338117f662f`、`5818161`）。依赖：AutoMan `ab21959abd065eac597d798bf482007734f76ced`、AutoUI `e24eec1c91ddcc72e5a67e23c05eec11de3b8c01`；实际工具 `auto.exe`（`target/debug/deps`，`auto 0.1.0+v0.6-pre-1277-legacy-retire-87-gab21959-dirty`，SHA-256 `1939D70350C157E1A786E1B56347061DC2EAB056F1A01EB1B958799A8BE82582`）与 `auto-ui-tool.exe`（`auto-ui-tool 0.1.0`，SHA-256 `CB40A6D4B6237C8EFD2F090A2DB2421FF1C53ED021BE2C9EF2CEC8A95C559F18`），Node `v25.2.1`。
-T-01～T-05 完成。V-01/V-02/V-04：`node --test test/index-signature.test.mjs test/website-reconciliation.test.mjs` → **12/12 pass**，0 skipped，Node 报告 `459.9258 ms`（wall `601 ms`，最长用例 `179.1167 ms`）。隔离用户状态下的 `auto install catalog` 对 1/2/5/6 个产品（3/6/10/11 个制品，乱序、0–3 项运行时、`0.9.0`/`0.10.0-rc.1`/`0.10.0`/仅构建元数据版本）及官方单包快照逐项对照 ID 与默认版本；V-02 覆盖邻接/缺失/多余/重复/历史包摘要/序号/到期/验签/目标/ID/版本/运行时不匹配及恢复正例。
+T-01～T-05 完成。V-01/V-02/V-04：`node --test test/index-signature.test.mjs test/website-reconciliation.test.mjs` → **12/12 pass**，0 skipped，Node 报告 `459.9258 ms`（wall `601 ms`，最长用例 `179.1167 ms`）。隔离用户状态下的 `auto install catalog` 对 1/2/5/6 个产品（3/6/10/11 个制品，乱序、0–3 项运行时、`0.9.0`/`0.10.0-rc.1`/`0.10.0`/仅构建元数据版本）及官方单包快照逐项对照 ID 与默认版本；V-02 覆盖缺失/多余/重复/历史包摘要/序号/到期/验签/目标/ID/版本/运行时不匹配及恢复正例。
 V-03：预构建 `node test/support/prepare-browser-site.mjs --out D:/autostack/plan-artifacts/plan-004/browser-site` 用测试锚点经 `scripts/build-website.ps1` 实际生成 6 产品×11 制品（`reconciliation.json` SHA-256 `6D6FCC82D536EDC2E2AC933E7714CC580A9380196D89F3AE1CA6404206048BCE`，`artifact_count 11` / `product_count 6`，预览 `e91600d2…`）；`PACS_BROWSER_DIST=<dist> node --test test/website-browser.test.mjs` → **6/6 pass**，`4751.7402 ms`（wall `4906 ms`，最长 `1632.7659 ms`）。覆盖第二行进入、六详情直达/刷新、查询/平台/清空/无结果/返回恢复、键盘 Enter、复制命令与 SHA-256 及失败回退选区、运行时 0/1/2/3 项、HTML 字面转义、390px 单列/无溢出、`auto-store` 无行且详情 404。V-04 覆盖串页绑定、单页下载链接替换、缺详情、替换 stable、preview 逐字节保留、失败隔离/旧输出不受影响及 v2 报告的 artifact/product 计数区分。
 V-05：正常入口 `pwsh -NoProfile -File scripts/build-website.ps1 -ArtifactRoot D:/autostack/plan-artifacts/plan-004/build-official-final -IndexFile D:/autostack/plan-artifacts/plan-004/stable-20261224.json -PreviewIndexFile D:/autostack/plan-artifacts/plan-004/preview-20261224.json` 退出 0（`11.7 s`，未部署）；产物 `<...>/dist` 为 1 产品/1 制品，`reconciliation.json` SHA-256 `AC498D6D103ED59A6028344DDC75C9851B30CF52635CBDAEFF1A0CAF024E7859`，stable 字节 `01F873E7…`、preview 字节 `DD1048E0…` 原样保留，`index.html` `4C45B1B4…`、详情页 `287373B9…`。独立 `reconcileRenderedDist` 与 Edge 实际打开官方首页/详情、刷新和 390px 检查通过（0 pageerror）。截图、日志与报告样例在 `D:/autostack/plan-artifacts/plan-004/`（`final-tests-reconciliation.log`、`final-tests-browser.log`、`build-official-final.log`、`browser-site/`、`evidence-20261224/`、`verify-official-v05.out`）。
 准备构建前机器被其他代理的 `edit-036` / `auto-explorer` / `auto-lookup` AutoUI 测试与 `cargo/rustc` 占用；按占用规则等待并记录 10 分钟后执行本次单分支准备构建，等待日志 `browser-site-occupancy-wait.log`（等待时间未计入用例耗时）。交接 006：正式构建用默认官方锚点，`-PublicKey`/`-Trust`/`-Candidate` 仅测试传参；报告样例 `D:/autostack/plan-artifacts/plan-004/browser-site/build/auto-pacs-ac2d403e-6b39-4385-8fd3-d9ad20dff8f7/dist/reconciliation.json`（`auto-pacs-reconciliation/2`）；产品页面专属资源为 `pacs-package-<id>-<hash>.js/.css`。待 review T-06 与 merge T-07。
+
+2026-12-24 · stage: review · review_scope: final · PLAN-004 r1 · outcome: pass · reviewed_commit: `581816121c0a1782f4ed44a02bca8fcdb5fc322d` · base: `16a228d31f2a856a1b8ffcb44f53e70f17ba454d` · worktree/branch: `D:/autostack/.wt/pacs-004/auto-pacs` / `codex/plan-004-multi-app-web-catalog` · reviewer: 独立子代理 `plan004-reviewer`（fresh context，同树只读，另写 Review 文档）。独立复跑 scoped Node 用例 12/12 与 6/6（Node 533.4042 ms / 5687.6386 ms，wall 603 ms / 5805.4 ms，最长 257.2762 ms / 1945.031 ms），并从实际 dist 用默认正式锚点重算 `reconcileRenderedDist` 与 Edge 复核官方首页/详情/刷新/390px（1 行、1 列、0 溢出、0 pageerror，wall 6002.5 ms）。AC-01～AC-03 全部通过，0 阻断 finding；非阻断备注：NB-1 V-05 记录未绑定实际 AutoMan 可执行路径（随后产物与正式锚点已独立验证，建议空闲时以 pinned `-AutoExe` 复跑确认），NB-2 runtime requirement 对象成员顺序尚未规范化。正式 Review：[004-multi-app-web-catalog.md](../reviews/004-multi-app-web-catalog.md)（docs-only 提交 `872d61f78f041cddd37b808cd797fa82b5d4cde9`）。next: merge T-07（合入冻结的 `3296246`、`5818161`、`872d61f`；同步 SD-01/SD-02、design、路线与部署说明后归档清理）。
 
 ## 10. 待澄清事项
 
