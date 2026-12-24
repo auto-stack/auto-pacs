@@ -240,11 +240,11 @@ test("V-01 replaying the full six-product set exposes historical versions, order
     equal(rendered.includes(`pacs-row-${product.id}`), true, `row ${product.id}`);
     equal(rendered.includes(`href: "/packages/${product.id}/"`), true, `route ${product.id}`);
   }
-  equal(rendered.includes("Charlie &lt;Notes&gt; &amp; Tasks"), true);
-  equal(rendered.includes("Edit &lt;draft&gt; &amp; preview safely"), true);
-  equal(rendered.includes("Delta &quot;Quotes&quot; App"), true);
-  equal(rendered.includes("Echo&#39;s App"), true);
-  equal(rendered.includes("Charlie &lt;Notes&gt; &amp; Tasks runtime 1"), true);
+  equal(rendered.includes("Charlie <Notes> & Tasks"), true);
+  equal(rendered.includes("Edit <draft> & preview safely"), true);
+  equal(rendered.includes('Delta \\"Quotes\\" App'), true);
+  equal(rendered.includes("Echo's App"), true);
+  equal(rendered.includes("Charlie <Notes> & Tasks runtime 1"), true);
   equal(rendered.includes("auto install charlie-app"), true);
   equal(rendered.includes("pacs-package-detail-charlie-app"), true);
   equal(rendered.includes("No additional runtime requirements declared."), false);
@@ -253,7 +253,7 @@ test("V-01 replaying the full six-product set exposes historical versions, order
   equal(delta.includes("No additional runtime requirements declared."), true);
   equal(delta.includes("ul {"), false);
   equal((delta.match(/li \{ text /gu) ?? []).length, 0);
-  equal(delta.includes("Delta &quot;Quotes&quot; App"), true);
+  equal(delta.includes('Delta \\"Quotes\\" App'), true);
 
   const alpha = renderWebsiteApp(verified, template, { detailId: "alpha-app" });
   equal((alpha.match(/li \{ text /gu) ?? []).length, 3);

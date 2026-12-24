@@ -31,7 +31,11 @@ export function autoUiRoot() {
     join(repoRoot, "..", "..", "..", "auto-ui"),
   ]
     .filter(Boolean)
-    .find((root) => existsSync(join(root, "package.json")));
+    .find(
+      (root) =>
+        existsSync(join(root, "node_modules", "playwright", "package.json")) ||
+        existsSync(join(root, "target", "debug", "auto-ui-tool.exe")),
+    );
 }
 
 export function resolveAutoUiTool() {

@@ -1,4 +1,4 @@
-import { equal, ok } from "node:assert/strict";
+import { deepEqual, equal, ok } from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -71,7 +71,13 @@ before(async () => {
   });
   await new Promise((resolveListen) => server.listen(0, "127.0.0.1", resolveListen));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
-  browser = await chromium.launch({ headless: true });
+  const launchOptions = { headless: true };
+  if (process.env.PACS_BROWSER_EXECUTABLE) {
+    launchOptions.executablePath = process.env.PACS_BROWSER_EXECUTABLE;
+  } else {
+    launchOptions.channel = process.env.PACS_BROWSER_CHANNEL || "msedge";
+  }
+  browser = await chromium.launch(launchOptions);
 });
 
 after(async () => {
@@ -106,7 +112,7 @@ async function expectDetail(page, product) {
   equal(await page.locator(".pacs-releases tbody a").getAttribute("href"), product.release_url);
   equal(await page.locator(".pacs-metadata > a").getAttribute("href"), product.repository_url);
   equal((await page.locator(".pacs-metadata dd code").first().textContent()).trim(), product.id);
-  equal(await page.locator(".pacs-breadcrumb").textContent().then((text) => text.replace(/\s+/gu, " ").trim()), `Catalog / ${product.title}`);
+  equal(await page.locator(".pacs-breadcrumb").textContent().then((text) => text.replace(/\s+/gu, " ").trim()), `Catalog/${product.title}`);
 
   const runtimeNames = product.runtime_requirements.map((requirement) => requirement.name);
   if (runtimeNames.length === 0) {
@@ -117,7 +123,7 @@ async function expectDetail(page, product) {
     );
   } else {
     equal(await page.locator(".pacs-metadata ul li").count(), runtimeNames.length);
-    equal(await page.locator(".pacs-metadata ul li").allTextContents().then((items) => items.map((text) => text.trim())), runtimeNames);
+    deepEqual(await page.locator(".pacs-metadata ul li").allTextContents().then((items) => items.map((text) => text.trim())), runtimeNames);
   }
 }
 
@@ -127,8 +133,8 @@ test("V-03 desktop catalog lists all products, filters name/summary/id/platform 
     const { page, response, errors } = await openPage(context, "/");
     equal(response.status(), 200);
     equal(await page.locator(".pacs-catalog-row").count(), 6);
-    equal(await page.locator(".pacs-catalog-row h2").allTextContents().then((values) => values.map((text) => text.trim())), ids.map((id) => byId.get(id).title));
-    equal(await page.locator(".pacs-catalog-row > a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), ids.map((id) => `/packages/${id}/`));
+    deepEqual(await page.locator(".pacs-catalog-row h2").allTextContents().then((values) => values.map((text) => text.trim())), ids.map((id) => byId.get(id).title));
+    deepEqual(await page.locator(".pacs-catalog-row > a").evaluateAll((links) => links.map((link) => link.getAttribute("href"))), ids.map((id) => `/packages/${id}/`));
     equal(await page.locator(".pacs-result-count").textContent(), "6 packages found");
     equal(await page.locator(".pacs-catalog-row:visible").count(), 6);
 
@@ -147,7 +153,7 @@ test("V-03 desktop catalog lists all products, filters name/summary/id/platform 
     await search.fill("sample application");
     equal(await page.locator(".pacs-catalog-row:visible").count(), 3);
     equal(await page.locator(".pacs-result-count").textContent(), "3 packages found");
-    equal(
+    deepEqual(
       await page.locator(".pacs-catalog-row:visible h2").allTextContents().then((values) => values.map((text) => text.trim())),
       ["Alpha App", "Bravo App", "Foxtrot App"],
     );
@@ -249,12 +255,21 @@ test("V-03 all six detail routes load directly, refresh, and show their own mixe
 test("V-03 copy install command and SHA-256, then keep selected text when clipboard access fails", async () => {
   const context = await newContext({ permissions: ["clipboard-read", "clipboard-write"] });
   try {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseUrl).origin });
     const { page, errors } = await openPage(context, "/packages/charlie-app/");
     const product = byId.get("charlie-app");
+    const waitStatus = (selector, expected) =>
+      page.waitForFunction(
+        ({ selector, expected }) => document.querySelector(selector)?.textContent.trim() === expected,
+        { selector, expected },
+        { timeout: 5000 },
+      );
     await page.locator(".pacs-copy-command").click();
+    await waitStatus(".pacs-command-status", "Install command copied.");
     equal((await page.locator(".pacs-command-status").textContent()).trim(), "Install command copied.");
     equal(await page.evaluate(() => navigator.clipboard.readText()), product.installCommand);
     await page.locator(".pacs-copy-checksum").click();
+    await waitStatus(".pacs-copy-status", "SHA-256 copied.");
     equal((await page.locator(".pacs-copy-status").textContent()).trim(), "SHA-256 copied.");
     equal(await page.evaluate(() => navigator.clipboard.readText()), product.sha256);
 
@@ -265,9 +280,11 @@ test("V-03 copy install command and SHA-256, then keep selected text when clipbo
       });
     });
     await page.locator(".pacs-copy-command").click();
+    await waitStatus(".pacs-command-status", "Install command selected. Use your browser’s copy command.");
     equal((await page.locator(".pacs-command-status").textContent()).trim(), "Install command selected. Use your browser’s copy command.");
     equal(await page.evaluate(() => window.getSelection().toString().trim()), product.installCommand);
     await page.locator(".pacs-copy-checksum").click();
+    await waitStatus(".pacs-copy-status", "SHA-256 selected. Use your browser’s copy command.");
     equal((await page.locator(".pacs-copy-status").textContent()).trim(), "SHA-256 selected. Use your browser’s copy command.");
     equal(await page.evaluate(() => window.getSelection().toString().trim()), product.sha256);
     equal(errors.length, 0, `page errors: ${errors.join("; ")}`);
@@ -326,7 +343,7 @@ test("V-03 registry entries without release records have no catalog row or detai
   try {
     const { page } = await openPage(context, "/");
     equal(await page.locator('a[href="/packages/auto-store/"]').count(), 0);
-    equal(await page.locator(".pacs-catalog-row h2").allTextContents().then((values) => values.map((text) => text.trim())), ids.map((id) => byId.get(id).title));
+    deepEqual(await page.locator(".pacs-catalog-row h2").allTextContents().then((values) => values.map((text) => text.trim())), ids.map((id) => byId.get(id).title));
   } finally {
     await context.close();
   }

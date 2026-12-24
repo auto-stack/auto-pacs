@@ -385,17 +385,12 @@ export async function loadDefaultTrust({ publicKeyPath, trustPath, candidatePath
   };
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+function atString(value) {
+  return JSON.stringify(String(value));
 }
 
-function atString(value) {
-  return JSON.stringify(escapeHtml(value));
+function atContent(value) {
+  return atString(value).slice(1, -1);
 }
 
 function renderCatalogRow(product) {
@@ -452,18 +447,18 @@ export function renderWebsiteApp(verified, template, { detailId } = {}) {
   const replacements = {
     CATALOG_ROWS: products.map(renderCatalogRow).join("\n"),
     PLATFORM_OPTIONS: renderPlatformOptions(products),
-    GUIDE_PATH: `${products[0].detailPath}#install`,
-    RESULT_COUNT: `${products.length} package${products.length === 1 ? "" : "s"} found`,
-    DETAIL_ID: escapeHtml(detail.id),
-    DETAIL_TITLE: escapeHtml(detail.title),
-    DETAIL_SUMMARY: escapeHtml(detail.summary),
-    DETAIL_VERSION: escapeHtml(detail.version),
-    DETAIL_TARGET: escapeHtml(detail.target),
-    DETAIL_INSTALL_COMMAND: escapeHtml(detail.installCommand),
-    DETAIL_SHA256: escapeHtml(detail.sha256),
-    DETAIL_REPOSITORY_URL: escapeHtml(detail.repository_url),
-    DETAIL_RELEASE_URL: escapeHtml(detail.release_url),
-    DETAIL_ASSET_URL: escapeHtml(detail.url),
+    GUIDE_PATH: atContent(`${products[0].detailPath}#install`),
+    RESULT_COUNT: atContent(`${products.length} package${products.length === 1 ? "" : "s"} found`),
+    DETAIL_ID: atContent(detail.id),
+    DETAIL_TITLE: atContent(detail.title),
+    DETAIL_SUMMARY: atContent(detail.summary),
+    DETAIL_VERSION: atContent(detail.version),
+    DETAIL_TARGET: atContent(detail.target),
+    DETAIL_INSTALL_COMMAND: atContent(detail.installCommand),
+    DETAIL_SHA256: atContent(detail.sha256),
+    DETAIL_REPOSITORY_URL: atContent(detail.repository_url),
+    DETAIL_RELEASE_URL: atContent(detail.release_url),
+    DETAIL_ASSET_URL: atContent(detail.url),
     DETAIL_RUNTIME: renderRuntimeRequirements(detail.runtime_requirements),
   };
 
