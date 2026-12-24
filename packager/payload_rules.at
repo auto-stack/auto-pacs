@@ -801,7 +801,8 @@ pub fn check_inner(artText Str, manifestText Str, zipText Str) Str {
         if name == "payload" && !ends_with(d.clone(), "/".to(Str)) {
             fail(`archive directory path missing trailing slash: ${d}`)
         }
-        lowerPaths.push(name.clone().lower())
+        let dlow = name.clone().lower()
+        lowerPaths.push(dlow.clone())
         i = i + 1
     }
 
