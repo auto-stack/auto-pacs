@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-005
-status: execution_done
+status: reviewed
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 5
+current_step: 6
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -103,7 +103,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 - [x] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
 - [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
 - [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
-- [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
+- [x] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
 ## 9. 复审记录
@@ -187,6 +187,8 @@ SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-pa
 | V-05 real A2R indexer, signed snapshot and AutoMan Core install, launch, receipt and corrupt-zip isolation | AC-04 真实索引器+签名+Core 双包安装启动回执与坏包隔离 | 3388.2285 ms | 3675.6263 ms | pass |
 
 pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-01～AC-04 及测试纪律）；T-07 merge 合入、design/路线状态更新、报告与归档清理。首轮 F-1～F-3 复现输入与 Review 证据保留在 `docs/reviews/005-windows-payload-kit.md` 和 `D:/autostack/plan-artifacts/plan-005/review/`。
+
+2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。终审复核基于 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（base `083a00a`），独立终审者 `plan005-reviewer`（fresh context 独立子代理，未参与实现，同树只读、只写 Review 文档）。首轮 F-1～F-3 及非阻断项 NB-1～NB-3 全部确认关闭（含与 pinned Core `deps/auto.exe` 的正反例对照）；聚焦复核统一测试 22/22 pass（17 新增 + 5 既有，TAP `44549.405 ms`、wall `44588.988 ms`，占用等待 `157.918 s` 单列），全 17 个新用例在两次运行中的最大 TAP `duration_ms` 为 `5127.1872 ms`（≤10 s 门槛）。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 核对一致，0 阻断 finding。正式 Review：`docs/reviews/005-windows-payload-kit.md`（首次 `a9f0ce2`，聚焦复核 docs-only 提交 `a3af6698936f42cd30cc9d5d788a85bf37148d93`）。非阻断备注 NB-R2-1（仅包内手工构造 `payload/.auto-install.json/` 目录条目时本地复核与 Core 后续回执写入阶段的差异，打包器从不产目录条目）留档于 Review/Report。T-06 勾选，冻结代码供 merge T-07 合入。
 
 ## 10. 待澄清事项
 
