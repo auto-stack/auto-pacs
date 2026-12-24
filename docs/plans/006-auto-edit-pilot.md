@@ -4,10 +4,10 @@ status: executing
 feature_name: AutoEdit 首次发行与 AutoScape 共存验收
 author: [Codex]
 created_at: 2026-12-24
-updated_at: 2026-12-24
+updated_at: 2026-12-25
 plan_revision: 1
 depends_on: [PLAN-004, PLAN-005]
-current_step: 0
+current_step: 7
 total_steps: 9
 supersedes_spec_components: []
 new_spec_components: []
@@ -81,13 +81,13 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 拟使用 `D:/autostack/.wt/pacs-006/auto-pacs` 和分支 `codex/plan-006-auto-edit-pilot`。产品、工具链在同组独立的固定检出或明确的版本化工具路径解析，禁止复用活跃开发工作区里的生成目录。依 [工作约定](../../AGENTS.md) 在主检出登记进度，实施、复审和合入依次使用同一专树，证据留树外。若启用任务跟踪器，按 T 编号、阶段、依赖和验收证据登记。
 
-- [ ] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。**blocked**：版本/标签尚未由产品维护者确认；独立固定检出 fresh `--regen` 被 AutoWeb 生成器 `fsys.at: undefined function: diff_files` 阻断（见 §9）。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。
-- [ ] T-03 `owner_stage: work` 依赖 T-02 和 005。生成并验证唯一 ZIP、摘要、记录，执行 V-02 / AC-01。
-- [ ] T-04 `owner_stage: work` 依赖 T-03。新增 `test/auto-edit-pilot.ps1`，以真实两包完成隔离共存、重开和失败保护，V-03 / AC-02。
-- [ ] T-05 `owner_stage: work` 依赖 T-04 和 004。冻结已合入 004、005 的候选基线，加入前一受信快照与新集合的差集检查，在隔离目录对账并预演失败处理，V-04 / AC-03。
-- [ ] T-06 `owner_stage: work` 依赖 T-05 和实际发布授权。受权发布者上传并核对附件，更新批准仓库及候选，签发新快照并对账，切换前复验线上基线与旧项差集后部署，V-04、V-05 / AC-03、AC-04。
-- [ ] T-07 `owner_stage: work` 依赖 T-06。重新从公开入口执行 V-05，记录命令、真实版本、两应用运行结果与失败处理，汇总 AC-01–AC-04。
+- [x] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。完成：版本 0.5.1/tag v0.5.1 由用户确认；固定检出与生成器/运行时修复、便携构建、V-01 证据见 §9。
+- [x] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。完成：fresh `--regen --ts off` 构建、单 EXE 资源/运行时核对与隔离 V-01。
+- [x] T-03 `owner_stage: work` 依赖 T-02 和 005。生成并验证唯一 ZIP、摘要、记录，执行 V-02 / AC-01。完成：005 组包+VerifyOnly 通过，ZIP/manifest/artifact 核对。
+- [x] T-04 `owner_stage: work` 依赖 T-03。新增 `test/auto-edit-pilot.ps1`，以真实两包完成隔离共存、重开和失败保护，V-03 / AC-02。完成：Local 139/139。
+- [x] T-05 `owner_stage: work` 依赖 T-04 和 004。冻结已合入 004、005 的候选基线，加入前一受信快照与新集合的差集检查，在隔离目录对账并预演失败处理，V-04 / AC-03。完成：差集/保留检查、真实候选对账及失败预演。
+- [x] T-06 `owner_stage: work` 依赖 T-05 和实际发布授权。受权发布者上传并核对附件，更新批准仓库及候选，签发新快照并对账，切换前复验线上基线与旧项差集后部署，V-04、V-05 / AC-03、AC-04。完成：GitHub Release v0.5.1、官方 seq2 签发与网站部署。
+- [x] T-07 `owner_stage: work` 依赖 T-06。重新从公开入口执行 V-05，记录命令、真实版本、两应用运行结果与失败处理，汇总 AC-01–AC-04。完成：Published 28/28 与浏览器 20/20，公开回读与双应用实装。
 - [ ] T-08 `owner_stage: review` 依赖 T-07。独立复核候选提交、实际网页、签名快照和双包验收，问题退原专树修复，AC-01–AC-04。
 - [ ] T-09 `owner_stage: merge` 依赖 T-08 通过。核实上传与仓内归档身份一致，更新部署说明、路线和报告，按工作树守卫规则清理并记录最终计数。
 
