@@ -136,6 +136,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 9 轮；103→94）。固定 AutoLang 提交 `d9abf2d3c8`：`a2x-rust/src/web_lib.rs::emit_expr_owned` 在期望 `JsonValue`（例如 `List<Value>.push` 的元素期望）而实际类型已知且非 `JsonValue` 时，用 `serde_json::json!(...)` 自动包装标量/嵌套数组（`depths.push(0)`、`gstack.push([])`、`lstack.push("l")` 等不再类型不匹配）。重建工具（13.685 s）并重新生成（wall 33,242.815 ms、exit 1）→ **94 previous errors**：`E0308` 59→50，`E0609` 保持 0，`E0277` 8、`E0425` 6（仅 FileDialog/FileDialogMsg）、`E0433` 6、`E0599` 6、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-94.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`E0308` 50 的 JSON 值返回/比较/赋值类型推断（`get_str_or_with` 收到 int 默认值等）。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 10 轮；94→61）。两个固定提交成对生效：AutoLang `3a7ea3a48c` 在 `auto-host-runtime/src/a2r_std.rs::json` 新增 `get_int_or_with`/`get_bool_or_with`/`get_array_or_with`（惰性计算默认值，语义对齐现有 `get_str_or_with`）；AutoUI `e75f7adcc` 的 `null_coalesce_rust` 在 `??` 右值为非字面量时按 `state_types`/`declared_locals`（及 `get_int_or` 等渲染启发）选择 Typed getter——`v.cursor_col ?? .col`、`r.orig_lo ?? lov`、`.line = v.cursor_line ?? .line`、`v.summary ?? .ape_summary` 等不再一律套 `get_str_or_with`。重建工具 21.382 s、重新生成 wall 39,389.961 ms、exit 1 → **61 previous errors**：`E0308` 50→20、`E0277` 8→7、`E0369` 3→1；`E0609` 保持 0；`E0425` 6（仅 FileDialog/FileDialogMsg）、`E0433` 6、`E0599` 6、`E0600` 4、`E0069` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-61.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：剩余 E0308 20（布尔值视图/整型混合）与 FileDialog 组件。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
