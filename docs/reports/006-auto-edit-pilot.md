@@ -27,7 +27,7 @@
 | V-04 / AC-03 候选与基线 | 通过 | 修复后四文件 Node 回归 **23/23**（exit0，TAP 876.6231ms；独立复审重放 23/23，633.5321ms）；离线/正式 seq1→seq2 `-Mode Baseline` 6/6；两产品实际临时签名候选 reconcile 2 artifacts/2 products；永久反例包含删旧记录、同版换摘要、未审核新增、旧记录所有字段的 meta-only 变异、坏附件、换页链接、替换稳定字节与 compose 失败 |
 | V-05 / AC-04 公开真实入口 | 通过 | `-Mode Published` 在纯正式 trust 的新 profile：**PUBLISHED PASS 28/28**；真实 Core 从 live HTTPS 索引下载安装两包，新进程 inventory 双版本，安装后 bin launcher 分别实际启动 AutoEdit/AutoScape；`publish-index.mjs verify` exit0 返回 seq2 与两资产实际 bytes/sha；Playwright headless Edge **BROWSER PASS 20/20** 验证首页两行与详情 title/command/download/sha/version/runtime，无 pageerror |
 
-补充测量：修复候选 `80c7e30` 的 payload 18 项为 18/18 pass，TAP duration 54,605.7032 ms，最慢单例 4,682.475 ms（<10s guard）。执行时 cargo/rustc 已空闲，但其他计划的长期 AutoUI 开发进程仍在；未冒称完全 quiet-idle，正式复审在 Review 中将此记为 NB-R2-1（非阻断限制，所有用例均通过）。完整命令、日志与时间在最终 Review 及 Plan §9；证据树外保存在 `D:/autostack/plan-artifacts/plan-006/{t01,t03,t04,t05,t06,t07,t08}`。
+补充测量：修复候选 `80c7e30` 的 payload 18 项为 18/18 pass，TAP duration 54,605.7032 ms，最慢单例 4,682.475 ms（<10s guard）。执行时 cargo/rustc 已空闲，但其他计划的长期 AutoUI 开发进程仍在；未冒称完全 quiet-idle，正式复审在 Review 中将此记为 NB-R2-1（非阻断限制，所有用例均通过）。完整命令、日志与时间摘要保留在最终 Review 及 Plan §9；交付期证据树外原在 `D:/autostack/plan-artifacts/plan-006/{t01,t03,t04,t05,t06,t07,t08}`，按 delete-at-merge 于 2026-12-25 清理并记录于 retention registry。
 
 ## 已关闭的独立复审发现
 
@@ -49,6 +49,6 @@
 | implementation repair | `80c7e301198936c90ae46c13c3801cbb64a2f598`（F-01/F-02）；原始 work 候选 `f0a3ec6…` 的首轮 needs_fix 历史保留 |
 | landing | `main` 以 `--ff-only` 由 `aca3b25…` 快进到 `9c587eb…`；实际交付树含 12 个变化文件、1285 insertions、27 deletions（含评审与测试/代码/catalog） |
 | archived | Plan 移至 `docs/plans/archived/006-auto-edit-pilot.md`，状态 `archived`，T-01～T-09 全勾选；本报告与 deployment/roadmap/design 入站链接更新提交在同一 docs-only closeout 链 |
-| cleaned | worktree/branch 与 plan-owned scratch 清理结果见紧随归档提交的清理回执；保留的公开证据身份以 Report/Plan/Review 链接与 Git 历史为准 |
+| cleaned | 移除前 7 树 guard clean/tracked clean；移除 4 树：auto-pacs（已合入 main）、auto-edit（远端 branch/tag 精确 `ed7b478…` 保留）、auto-parser、auto-down。本地已合入/已发布两分支删除；auto-lang/auto-ui/auto-web 三个未上游化生成器修复保留为 retention named holds（各自 head 与释放条件见 Plan §9/registry）。plan-006 scratch 先安全删 614 个 pnpm junction、重跑 guard clean 后删除 42,363 文件 / 3,615 目录（含根）/ 18,924,337,371 逻辑字节（`.retention/plan-006-cleanup-counts.json`，0 失败），plan-owned scratch 不再存在。 |
 
 本报告、归档和状态更新为 merge T-09 的文档收尾；真实产品发布、站点切换与 live 回读已在 T-06/T-07 完成并被最终独立复审接受。最终 pass 以 r2 独立 Review 为准。
