@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-005
-status: executing
+status: execution_done
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-24
 plan_revision: 1
 depends_on: [PLAN-001, PLAN-002]
-current_step: 1
+current_step: 5
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: [docs/specs/software/windows-payload.md]
@@ -99,10 +99,10 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
 
 - [x] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。**F-4 重开**：Unicode 完整小写折叠与客户端对齐。
-- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。**F-4 重开**：修正内层路径折叠键来源。
-- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**F-4 重开**：增加 İ / i̇ 冲突永久回归。
-- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**F-4 重开**：新提交重新预构建并复跑。
+- [x] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。**F-4 修复**：输入与内层复核均由 Auto `str.lower()` 计算 Unicode 完整小写键，与客户端对齐。
+- [x] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。**F-4 修复**：不再由 PowerShell 传入 `lower_path`。
+- [x] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**F-4 修复**：增加 U+0130 展开的文件/目录/输入冲突永久回归及中文目录正例。
+- [x] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**F-4 修复**：`prep-f4b` 重新预构建，统一测试 23/23 pass。
 - [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。**F-4 重开**：前次 pass 未覆盖完整 Unicode 小写折叠。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
@@ -154,7 +154,7 @@ SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-pa
 
 2026-12-24 · stage: work · PLAN-005 r1 · outcome: execution_done · next: review T-06（聚焦复核 F-1～F-3 与 NB-1～NB-3）。同一工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`，修复提交 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（`5d71ee6` 修复、`7cd936a` 永久回归、`aaac2cc` SD-01 同步，位于首轮 Review 提交 `a9f0ce2` 之上），工作树干净、wt-guard clean。T-02～T-05 重新完成并勾选（`current_step: 5`）。
 
-修复摘要：F-1 `payload_rules.at` `dirs` 循环补 `i = i + 1` 并加目录路径规则与 `lower_path` 冲突检查（脚本审计全部 35 处 `for` 循环递增，仅此一处遗漏）；F-2 `package-windows.ps1` 通过 .NET 内置 `Crc32Helper.UpdateCrc32` 反射计算每个文件条目解压流 CRC-32 并与 `ZipArchiveEntry.Crc32` 头字段比对（零编译、无 C# Add-Type，1 MiB 实测约 2 ms），不符报 `inner-verify` 及路径；F-3 由 PowerShell 以 `.ToLowerInvariant()` 提供 `lower_path`（目录与文件均按客户端 `seen` 键口径），Auto 用 `lower_path` 做冲突排序比较并对纯 ASCII 键校验 `lower_ascii` 一致性。NB-1 `repository_url` 拒绝 `.`/`..` 分段；NB-2 semver 主版本与数字预发布标识符限 `u64`（≤18446744073709551615，字符串比较无需 u64 溢出转换）；NB-3 空 `-Metadata`/`-OutputDir` 具名报错，输入枚举与文件检查统一包入 `input-files:` 错误前缀。SD-01 `docs/specs/software/windows-payload.md` 已同步上述规则。
+首轮修复摘要（F-4 复核已撤回其中 `lower_path`/`.NET ToLowerInvariant()` 方案，当前实现见后文 F-4 work 回执）：F-1 `payload_rules.at` `dirs` 循环补 `i = i + 1` 并加目录路径规则与 `lower_path` 冲突检查（脚本审计全部 35 处 `for` 循环递增，仅此一处遗漏）；F-2 `package-windows.ps1` 通过 .NET 内置 `Crc32Helper.UpdateCrc32` 反射计算每个文件条目解压流 CRC-32 并与 `ZipArchiveEntry.Crc32` 头字段比对（零编译、无 C# Add-Type，1 MiB 实测约 2 ms），不符报 `inner-verify` 及路径；F-3 由 PowerShell 以 `.ToLowerInvariant()` 提供 `lower_path`（目录与文件均按客户端 `seen` 键口径），Auto 用 `lower_path` 做冲突排序比较并对纯 ASCII 键校验 `lower_ascii` 一致性。NB-1 `repository_url` 拒绝 `.`/`..` 分段；NB-2 semver 主版本与数字预发布标识符限 `u64`（≤18446744073709551615，字符串比较无需 u64 溢出转换）；NB-3 空 `-Metadata`/`-OutputDir` 具名报错，输入枚举与文件检查统一包入 `input-files:` 错误前缀。SD-01 `docs/specs/software/windows-payload.md` 已同步上述规则。
 
 显式预构建：在 `aaac2cc` 上运行 `node scripts/prepare-payload-tools.mjs --out D:/autostack/plan-artifacts/plan-005/prep-repair`，构建前 `cargo/rustc` 活跃进程计数 0、占用等待 0 s。A2R proof 打包器/索引器均 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`；新打包器 SHA-256 `bb50a98a2be3e6b9393ef205a23bfbf06568207c1f0afb141e318cf12275737b`，索引器 SHA-256 `8be4f6260938de7ad416f552aef140f89bd371b207a6f45500ff2a1a1a4de9eb`，Core 仍为 `1939d703...`（`ab21959`）。代表性输出与复验收据已用该预构建刷新到 `D:/autostack/plan-artifacts/plan-005/handoff-006/`。
 
@@ -191,6 +191,16 @@ pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-0
 2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。终审复核基于 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（base `083a00a`），独立终审者 `plan005-reviewer`（fresh context 独立子代理，未参与实现，同树只读、只写 Review 文档）。首轮 F-1～F-3 及非阻断项 NB-1～NB-3 全部确认关闭（含与 pinned Core `deps/auto.exe` 的正反例对照）；聚焦复核统一测试 22/22 pass（17 新增 + 5 既有，TAP `44549.405 ms`、wall `44588.988 ms`，占用等待 `157.918 s` 单列），全 17 个新用例在两次运行中的最大 TAP `duration_ms` 为 `5127.1872 ms`（≤10 s 门槛）。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 核对一致，0 阻断 finding。正式 Review：`docs/reviews/005-windows-payload-kit.md`（首次 `a9f0ce2`，聚焦复核 docs-only 提交 `a3af6698936f42cd30cc9d5d788a85bf37148d93`）。非阻断备注 NB-R2-1（仅包内手工构造 `payload/.auto-install.json/` 目录条目时本地复核与 Core 后续回执写入阶段的差异，打包器从不产目录条目）留档于 Review/Report。T-06 勾选，冻结代码供 merge T-07 合入。
 
 2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: needs_fix（撤回前次 pass；F-4） · next: work 修复后复审 T-06。独立复审者随后按约定复测完整 Unicode 小写折叠（`review-r2/plan005-review-r2-20261224-164523/probe-unicode.mjs`, `probe-result.json`）：对同步外层摘要和清单的 ZIP 同时加入 `payload/İ.txt`（U+0130）与 `payload/i̇.txt`（`i`+U+0307），`-VerifyOnly` **exit 0** 返回 `verified:true`，而真实 A2R 索引器 + `publishIndex` 签发后 pinned Core `install alpha-app --yes` **exit 1**（`provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`）。.NET `ToLowerInvariant()` 对 U+0130 保留原字符（1 code unit），客户端 Rust `to_lowercase()` 完整折叠为 `i`+U+0307（2 code units），因此 `lower_path` 由 PowerShell 传入的方案不能保证与客户端一致。该反例违反 Plan §5.2 的“大小写冲突”与 AC-01/AC-03 的客户端一致性，阻断交付。按 non-pass 再次重开 T-02～T-06 并重算完成计数；T-01 与既有首轮/修复证据保留。并发合入到 `5e40d98` 的源代码与 plan 前次 `reviewed` 勾选被本次新证据撤回，不能宣称交付完成；合入后修复需在相同工作树继续、复审通过后重新验证并更新交付记录。复审者另报告其 r2 统一测试曾因未预建 `PACS_TEST_ROOT` 出现 3 个旧用例 ENOENT，预建后一次 21/22（V-03 outer 测试缺 `lower_path`），需由复审/修复方在空闲门禁后按真实提交重放并如实记录，不得引用前次 22/22 为新提交的证据。NB-R2-1 交易目录条目保留名边界仍按非阻断记录。
+
+2026-12-24 · stage: work · PLAN-005 r1 · outcome: execution_done · next: review T-06（F-4 聚焦复核）。同一工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`，当前 HEAD `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`（整体基线 `083a00a`，经并发合入和 rebase 后的 reviewed 基线 `5e40d98`，再经 F-4 复审记录 `20861b5`）。F-4 修复提交 `d126d4b4bc7ee3bda8ba81ea958796285029ed3e` + 编译修正 `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`（第一次 `d126d4b` 的目录 `lowerPaths.push(name.clone().lower())` 被 A2R move-required 拒绝，改为先赋局部再克隆后通过），永久回归 `428fd2aa0319aa24cdbc1cd443c5a2c069d9286d`，规范 `25c97d38684247821f9510662cb248abd01d79ae`。T-02～T-05 重新完成并勾选，T-06、T-07 待 review/merge。工作树 `git status --porcelain` 为空，`pwsh -NoProfile -File D:/autostack/wt-guard.ps1 D:/autostack/.wt/pacs-005/auto-pacs` 返回 clean（0 reparse point；本次 `bash D:/autostack/wt-guard.sh` 因 bash 路径解析报找不到该脚本，使用同仓 PowerShell guard 并如实记录）。
+
+实现修正：删除 PowerShell 计算并传入的 `lower_path`（输入、ZIP 目录、ZIP 文件三处）及 Auto 的 `check_lower_path`；`prepare_bundle` 与 `check_inner` 共用的路径折叠键改为在 Auto 内调用 `Str.lower()`（A2R Rust 运行时 `a2x_str_lower` → Rust `str::to_lowercase()`），不再信任外部输入，包含逐字符映射与长度展开（如 U+0130 → `i`+U+0307）。SD-01 §3.3 同步改为 Rust 完整小写语义。永久回归扩展 V-03：`İ.txt` + `i\u0307.txt` 文件对、`İdir/` + `i\u0307dir/` 目录对均 `inner-verify` 具名拒绝；新增 `V-03 Unicode full lowercase input collision is rejected before staging` 校验实际 InputDir 的两个冲突文件在 prepare 阶段被拒且不产生输出；目录正例加入 `payload/中文 目录/`。
+
+显式预构建：在 `43ca357` 上运行 `node scripts/prepare-payload-tools.mjs --out D:/autostack/plan-artifacts/plan-005/prep-f4b`（`prep-f4` 的失败构建保留为编译失败证据，不用于测试），通过 residency 门禁等待后成功；外层 build wall `99,765.287 ms`，占用等待 `18,346.816 ms`（分别记录，不含在测试内），A2R proof 打包器/索引器均 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`；新打包器 SHA-256 `cf0503519f71c02173a61c464d6ab7713802bccfeeb4ee6c7d3e28ef35e529a8`，收据 SHA-256 `7fbd34c55650e381336c6e70609d07f76aa98b3b732843ff156f25f92b1d7a57`，Core 仍 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`。收据 `git_revision=43ca357…`。
+
+验证（`43ca357`，测试体零编译）：统一命令 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` → **23/23 pass**（18 新增 + 5 既有；0 fail/skip/cancel，TAP `duration_ms 56972.7767 ms`；外层 wall `57046.136 ms`，占用门禁等待 `1918.387 ms` 单列，`PACS_TEST_ROOT` 在树外预建）。18 个新增用例均有 `elapsed_ms`，最大 `7023.132 ms`（V-02 registry IDs），对应 TAP `duration_ms 7029.8127 ms`，全部 ≤10.000 s；F-4 相关：`V-03 inner non-ASCII and dir-vs-file...` elapsed `3401.371 ms` / TAP `3402.8161 ms`，新增 `V-03 Unicode full lowercase input collision...` elapsed `506.982 ms` / TAP `508.5349 ms`。逐例耗时与原始 TAP 在 `D:/autostack/plan-artifacts/plan-005/f4-tests/timings.jsonl`、`unified.tap`、`summary.json`；本轮此前复核者报告的 `V-03 outer` `missing lower_path` 失败在该次稳定工作树上重跑通过（当前实现已不使用该中间字段）。清理由各用例 `t.after` 内计入，不另虚构分项。
+
+独立 F-4 反例重放：在修复后的 `prep-f4b` 上重跑复核者 `probe-unicode.mjs`（新 scratch `.../f4-tests/probe-unicode-f4`）→ `-VerifyOnly` **exit 1** `inner-verify: check-inner failed: duplicate or case-conflicting archive path: payload/i̇.txt`；真实 A2R 索引器 + `publishIndex` + Core `install catalog` exit 0，`install alpha-app --yes` 仍 exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`。两侧一致拒绝，F-4 关闭；本轮探针 wall `1512.9411 ms`，原始结果在 `.../f4-tests/probe-unicode-f4/probe-result.json`。历史 `prep-repair`、旧统一测试与旧评审计时不用于本提交。
 
 ## 10. 待澄清事项
 
