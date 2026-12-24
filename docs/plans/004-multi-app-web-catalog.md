@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-004
-status: drafting
+status: executing
 feature_name: AutoPacs 多应用官网与逐包对账
 author: [Codex]
 created_at: 2026-12-24
@@ -96,6 +96,8 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 ## 9. 复审记录
 
 2026-12-24 · stage: new · PLAN-004 r1 · outcome: pass · next: work T-01。依据 §4 所列设计、第一阶段路线和 AutoPacs `bc7910f`、AutoMan `ab21959`。立项完成，实施与独立复审待执行。
+
+2026-12-24 · stage: work · PLAN-004 r1 · outcome: in_progress · T-01 开始。任务树 `D:/autostack/.wt/pacs-004/auto-pacs`，分支 `codex/plan-004-multi-app-web-catalog`，基线 `caed96b`。依赖基线：AutoMan `ab21959`、AutoUI `e24eec1c9`。
 
 ## 10. 待澄清事项
 
