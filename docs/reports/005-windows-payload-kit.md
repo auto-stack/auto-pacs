@@ -1,7 +1,7 @@
 # PLAN-005 交付报告：Windows x64 用户级应用公共打包工具
 
 - 交付日期：2026-12-24
-- 状态：已合入、归档并清理（公共打包工具、规范与文档交付；未上传、签发或部署，真实 AutoEdit 发行留由 [006](../plans/006-auto-edit-pilot.md) 跟踪）
+- 状态：已合入、归档并清理（公共打包工具、规范与文档交付；交付当时未上传、签发或部署，真实 AutoEdit 发行后续已由 [006](../plans/archived/006-auto-edit-pilot.md) 完成，见 [006 交付报告](006-auto-edit-pilot.md)）
 - 关联计划：[005 Windows 公共打包工具](../plans/archived/005-windows-payload-kit.md)
 - 独立终审：[005 Windows x64 用户级应用公共打包工具 · 独立终审](../reviews/005-windows-payload-kit.md)（`review_scope: final`，最新 r3 `pass`；`reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`，docs-only 复审提交 `625165e`）
 - 规范增量：SD-01 → [Windows x64 用户级公共载荷规范](../specs/software/windows-payload.md)

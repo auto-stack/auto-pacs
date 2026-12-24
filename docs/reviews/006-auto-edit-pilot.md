@@ -19,7 +19,7 @@
 
 | 项目 | 身份与核对 |
 |---|---|
-| 权威 Plan | 本工作树的 [PLAN-006 r1](../plans/006-auto-edit-pilot.md)；批准语义基线是 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` 上的 r1 §1–§7 与规范增量。相对该基线，本分支对 Plan 的改动只有状态/任务勾选、执行回执；§0–§8 的语义与验收文字未改 |
+| 权威 Plan | 本工作树的 [PLAN-006 r1](../plans/archived/006-auto-edit-pilot.md)；批准语义基线是 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` 上的 r1 §1–§7 与规范增量。相对该基线，本分支对 Plan 的改动只有状态/任务勾选、执行回执；§0–§8 的语义与验收文字未改 |
 | 工作树 / 分支 | `D:/autostack/.wt/pacs-006/auto-pacs` / `codex/plan-006-auto-edit-pilot` |
 | 基线 / 候选提交 | base 与 merge-base 均为 `aca3b25b693ba21fff40e02cab3ffc4432966e5f`；入口和写 Review 前 `git rev-parse HEAD` 均为 `f0a3ec6ca2915b13ce267c84719836d62b5019bf`，tree `450740224542a59ee70c1d781f72c47149fb0dd6`，`git status --porcelain` 为空 |
 | 依赖 | `depends_on: [PLAN-004, PLAN-005]`，两项均已交付归档；按 Plan §5 使用其打包、官网与索引契约。产品依赖为 AutoEdit 发布 tag `v0.5.1` / 提交 `ed7b47844e54f8111a08115c3eebecad3ae11cf8` 与已发布的 AutoScape `0.1.0` |
@@ -115,7 +115,7 @@
 
 | 项目 | 身份与核对 |
 |---|---|
-| 权威 Plan / 语义基线 | 仍是本工作树 [PLAN-006 r1](../plans/006-auto-edit-pilot.md)，语义基线仍为 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` 上的 §1–§7；r2 未改任何 Plan 语义、AC 或规范增量。修复只在先前已批准的 T-05/V-04 保留与测试义务内。 |
+| 权威 Plan / 语义基线 | 仍是本工作树 [PLAN-006 r1](../plans/archived/006-auto-edit-pilot.md)，语义基线仍为 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` 上的 §1–§7；r2 未改任何 Plan 语义、AC 或规范增量。修复只在先前已批准的 T-05/V-04 保留与测试义务内。 |
 | 工作树 / 分支 / base | `D:/autostack/.wt/pacs-006/auto-pacs` / `codex/plan-006-auto-edit-pilot` / base 与 merge-base 均 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` |
 | 冻结候选 | 入口 `HEAD` 与写本 Review 前均为 `cce98b124c9ef54e7a88001f97b6f84d84d26d97`；tree `bdafe41559312658e975b78e7bf09453ad28fa9f`。入口与读文件后 `git status --porcelain` 均为空；修复提交时间 `01:34:50`，冻结 receipt `01:41:00`（+08:00）。 |
 | 修复 delta | `80c7e30` 相对首次受审提交只改 4 个实现/测试文件：[release-baseline.mjs](../../scripts/release-baseline.mjs)、[冻结 seq1 fixture](../../test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json)、[release-baseline.test.mjs](../../test/release-baseline.test.mjs)、[website-reconciliation.test.mjs](../../test/website-reconciliation.test.mjs)。没有改 catalog、官网源码、构建、发布产物、线上部署或 `indexer/`。`cce98b1` 相对 `80c7e30` 仅改 Plan receipt。 |

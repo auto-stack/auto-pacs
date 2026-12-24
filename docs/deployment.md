@@ -34,3 +34,35 @@ DNS 在 `auto-lang.cn` 下增加 `pacs` 的 A 记录，值为 `112.74.45.241`。
 - `/v1/stable/index.json` 以 JSON 原样返回正式签名索引，`/v1/preview/index.json` 保留历史预览快照。
 - 网页目录、逐页对账规则与跨仓边界见 [web-catalog.md](specs/web-catalog.md)。
 - 原官网 `https://auto-lang.cn/` 继续正常访问。
+
+## 双产品回读（PLAN-006 示例）
+
+2026-12-25 的正式 stable sequence 2 同时发布 `auto-scape@0.1.0` 与 `auto-edit@0.5.1`，序列 2 的 `official-20261223` 签名索引 payload SHA-256 为 `a7f784b799451a6b96ae20de4ce10b9d2ec0a07ef861daf80739d60ab1c1478d`（envelope SHA-256 `d24513e96ea58836d28e67a8ad0becf2281670234e6a551af4202fb7507ccef5`）。
+
+发布后用官方公钥回读真实索引和两个 Release 附件，确认序号、签名、长度和摘要：
+
+```powershell
+node scripts/publish-index.mjs verify `
+  --url https://pacs.auto-lang.cn/v1/stable/index.json `
+  --key-id official-20261223 `
+  --public-key catalog/official-public-key.pem
+```
+
+预期 JSON 的 `sequence` 为 2，`assets` 同时包含 `auto-edit@0.5.1`（17,204,564 B）与 `auto-scape@0.1.0`（55,808,897 B）及各自真实摘要。随后在新建的隔离 profile/应用根中走真实安装、inventory 和安装后 launcher 启动；不要设置 `fixture_index`、`fixture_archives` 或复用旧 profile：
+
+```powershell
+pwsh -NoProfile -File test/auto-edit-pilot.ps1 -Mode Published `
+  -EvidenceDir D:/autostack/plan-artifacts/plan-006/t07/published-runs
+```
+
+更新的候选在正式切换前，还要先用官方公钥验证上一受信签名快照，并核对它的每个旧记录在新候选与新签名快照中按 id/version/os/arch 四元组仍存在且完整字段未变；`-Mode Baseline` 的 `-Baseline`、`-SignedSnapshot`、`-Candidate`、`-PublicKey`、`-KeyId`、`-ReviewedArtifact` 需要显式指向本次冻结输入：
+
+```powershell
+pwsh -NoProfile -File test/auto-edit-pilot.ps1 -Mode Baseline `
+  -Baseline <上一受信签名快照.json> -SignedSnapshot <新签名快照.json> `
+  -Candidate <审核后的新候选.json> -ReviewedArtifact <本次新增 artifact.json> `
+  -PublicKey catalog/official-public-key.pem -KeyId official-20261223 `
+  -EvidenceDir D:/autostack/plan-artifacts/plan-006/t05/baseline-runs
+```
+
+旧 AutoScape 记录的地址、入口、运行时或其它字段变异，或旧记录被同时从候选与快照删除，都必须具名失败；未被审核的新增项和同版换摘要同样失败。正式签名私钥仍只保存在发布环境，不写入仓库或站点。

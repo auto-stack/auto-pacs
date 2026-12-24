@@ -1,7 +1,7 @@
 # PLAN-004 交付报告：AutoPacs 多应用官网与逐包对账
 
 - 交付日期：2026-12-24
-- 状态：已合入并归档（代码、规范与文档交付；未部署；多应用正式上线与 006 试点仍由 [006](../plans/006-auto-edit-pilot.md) 跟踪）
+- 状态：已合入并归档（代码、规范与文档交付；交付当时未部署；后续多应用正式上线与 AutoEdit 试点已由 [006](../plans/archived/006-auto-edit-pilot.md) 完成，见 [006 交付报告](006-auto-edit-pilot.md)）
 - 关联计划：[004 多应用官网](../plans/archived/004-multi-app-web-catalog.md)
 - 独立终审：[004 多应用官网与逐包对账 · 独立终审](../reviews/004-multi-app-web-catalog.md)（`review_scope: final`，`pass`，0 阻断 finding）
 - 规范增量：SD-01、SD-02 → [网页目录规范](../specs/web-catalog.md)

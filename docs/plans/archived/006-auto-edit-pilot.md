@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-006
-status: reviewed
+status: archived
 feature_name: AutoEdit 首次发行与 AutoScape 共存验收
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-25
 plan_revision: 1
 depends_on: [PLAN-004, PLAN-005]
-current_step: 8
+current_step: 9
 total_steps: 9
 supersedes_spec_components: []
 new_spec_components: []
@@ -34,8 +34,8 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 ## 4. 需求分析与背景调查
 
-- 依据[设计 §3](../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)、[签名索引 v1](../specs/software/official-release-index.md)、[官网契约](../specs/web-catalog.md)、[安装提供方](../../../auto-man/docs/specs/software/install-provider.md)和[调研结果](../../../auto-man/docs/reports/2026-12-24-auto-pacs-multi-app.md)。AutoPacs `bc7910f`、AutoMan `ab21959` 为调研基线。既有索引序号 1 和 AutoScape 0.1.0 只作参照，签发前重新读回有效基线。
-- AutoEdit `2233dac` 已合入 [034、035](../../../auto-edit/docs/strategy/004-m5-m9-roadmap.md)。[清单](../../../auto-edit/specs/auto-edit/pac.at#L14)为 1.0.0，最近本地标签 v0.5.0。保留两者原义，首个 Pacs 版本由产品维护者确认。[旧脚本](../../../auto-edit/tools/portable/build_portable.py#L239)能选择复用生成物，试点必须独立重新生成。当前 036、037 的源码和构建目录不交叉写入。
+- 依据[设计 §3](../../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../../roadmaps/auto-pacs-roadmap.md#phase-1)、[签名索引 v1](../../specs/software/official-release-index.md)、[官网契约](../../specs/web-catalog.md)、[安装提供方](../../../../auto-man/docs/specs/software/install-provider.md)和[调研结果](../../../../auto-man/docs/reports/2026-12-24-auto-pacs-multi-app.md)。AutoPacs `bc7910f`、AutoMan `ab21959` 为调研基线。既有索引序号 1 和 AutoScape 0.1.0 只作参照，签发前重新读回有效基线。
+- AutoEdit `2233dac` 已合入 [034、035](../../../../auto-edit/docs/strategy/004-m5-m9-roadmap.md)。[清单](../../../../auto-edit/specs/auto-edit/pac.at#L14)为 1.0.0，最近本地标签 v0.5.0。保留两者原义，首个 Pacs 版本由产品维护者确认。[旧脚本](../../../../auto-edit/tools/portable/build_portable.py#L239)能选择复用生成物，试点必须独立重新生成。当前 036、037 的源码和构建目录不交叉写入。
 - 004、005 的交付结果是最终集成依赖。T-01、T-02 可提前开展。004、005 都切入后冻结整组提交。只在 AutoPacs 维护本计划、集成测试和候选，产品仓使用独立固定检出构建。若需修复产品或生成器，交对应维护者处理并换用修复后的固定提交重新验证。
 - 当前授权为设计、产品登记与立项。未包含对外上传、打标签、正式签发或部署授权。工作阶段可构造隔离样本，在获得相应发布授权后由受权发布者执行外部步骤。Store 无远端不影响双包交付。
 
@@ -45,18 +45,18 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 从固定提交在全新目录运行 `python tools/portable/build_portable.py --regen --ts off`。核对生成来源为本轮构建，禁用旧工作区覆盖，保存工具与依赖版本、构建日志和可执行文件摘要。首选脚本默认的 `ts-off`。若独立 EXE 所需资源或功能缺失，记录缺口并先修正构建，禁止改用开发入口冒充发行物。
 
-将 `dist/portable/auto-edit.exe` 和实际依赖资源放入单独输入目录。按 [005 §5.1](archived/005-windows-payload-kit.md) 准备元数据，含 `auto-edit`、`AutoEdit`、产品摘要、确认的版本、完整提交、核准的 GitHub 仓库、固定 tag、`auto-edit.exe` 和实测运行时。用 `scripts/package-windows.ps1` 组包，再用 `-VerifyOnly` 验证。冻结输出 ZIP 的原始字节。
+将 `dist/portable/auto-edit.exe` 和实际依赖资源放入单独输入目录。按 [005 §5.1](005-windows-payload-kit.md) 准备元数据，含 `auto-edit`、`AutoEdit`、产品摘要、确认的版本、完整提交、核准的 GitHub 仓库、固定 tag、`auto-edit.exe` 和实测运行时。用 `scripts/package-windows.ps1` 组包，再用 `-VerifyOnly` 验证。冻结输出 ZIP 的原始字节。
 
 ### 5.2 首装、发布与恢复
 
 1. 在隔离目录用专用测试身份、真实两份 ZIP 和相同 Core 经过目录、计划、安装、启动与盘点全程。测试配置和正式公钥配置分开。验收使用临时文档副本，保存前后记录字节、摘要和程序退出状态。
 2. 本地预演只使用独立的白名单、候选、测试钥和站点目录。核对 `catalog/products.json` 的登记不会给 Store、AutoInput 等尚未准入的产品发放安装动作。新增 `test/auto-edit-pilot.ps1` 的基线检查，先验证上一签名快照，按四元组核对其中每项在新候选和新快照中仍存在且内容未变，另有本次审核的 AutoEdit。现有 `assertTransition` 仅检查交集，不能单独证明旧记录完整。模拟多余项、同版本换包、附件不符、解包失败和站点串页。
 3. 受权发布者确认最终标签指向实际构建提交，把同一 ZIP 和摘要上传到 AutoEdit Release。匿名回读后以批准的真实仓库 URL 更新 `catalog/approved-repositories.json`，将 `artifact.json` 并入 `catalog/stable-candidate.json`。保留当时线上完整集合和 AutoScape 身份、下载地址、摘要。若基线发生变化，重新合并、复核及签发，不能以空输出绕过旧快照比较。
-4. 按[发布流程](../../README.md#发布和读回)生成更高序号的新快照，显式用 `-IndexFile` 构建同批页面，保留原预览入口。切换前重新读回正式基线并执行差集检查，确认其未变化。官网对账与制品复核通过后按[部署说明](../deployment.md)切换。未切换的失败保留旧入口。已被客户端接受的新快照需要撤回时，用更高序号重签纠正后的集合并重建页面。公开失败留在执行中，记录当前真实发布状态。
+4. 按[发布流程](../../../README.md#发布和读回)生成更高序号的新快照，显式用 `-IndexFile` 构建同批页面，保留原预览入口。切换前重新读回正式基线并执行差集检查，确认其未变化。官网对账与制品复核通过后按[部署说明](../../deployment.md)切换。未切换的失败保留旧入口。已被客户端接受的新快照需要撤回时，用更高序号重签纠正后的集合并重建页面。公开失败留在执行中，记录当前真实发布状态。
 
 ### 规范增量
 
-本计划复用 001、002、004、005 的合同，新增产品数据、集成证据和发行操作记录，无新增协议或规范增量。归档时补充 [部署说明](../deployment.md) 中的双产品回读示例，在路线登记实际提交、序号和验收范围。
+本计划复用 001、002、004、005 的合同，新增产品数据、集成证据和发行操作记录，无新增协议或规范增量。归档时补充 [部署说明](../../deployment.md) 中的双产品回读示例，在路线登记实际提交、序号和验收范围。
 
 ## 6. 测试设计
 
@@ -79,7 +79,7 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 ## 8. 执行步骤
 
-拟使用 `D:/autostack/.wt/pacs-006/auto-pacs` 和分支 `codex/plan-006-auto-edit-pilot`。产品、工具链在同组独立的固定检出或明确的版本化工具路径解析，禁止复用活跃开发工作区里的生成目录。依 [工作约定](../../AGENTS.md) 在主检出登记进度，实施、复审和合入依次使用同一专树，证据留树外。若启用任务跟踪器，按 T 编号、阶段、依赖和验收证据登记。
+拟使用 `D:/autostack/.wt/pacs-006/auto-pacs` 和分支 `codex/plan-006-auto-edit-pilot`。产品、工具链在同组独立的固定检出或明确的版本化工具路径解析，禁止复用活跃开发工作区里的生成目录。依 [工作约定](../../../AGENTS.md) 在主检出登记进度，实施、复审和合入依次使用同一专树，证据留树外。若启用任务跟踪器，按 T 编号、阶段、依赖和验收证据登记。
 
 - [x] T-01 `owner_stage: work` 可先行。核准 AutoEdit 来源和版本，检查 036、037 并行边界，冻结源码组、实际运行时与隔离环境，V-01 / AC-01。完成：版本 0.5.1/tag v0.5.1 由用户确认；固定检出与生成器/运行时修复、便携构建、V-01 证据见 §9。
 - [x] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。完成：fresh `--regen --ts off` 构建、单 EXE 资源/运行时核对与隔离 V-01。
@@ -89,7 +89,7 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 - [x] T-06 `owner_stage: work` 依赖 T-05 和实际发布授权。受权发布者上传并核对附件，更新批准仓库及候选，签发新快照并对账，切换前复验线上基线与旧项差集后部署，V-04、V-05 / AC-03、AC-04。完成：GitHub Release v0.5.1、官方 seq2 签发与网站部署。
 - [x] T-07 `owner_stage: work` 依赖 T-06。重新从公开入口执行 V-05，记录命令、真实版本、两应用运行结果与失败处理，汇总 AC-01–AC-04。完成：Published 28/28 与浏览器 20/20，公开回读与双应用实装。
 - [x] T-08 `owner_stage: review` 依赖 T-07。独立复核候选提交、实际网页、签名快照和双包验收，问题退原专树修复，AC-01–AC-04。完成：`cce98b1` r2 final pass。
-- [ ] T-09 `owner_stage: merge` 依赖 T-08 通过。核实上传与仓内归档身份一致，更新部署说明、路线和报告，按工作树守卫规则清理并记录最终计数。
+- [ ] T-09 `owner_stage: merge` 依赖 T-08 通过。核实上传与仓内归档身份一致，更新部署说明、路线和报告，按工作树守卫规则清理并记录最终计数。进行中：reviewed `cce98b1` → `main` ff-only `9c587eb`，报告/归档/路线与部署说明已落盘；工作树/分支/scratch 清理与最终回执待完成。
 
 ## 9. 复审记录
 
@@ -178,11 +178,13 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-25 · stage: work · outcome: in_progress（T-06/T-07 实际发布回读通过；待独立复审/合入）。专树提交 `4c95c18` 增 `auto-edit-pilot.ps1 -Mode Published` 与 runner `published`：纯正式 trust（只含 key_id/public_key_b64，断言无 fixture_index/fixture_archives）、fetch `https://pacs.auto-lang.cn/v1/stable/index.json` 用官方公钥 verifyIndex 且 `isDeepStrictEqual` 官方候选、真实 Core 从公开快照安装两包、inventory/回执/manifest/launcher 检查、live preview 与详情页 HTTP 可达。**PUBLISHED PASS checks=28/28**，运行树 `plan-006/t07/published-runs/published-2026-12-24T17-13-18-709Z-16572/result.json`，日志 `t07/published-latest.log`：live stable 验签 seq2/key official-20261223；fresh profile `.../profile` 无 fixture；真实下载并安装 AutoEdit 0.5.1（receipt archive_sha 464b3f69…）+ AutoScape 0.1.0（6cf4b884…），source/index_url 为公开 HTTPS；新进程 inventory 双版本；经安装后 bin launcher 启动 AutoEdit（Running with Iced backend + bench_ws_loaded）和 AutoScape（进程存活4s）。网站：`build-website.ps1` 以 t06 signed seq2 + 原 preview 字节+官方 key/trust/candidate+A2R auto/auto-ui-tool 构建 exit0，dist `t06/site-build/auto-pacs-f8a93919-aa35-43ff-b62b-d4c44725f668/dist`，reconciliation schema auto-pacs-reconciliation/2 sequence2 key official-20261223 artifact_count2 product_count2 payload a7f784b7… envelope d24513e9… preview 64d2b4cd… verified_files9；dist stable 与 t06/signed 逐字节、preview 与部署前 live 逐字节一致，两详情页存在。部署前再次回读 live stable 与已审核 baseline sha 一致；`scripts/deploy-website.ps1 -DistDir ...` exit0，服务器 active release `c36bf72e23ea54345fc961ffb3b96dfa3c5654a8d79358a84bb2650d8ab77067`（`t06/deploy-website.log`）。post-deploy 官方 `publish-index.mjs verify --url live --key-id official-20261223 --public-key catalog/official-public-key.pem` exit0：sequence2、payload a7f784b7…，资产各自真实下载 bytes/sha 匹配（`t06/live-after/verify-live-index.log`）；live stable 2353B 等于 signed、preview 1460B 等于部署前原字节；首页/auto-edit/auto-scape 页 HTTP200。**普通浏览器（Playwright headless Microsoft Edge）BROWSER PASS checks=20/20**（`t07/browser-live-result.json`、`browser-live.log`）：真实 https 首页渲染且仅 AutoEdit/AutoScape 两行并链接两详情；AutoEdit 详情 title `AutoEdit · AutoPacs`、page binding auto-edit、h1 AutoEdit、安装命令 `auto install auto-edit`、checksum=464b3f69…、下载URL=发布URL、版本 v0.5.1、无额外运行时；AutoScape 详情 v0.1.0、checksum=6cf4b884…、下载URL/两项运行时正确；无 pageerror。截图 `t07/live-home.png`、`t07/live-auto-edit.png`、`t07/live-auto-scape.png`。V-05/AC-04 范围按公开真实入口通过；下一步 T-08 独立复审。
 
-2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: needs_fix · reviewed_commit: `f0a3ec6ca2915b13ce267c84719836d62b5019bf` · next: work 修复 F-01/F-02 后复审 T-08，暂不合入。独立终审者 `reviewer-006`（fresh context，未参与实现，同树只读检查、仅写文档）。F-01：冻结树指定 Node 回归 14/20，release-baseline 的 4 项因当前 seq2 候选已有 AutoEdit 后又克隆追加而重复身份，website-reconciliation 的 2 项仍假设正式候选只有 AutoScape；T-05 的 20/20 记录早于正式候选更新。F-02：基线保留只校验四元组与 bytes/sha，旧记录的 entrypoint/url 等可被同时改写而仍被接受。AC-03/V-04 未成立；AC-01/02/04 的证据、实测与限制见[正式 Review](../reviews/006-auto-edit-pilot.md)。受影响 T-05 重开，其余历史回执保留。
+2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: needs_fix · reviewed_commit: `f0a3ec6ca2915b13ce267c84719836d62b5019bf` · next: work 修复 F-01/F-02 后复审 T-08，暂不合入。独立终审者 `reviewer-006`（fresh context，未参与实现，同树只读检查、仅写文档）。F-01：冻结树指定 Node 回归 14/20，release-baseline 的 4 项因当前 seq2 候选已有 AutoEdit 后又克隆追加而重复身份，website-reconciliation 的 2 项仍假设正式候选只有 AutoScape；T-05 的 20/20 记录早于正式候选更新。F-02：基线保留只校验四元组与 bytes/sha，旧记录的 entrypoint/url 等可被同时改写而仍被接受。AC-03/V-04 未成立；AC-01/02/04 的证据、实测与限制见[正式 Review](../../reviews/006-auto-edit-pilot.md)。受影响 T-05 重开，其余历史回执保留。
 
-2026-12-25 · stage: work · PLAN-006 r1 · outcome: execution_done（独立终审 needs_fix 的 F-01/F-02 已修复并重测，待 T-08 再复审）· worktree `D:/autostack/.wt/pacs-006/auto-pacs` 分支 `codex/plan-006-auto-edit-pilot` · 修复提交 `80c7e301198936c90ae46c13c3801cbb64a2f598`（基于终审绑定 `f0a3ec6…`/docs-only `00629f3…`）· 关联 T-05/T-08、AC-03/V-04。F-01：新增冻结真实 seq1-only AutoScape candidate fixture `test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json`；`test/release-baseline.test.mjs` 不再读可变 catalog，`test/website-reconciliation.test.mjs` 的两个单产品断言改用冻结 fixture，另增当前官方 seq2 两产品回读断言。目标四文件 `node --test --test-reporter=tap test/release-baseline.test.mjs test/index-signature.test.mjs test/publish-index.test.mjs test/website-reconciliation.test.mjs`（真实 A2R indexer env）在修复提交 **exit0 tests23/pass23/fail0/skip0/cancel0，duration876.6231ms**，日志 `plan-006/t08/repair/node-targeted.tap`。F-02：`assertBaselineRetained` 改为 `canonical` 完整旧记录逐字段相等，changed fields 报错；`assertReviewedReleaseTransition` 与 `assertTransition` 对旧记录都先过该保留检查；永久反例测试覆盖 candidate 与签名快照同时改旧 AutoScape 的 title/entrypoint/url/runtime_requirements 时两者拒绝。005 payload 回归在同一修复提交 `node --test --test-reporter=tap test/windows-payload.test.mjs` **exit0 tests18/pass18/fail0，duration54605.7032ms，最慢单例4682.475ms（<10s guard）**，日志 `t08/repair/windows-payload.tap`。门禁声明：目标回归启动前有其他计划 auto-ui/cargo/rustc 活跃；payload 启动前 cargo/rustc 已退出，但其他计划长期 `auto-ui-tool` 进程仍在（`t08/repair/occupancy-before-payload.txt`），并非完全 idle；在此环境所有用例均低于10s守卫且全绿。修复候选 tracked tree clean；未改实现后主检、未推送/改线上，未合入/归档；请独立 reviewer 对 `80c7e30` 做 new review。历史 needs_fix 终审见 [reviews/006](../reviews/006-auto-edit-pilot.md)。
+2026-12-25 · stage: work · PLAN-006 r1 · outcome: execution_done（独立终审 needs_fix 的 F-01/F-02 已修复并重测，待 T-08 再复审）· worktree `D:/autostack/.wt/pacs-006/auto-pacs` 分支 `codex/plan-006-auto-edit-pilot` · 修复提交 `80c7e301198936c90ae46c13c3801cbb64a2f598`（基于终审绑定 `f0a3ec6…`/docs-only `00629f3…`）· 关联 T-05/T-08、AC-03/V-04。F-01：新增冻结真实 seq1-only AutoScape candidate fixture `test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json`；`test/release-baseline.test.mjs` 不再读可变 catalog，`test/website-reconciliation.test.mjs` 的两个单产品断言改用冻结 fixture，另增当前官方 seq2 两产品回读断言。目标四文件 `node --test --test-reporter=tap test/release-baseline.test.mjs test/index-signature.test.mjs test/publish-index.test.mjs test/website-reconciliation.test.mjs`（真实 A2R indexer env）在修复提交 **exit0 tests23/pass23/fail0/skip0/cancel0，duration876.6231ms**，日志 `plan-006/t08/repair/node-targeted.tap`。F-02：`assertBaselineRetained` 改为 `canonical` 完整旧记录逐字段相等，changed fields 报错；`assertReviewedReleaseTransition` 与 `assertTransition` 对旧记录都先过该保留检查；永久反例测试覆盖 candidate 与签名快照同时改旧 AutoScape 的 title/entrypoint/url/runtime_requirements 时两者拒绝。005 payload 回归在同一修复提交 `node --test --test-reporter=tap test/windows-payload.test.mjs` **exit0 tests18/pass18/fail0，duration54605.7032ms，最慢单例4682.475ms（<10s guard）**，日志 `t08/repair/windows-payload.tap`。门禁声明：目标回归启动前有其他计划 auto-ui/cargo/rustc 活跃；payload 启动前 cargo/rustc 已退出，但其他计划长期 `auto-ui-tool` 进程仍在（`t08/repair/occupancy-before-payload.txt`），并非完全 idle；在此环境所有用例均低于10s守卫且全绿。修复候选 tracked tree clean；未改实现后主检、未推送/改线上，未合入/归档；请独立 reviewer 对 `80c7e30` 做 new review。历史 needs_fix 终审见 [reviews/006](../../reviews/006-auto-edit-pilot.md)。
 
-2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: pass · reviewed_commit: `cce98b124c9ef54e7a88001f97b6f84d84d26d97`（代码修复 `80c7e30`）· next: merge T-09。独立终审者 `reviewer-006`（未参与实现/修复，同树独立复核、只写文档）关闭 F-01/F-02：新冻结 seq1 fixture 与官方签名快照整份 `isDeepStrictEqual`，四项 Node 在当前提交 exit0 **23/23**（TAP 633.5321ms，wall 697.857ms）；完整旧记录保留的五字段同时修改反例均被 `assertReviewedReleaseTransition`/`assertTransition` 具名拒绝，真实 seq1→seq2 与键序对照正例通过，官方 `-Mode Baseline` exit0 **6/6**。AC-01–AC-04 通过；记录中 `80c7e30` 的 payload 为 18/18、最长 4.682475s，但其他计划长驻 UI worker 仍在，并非完全 idle；本轮未重跑 payload 计时，残余占用限制 NB-R2-1 及全部实测、证据地图、限制和 merge 门见[正式 Review](../reviews/006-auto-edit-pilot.md)。Plan 转 `reviewed`、`current_step: 8`，T-05 恢复完成、T-08 勾选，T-09 尚未执行。
+2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: pass · reviewed_commit: `cce98b124c9ef54e7a88001f97b6f84d84d26d97`（代码修复 `80c7e30`）· next: merge T-09。独立终审者 `reviewer-006`（未参与实现/修复，同树独立复核、只写文档）关闭 F-01/F-02：新冻结 seq1 fixture 与官方签名快照整份 `isDeepStrictEqual`，四项 Node 在当前提交 exit0 **23/23**（TAP 633.5321ms，wall 697.857ms）；完整旧记录保留的五字段同时修改反例均被 `assertReviewedReleaseTransition`/`assertTransition` 具名拒绝，真实 seq1→seq2 与键序对照正例通过，官方 `-Mode Baseline` exit0 **6/6**。AC-01–AC-04 通过；记录中 `80c7e30` 的 payload 为 18/18、最长 4.682475s，但其他计划长驻 UI worker 仍在，并非完全 idle；本轮未重跑 payload 计时，残余占用限制 NB-R2-1 及全部实测、证据地图、限制和 merge 门见[正式 Review](../../reviews/006-auto-edit-pilot.md)。Plan 转 `reviewed`、`current_step: 8`，T-05 恢复完成、T-08 勾选，T-09 尚未执行。
+
+2026-12-25 · stage: merge · PLAN-006 r1 · outcome: prepared+landed+canonical_verified+archived（cleaned pending）· worktree `D:/autostack/.wt/pacs-006/auto-pacs` 分支 `codex/plan-006-auto-edit-pilot`，base `aca3b25…`，最终 reviewed candidate `cce98b1…`（实现修复 `80c7e30…`），独立复审 docs-only `9c587eb…`；`main` 以 `--ff-only` 从 `aca3b25…` 快进到 `9c587eb…`（离线 `git merge --ff-only` exit0），交付树 12 files/1285 insertions/27 deletions。canonical_verified：main 交付代码、tests、catalog、review 与具名 reviewed 候选一致；官方 tag/release/资产摘要/live stable 字节与报告/Review 身份复核一致。archived：`git mv docs/plans/006-auto-edit-pilot.md docs/plans/archived/006-auto-edit-pilot.md`，frontmatter status archived；新增 `docs/reports/006-auto-edit-pilot.md`，补 `docs/deployment.md` 双产品回读示例并更新 roadmap/design/004/005 报告入站和状态；所有修改 markdown 的本地相对链接检查 0 bad、无旧 `plans/006-auto-edit-pilot.md` 入站。归档/报告/路线/deployment 作为同一 docs-only closeout 提交；工作树、已合入分支、空 group 与 plan-owned scratch 清理将在 guard 后执行并写 cleaned 回执，对应最终提交在清理回执中登记。
 
 ## 10. 待澄清事项
 

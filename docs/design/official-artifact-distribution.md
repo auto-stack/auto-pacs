@@ -13,7 +13,7 @@
 
 M1 已采用 `/v1/stable/index.json` 作为机器入口。该地址返回单份签名封装，绑定原始索引字节与签名；浏览器访问根路径进入目录。索引按渠道记录序号，同序号仅接受同一份有效负载。发布前验证完整制品，新快照可完整读取后再替换渠道当前快照。签发后可核对序号、摘要、提交和 Release 附件身份。签名信任失败保持已安装应用可用。
 
-AutoScape 0.1.0 Windows x64 已完成签名索引、CLI 和官网交付。现有索引与 CLI 可以容纳多个产品；PLAN-004 已交付多产品官网构建：按产品 ID 计数、按与 CLI 一致的语义版本选择默认制品、显示完整运行时声明并逐页对账，保留历史版本的核对。多应用试点见[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)。PLAN-005 已交付 Windows x64 公共打包工具（`scripts/package-windows.ps1`、Auto 规则与 `-VerifyOnly`），固定输入生成包内清单、ZIP、摘要和单项记录；真实 AutoEdit 的构建、共存验收与发布仍由 [PLAN-006](../plans/006-auto-edit-pilot.md) 跟踪。
+AutoScape 0.1.0 与 AutoEdit 0.5.1 的 Windows x64 制品均已完成签名索引、CLI 和官网交付；2026-12-25 上线官方 stable sequence 2，官网目录同批显示两产品。现有索引与 CLI 可以容纳多个产品；PLAN-004 已交付多产品官网构建：按产品 ID 计数、按与 CLI 一致的语义版本选择默认制品、显示完整运行时声明并逐页对账，保留历史版本的核对。多应用试点见[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)。PLAN-005 已交付 Windows x64 公共打包工具（`scripts/package-windows.ps1`、Auto 规则与 `-VerifyOnly`），固定输入生成包内清单、ZIP、摘要和单项记录；[PLAN-006](../plans/archived/006-auto-edit-pilot.md) 已完成 AutoEdit 的真实构建、公开 GitHub Release、同根安装/启动、官网对账与上线回读，并保留 AutoScape 原记录与入口。
 
 ## 2. 首版页面
 

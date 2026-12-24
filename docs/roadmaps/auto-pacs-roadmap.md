@@ -2,7 +2,7 @@
 
 2026-12-24 · 第 2 版 · [设计](../design/official-artifact-distribution.md#multi-app) · [产品登记](../../catalog/products.json)
 
-**已交付**　AutoScape 的 Windows x64 制品、稳定签名索引、安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
+**已交付**　AutoScape 0.1.0 与 AutoEdit 0.5.1 的 Windows x64 制品、稳定签名索引（sequence 2，`official-20261223`）、安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
 
 ## M1 · 单产品基线
 
@@ -13,19 +13,21 @@
 | [003 官网软件目录](../plans/archived/003-auto-pacs-web-catalog.md) | **已交付并归档（2026-12-23）**。`auto-pacs` `main` `2b0a1c9` 上线正式目录（`1acb0f0a...`），`auto-lang` `master` `a2b896c303` 接入顶栏入口（`20261223-a2b896c303`）；网页、签名索引与真实 CLI 指向同一份正式发布。 | 已满足（001、002 均已归档，M1 闭合）。 |
 
 <a id="phase-1"></a>
-## 第一阶段 · 从一个可安装应用扩到两个
+## 第一阶段 · 从一个可安装应用扩到两个（2026-12-25 已交付）
 
 **退出条件**　普通用户根据官网上的命令，从同批签名索引安装 AutoScape 和 AutoEdit。在同一安装根下可分别启动，版本、摘要、入口和 CLI 回读相符。新增包安装失败时已装应用仍可用。第一阶段不等待 Store 远端或 GUI 上架。
+
+**已满足（2026-12-25）**　正式 stable sequence 2 同时发布 `auto-scape@0.1.0` 与 `auto-edit@0.5.1`；真实 Core 在隔离根从公开 HTTPS 索引安装并启动两包，普通浏览器在官网核对两产品及详情，实际 GitHub 附件匿名回读摘要一致。证据见 [006 Plan](../plans/archived/006-auto-edit-pilot.md) 与[交付报告](../reports/006-auto-edit-pilot.md)。
 
 | 计划 | 写入范围与依赖 | 交给下一步的证据 |
 |---|---|---|
 | [004 多应用官网](../plans/archived/004-multi-app-web-catalog.md) · **已交付并归档（2026-12-24）** | 网站模板、浏览器脚本、构建与逐页对账。沿用 v1，独立开工。`auto-pacs` `main` `b7977de` 已合入；六包/官方单包构建与测试通过，未部署。 | 单包与多包、选版、依赖数量、搜索计数和串页反例均通过，交付可用构建入口。 |
 | [005 Windows 公共打包工具](../plans/archived/005-windows-payload-kit.md) · **已交付并归档（2026-12-24）** | 打包工程与脚本。可与 004 并行，独立测试目录。`auto-pacs` `main` `e1268fa` 已合入（reviewed `43ca357` → rebased `22baa22`）；F-1～F-4 全部关闭。 | 固定输入生成可复核的 ZIP、摘要和单项记录，AutoMan 实际消费；统一 23/23 通过（18 新例最长 TAP 4.1779951 s），双样本真实索引器 + 签名 + Core 双包安装/启动/坏包隔离通过，`handoff-006` 示例已就绪。 |
-| [006 AutoEdit 发行试点](../plans/006-auto-edit-pilot.md) · drafting | 可先冻结版本和独立构建。接收 005 组包，待 004 与 005 均通过后联验，正式发布由受权维护者执行。 | 两份真实制品、同批网页与快照、CLI 同根安装和失败保护记录。 |
+| [006 AutoEdit 发行试点](../plans/archived/006-auto-edit-pilot.md) · **已交付并归档（2026-12-25）** | `auto-pacs` `main` `9c587eb`（reviewed `cce98b1`，F-01/F-02 修复 `80c7e30`）：AutoEdit 0.5.1 便携构建/005 组包、`auto-stack/auto-edit` Release v0.5.1、官方 seq2 签发、同批官网构建部署与公开回读；真实 GitHub ZIP 与 Core 同根安装/启动/失败保护均通过。 | V-01～V-05 / AC-01–AC-04 全部通过，最终独立终审 r2 `pass`；真实两包、官方 index seq2 与官网已上线。 |
 
-若 006 尚未具备发布条件，仍需在当前正式索引到期前单独完成续签。2026-12-24 读回的序号为 1，过期时间为 2027-01-22 06:30 UTC。实施时重新读取线上基线。
+2026-12-25 正式发布并回读的稳定快照为序列 2，过期时间为 2027-01-22 06:30 UTC；到期前仍须按既有流程重新读回正式基线、续签并对账。2026-12-24 的旧基线为序列 1，已由本次发布保留 AutoScape 并新增 AutoEdit。
 
-**并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包，真实 AutoEdit 在 006 后补入联验。
+**并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包；真实 AutoEdit 已由 PLAN-006 完成公开发行和 CLI/官网联验。
 
 ## 后续阶段 · 产品逐个准入
 
