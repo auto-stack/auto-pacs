@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-006
-status: execution_done
+status: reviewed
 feature_name: AutoEdit 首次发行与 AutoScape 共存验收
 author: [Codex]
 created_at: 2026-12-24
 updated_at: 2026-12-25
 plan_revision: 1
 depends_on: [PLAN-004, PLAN-005]
-current_step: 7
+current_step: 8
 total_steps: 9
 supersedes_spec_components: []
 new_spec_components: []
@@ -85,10 +85,10 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 - [x] T-02 `owner_stage: work` 依赖 T-01。在独立产品检出重建便携包并完成文档安全与资源验收，V-01 / AC-01。完成：fresh `--regen --ts off` 构建、单 EXE 资源/运行时核对与隔离 V-01。
 - [x] T-03 `owner_stage: work` 依赖 T-02 和 005。生成并验证唯一 ZIP、摘要、记录，执行 V-02 / AC-01。完成：005 组包+VerifyOnly 通过，ZIP/manifest/artifact 核对。
 - [x] T-04 `owner_stage: work` 依赖 T-03。新增 `test/auto-edit-pilot.ps1`，以真实两包完成隔离共存、重开和失败保护，V-03 / AC-02。完成：Local 139/139。
-- [x] T-05 `owner_stage: work` 依赖 T-04 和 004。冻结已合入 004、005 的候选基线，加入前一受信快照与新集合的差集检查，在隔离目录对账并预演失败处理，V-04 / AC-03。原完成记录：差集/保留检查、真实候选对账及失败预演；独立终审退回 F-01/F-02，已在 `80c7e30` 修复（冻结 seq1 fixture、完整旧记录保留及永久反例）并重测，待再复审。
+- [x] T-05 `owner_stage: work` 依赖 T-04 和 004。冻结已合入 004、005 的候选基线，加入前一受信快照与新集合的差集检查，在隔离目录对账并预演失败处理，V-04 / AC-03。原完成记录：差集/保留检查、真实候选对账及失败预演；独立终审退回 F-01/F-02，已在 `80c7e30` 修复（冻结 seq1 fixture、完整旧记录保留及永久反例），并由 `cce98b1` r2 终审通过。
 - [x] T-06 `owner_stage: work` 依赖 T-05 和实际发布授权。受权发布者上传并核对附件，更新批准仓库及候选，签发新快照并对账，切换前复验线上基线与旧项差集后部署，V-04、V-05 / AC-03、AC-04。完成：GitHub Release v0.5.1、官方 seq2 签发与网站部署。
 - [x] T-07 `owner_stage: work` 依赖 T-06。重新从公开入口执行 V-05，记录命令、真实版本、两应用运行结果与失败处理，汇总 AC-01–AC-04。完成：Published 28/28 与浏览器 20/20，公开回读与双应用实装。
-- [ ] T-08 `owner_stage: review` 依赖 T-07。独立复核候选提交、实际网页、签名快照和双包验收，问题退原专树修复，AC-01–AC-04。
+- [x] T-08 `owner_stage: review` 依赖 T-07。独立复核候选提交、实际网页、签名快照和双包验收，问题退原专树修复，AC-01–AC-04。完成：`cce98b1` r2 final pass。
 - [ ] T-09 `owner_stage: merge` 依赖 T-08 通过。核实上传与仓内归档身份一致，更新部署说明、路线和报告，按工作树守卫规则清理并记录最终计数。
 
 ## 9. 复审记录
@@ -181,6 +181,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: needs_fix · reviewed_commit: `f0a3ec6ca2915b13ce267c84719836d62b5019bf` · next: work 修复 F-01/F-02 后复审 T-08，暂不合入。独立终审者 `reviewer-006`（fresh context，未参与实现，同树只读检查、仅写文档）。F-01：冻结树指定 Node 回归 14/20，release-baseline 的 4 项因当前 seq2 候选已有 AutoEdit 后又克隆追加而重复身份，website-reconciliation 的 2 项仍假设正式候选只有 AutoScape；T-05 的 20/20 记录早于正式候选更新。F-02：基线保留只校验四元组与 bytes/sha，旧记录的 entrypoint/url 等可被同时改写而仍被接受。AC-03/V-04 未成立；AC-01/02/04 的证据、实测与限制见[正式 Review](../reviews/006-auto-edit-pilot.md)。受影响 T-05 重开，其余历史回执保留。
 
 2026-12-25 · stage: work · PLAN-006 r1 · outcome: execution_done（独立终审 needs_fix 的 F-01/F-02 已修复并重测，待 T-08 再复审）· worktree `D:/autostack/.wt/pacs-006/auto-pacs` 分支 `codex/plan-006-auto-edit-pilot` · 修复提交 `80c7e301198936c90ae46c13c3801cbb64a2f598`（基于终审绑定 `f0a3ec6…`/docs-only `00629f3…`）· 关联 T-05/T-08、AC-03/V-04。F-01：新增冻结真实 seq1-only AutoScape candidate fixture `test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json`；`test/release-baseline.test.mjs` 不再读可变 catalog，`test/website-reconciliation.test.mjs` 的两个单产品断言改用冻结 fixture，另增当前官方 seq2 两产品回读断言。目标四文件 `node --test --test-reporter=tap test/release-baseline.test.mjs test/index-signature.test.mjs test/publish-index.test.mjs test/website-reconciliation.test.mjs`（真实 A2R indexer env）在修复提交 **exit0 tests23/pass23/fail0/skip0/cancel0，duration876.6231ms**，日志 `plan-006/t08/repair/node-targeted.tap`。F-02：`assertBaselineRetained` 改为 `canonical` 完整旧记录逐字段相等，changed fields 报错；`assertReviewedReleaseTransition` 与 `assertTransition` 对旧记录都先过该保留检查；永久反例测试覆盖 candidate 与签名快照同时改旧 AutoScape 的 title/entrypoint/url/runtime_requirements 时两者拒绝。005 payload 回归在同一修复提交 `node --test --test-reporter=tap test/windows-payload.test.mjs` **exit0 tests18/pass18/fail0，duration54605.7032ms，最慢单例4682.475ms（<10s guard）**，日志 `t08/repair/windows-payload.tap`。门禁声明：目标回归启动前有其他计划 auto-ui/cargo/rustc 活跃；payload 启动前 cargo/rustc 已退出，但其他计划长期 `auto-ui-tool` 进程仍在（`t08/repair/occupancy-before-payload.txt`），并非完全 idle；在此环境所有用例均低于10s守卫且全绿。修复候选 tracked tree clean；未改实现后主检、未推送/改线上，未合入/归档；请独立 reviewer 对 `80c7e30` 做 new review。历史 needs_fix 终审见 [reviews/006](../reviews/006-auto-edit-pilot.md)。
+
+2026-12-25 · stage: review · PLAN-006 r1 · review_scope: final · outcome: pass · reviewed_commit: `cce98b124c9ef54e7a88001f97b6f84d84d26d97`（代码修复 `80c7e30`）· next: merge T-09。独立终审者 `reviewer-006`（未参与实现/修复，同树独立复核、只写文档）关闭 F-01/F-02：新冻结 seq1 fixture 与官方签名快照整份 `isDeepStrictEqual`，四项 Node 在当前提交 exit0 **23/23**（TAP 633.5321ms，wall 697.857ms）；完整旧记录保留的五字段同时修改反例均被 `assertReviewedReleaseTransition`/`assertTransition` 具名拒绝，真实 seq1→seq2 与键序对照正例通过，官方 `-Mode Baseline` exit0 **6/6**。AC-01–AC-04 通过；记录中 `80c7e30` 的 payload 为 18/18、最长 4.682475s，但其他计划长驻 UI worker 仍在，并非完全 idle；本轮未重跑 payload 计时，残余占用限制 NB-R2-1 及全部实测、证据地图、限制和 merge 门见[正式 Review](../reviews/006-auto-edit-pilot.md)。Plan 转 `reviewed`、`current_step: 8`，T-05 恢复完成、T-08 勾选，T-09 尚未执行。
 
 ## 10. 待澄清事项
 

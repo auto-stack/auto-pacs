@@ -1,6 +1,10 @@
 # PLAN-006 AutoEdit 首次发行与 AutoScape 共存验收 · 独立终审（T-08）
 
-> **当前结论（2026-12-25）**：`review_scope: final`，`verdict`: **needs_fix**，`reviewed_commit`: `f0a3ec6ca2915b13ce267c84719836d62b5019bf`。冻结提交上，计划指定的 Node 回归为 6/20 失败（阻断项 F-01）；另有基线记录字段保留检查缺口（阻断项 F-02）。因此 AC-03 / V-04 尚未成立。Plan 保持 `executing`、`current_step: 7`，T-08 不勾选，先退回同一工作树修复并复审，不合入。
+> **最新有效结论（修复后再审 r2，2026-12-25）**：`review_scope: final`，`verdict`: **pass**，`reviewed_commit`: `cce98b124c9ef54e7a88001f97b6f84d84d26d97`（代码修复 `80c7e301198936c90ae46c13c3801cbb64a2f598`）。F-01、F-02 均已关闭；AC-01～AC-04 通过，可进入 merge T-09。详见文末「修复后再审（r2，最终有效结论）」。
+>
+> **首次终审历史结论（2026-12-25；已被上列 r2 pass 取代）**：`verdict`: **needs_fix**，`reviewed_commit`: `f0a3ec6ca2915b13ce267c84719836d62b5019bf`。冻结提交上，当时的计划指定 Node 回归为 6/20 失败（当时阻断项 F-01）；另发现基线记录字段保留检查缺口（当时阻断项 F-02）。故 AC-03 / V-04 当时尚未成立，退回修复。以下首次终审正文与历史证据保留，不删除或改写。
+
+首次终审历史元数据（历史，不适用于 r2）：
 
 - `plan_id`: PLAN-006
 - `plan_revision`: 1
@@ -92,3 +96,64 @@
 - 结论绑定 `reviewed_commit` `f0a3ec6…`，写入本 Review 和 Plan §9 review 回执的提交是**文档专用提交**，不改变实现候选哈希。Plan 保持 `status: executing`、`current_step: 7`；T-08 不勾选，T-09 不开始。
 - **下一步（退回 work）**：在 `D:/autostack/.wt/pacs-006/auto-pacs` 修复 F-01、F-02 的测试隔离与完整基线记录保留检查；保留旧记录删除、同版本摘要错误、额外未审核记录等拒绝；提交新候选并以安静占用门禁重跑指定 Node 20 项及 payload 18 项，记录新提交的真实计数和耗时。不得以本 Review 的 docs-only 提交作为实现修复，不得在本轮改代码后直接合入。
 - **再复审门**：lead 取得新的冻结提交与修复证据后重新委派 independent reviewer；只有 AC-01–AC-04 在新提交上都有可验证证据才可转 `reviewed`。通过后才由 merge 核实归档身份、同步 deployment/route/report 并按工作树守卫清理；本轮未合并、未归档。
+
+---
+
+## 修复后再审（r2，最终有效结论）
+
+- `plan_id`: PLAN-006
+- `plan_revision`: 1
+- `review_scope`: final
+- `verdict`: **pass**
+- `reviewed_commit`: `cce98b124c9ef54e7a88001f97b6f84d84d26d97`
+- 实现修复提交：`80c7e301198936c90ae46c13c3801cbb64a2f598`（直接父提交为首次 review 的 docs-only 提交 `00629f30623eab88c616b271c3e1b3b99ab82598`）；`cce98b1` 的直接父提交为 `80c7e30`，只增加 repair work/回执文档，无实现变化
+- 审查日期：2026-12-25
+- 审查者：独立子代理 `reviewer-006`，由 lead 委派，继续以独立 final reviewer 身份工作；未参与修复代码或测试编写，也未参与原实现。工作树相同但实现上下文分开。本轮只读检查代码/测试并运行树外复核，最后只修改本 Review 与 Plan §9 的文档；未合入、归档、清理、推送、打标签或部署。
+- 范围限制：不是外部安全审计。未读取/打印正式私钥。新复测与树外探针在 `D:/autostack/plan-artifacts/plan-006/reviewer-r2/`；没有修改实现或测试。工作记录、无人值守的真实发布证据和残留限制均在紧邻的实测说明中标明。
+
+### r2 冻结基线、依赖与文档增量
+
+| 项目 | 身份与核对 |
+|---|---|
+| 权威 Plan / 语义基线 | 仍是本工作树 [PLAN-006 r1](../plans/006-auto-edit-pilot.md)，语义基线仍为 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` 上的 §1–§7；r2 未改任何 Plan 语义、AC 或规范增量。修复只在先前已批准的 T-05/V-04 保留与测试义务内。 |
+| 工作树 / 分支 / base | `D:/autostack/.wt/pacs-006/auto-pacs` / `codex/plan-006-auto-edit-pilot` / base 与 merge-base 均 `aca3b25b693ba21fff40e02cab3ffc4432966e5f` |
+| 冻结候选 | 入口 `HEAD` 与写本 Review 前均为 `cce98b124c9ef54e7a88001f97b6f84d84d26d97`；tree `bdafe41559312658e975b78e7bf09453ad28fa9f`。入口与读文件后 `git status --porcelain` 均为空；修复提交时间 `01:34:50`，冻结 receipt `01:41:00`（+08:00）。 |
+| 修复 delta | `80c7e30` 相对首次受审提交只改 4 个实现/测试文件：[release-baseline.mjs](../../scripts/release-baseline.mjs)、[冻结 seq1 fixture](../../test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json)、[release-baseline.test.mjs](../../test/release-baseline.test.mjs)、[website-reconciliation.test.mjs](../../test/website-reconciliation.test.mjs)。没有改 catalog、官网源码、构建、发布产物、线上部署或 `indexer/`。`cce98b1` 相对 `80c7e30` 仅改 Plan receipt。 |
+| 依赖与工具 | `depends_on: [PLAN-004, PLAN-005]` 不变且已归档。Node `v25.2.1`、PowerShell `7.6.11`、pinned Core `1939d703…`、005 A2R indexer `28099bbb…` 与首轮相同。正式 AutoEdit 资产仍为 `464b3f69…`、17,204,564 字节；source/tag 仍 `ed7b478…` / `v0.5.1`。 |
+| 规范增量 | `supersedes_spec_components: []`、`new_spec_components: []`、`touched_goals: []` 不变且不误导；没有新 SD-*、没有 `docs/specs` 或 legacy `specs.json` 改动。新增 fixture/测试与更严格的已有转换守卫是执行证据，不新增协议。merge T-09 的 deployment/roadmap/report 更新仍待做。 |
+
+### 两个 finding 的关闭验证
+
+**F-01 已关闭。** 新的 [seq1 fixture](../../test/fixtures/auto-edit-pilot/seq1-auto-scape.candidate.json) 是真实 sequence 1 的唯一 AutoScape 记录；我独立以 official 公钥通过 `verifyIndex` 解码 T-06 的 seq1 签名快照，并用 `isDeepStrictEqual` 对整份 fixture 比较，结果 `fixture_matches_official_seq1=true`。`release-baseline.test.mjs` 现在从该冻结输入构造 seq1→seq2 的保留/新增流程，并另有测试读取当前官方 seq2 候选、要求等于冻结 seq1 加本次审过的 AutoEdit；`website-reconciliation.test.mjs` 的两项单产品断言改用冻结官方 seq1 fixture，新增当前官方 seq2 对账两项产品的正例。这样不再把可变 catalog 误当成旧单产品样本，也没有放宽保留/摘要拒绝。
+
+- 我在 `cce98b1` 重新执行计划指定的四项 Node 命令，环境为 `PACS_INDEXER=…/prep-from-005/build-indexer/pacs-indexer.exe`、新建树外 `PACS_TEST_ROOT`：**exit 0，tests 23 / pass 23 / fail 0 / skipped 0 / cancelled 0 / todo 0**，TAP `duration_ms 633.5321`，PowerShell wall `697.857 ms`，最慢子用例 TAP `268.3573 ms`。日志 `reviewer-r2/node-targeted.tap`。work 在同一 `80c7e30` 的 23/23 记录（TAP `876.6231 ms`）已检查，但不是用来代替本轮复跑。
+- 三个新增的测试义务（metadata-only mutation、current official seq2 fixture equality、current official seq2 two-product reconciliation）在当前日志中均为 `ok`，本案例耗时为 `0.6561 ms`、`3.5074 ms`、`0.5759 ms`（TAP 总计，含清理），都远小于 10 s。原有测试未删减：现在总计 23 项（比首轮 20 项多 3 项），14→14 之外的正例都已恢复，原先 6 个失败均不再出现。
+
+**F-02 已关闭。** [release-baseline.mjs](../../scripts/release-baseline.mjs#L10-L36) 现在将旧记录与按四元组找到的新记录各自 `canonical` 后做完整记录等值比较；不一致时错误会带上 `changed fields: [...]`，不再只比较 `bytes`/`sha256`。`assertReviewedReleaseTransition` 的候选与签名两侧、以及生产 `assertTransition` 都经同一保留检查。永久反例测试在候选和签名快照同时改动旧 AutoScape 的 `title`、`entrypoint`、`url`、`runtime_requirements` 时断言两个入口都拒绝。
+
+- 我的独立树外探针以 official seq1 与当前 seq2 为输入：对旧 AutoScape 的 `title`、`entrypoint`、`url`、`runtime_requirements`、`summary` 逐一在候选和签名载荷两侧同时修改，`assertReviewedReleaseTransition` 和 `assertTransition` **全部拒绝**，并各自报告正确的 changed field（例：`…; changed fields: [entrypoint]`）。同一输入不修改时正例 **PASS**；真实 `baseline` 记录在候选与签名均保留时 `assertBaselineRetained` **PASS**。日志 `reviewer-r2/f02-counterexample.log`。
+- 我另测了接受对照和扩大反例：把真实 seq1 记录的顶层与嵌套 `runtime_requirements` 对象的键序反转，canonical 比较仍 **PASS**（键序不是内容变化）；给旧记录添加未知字段则 **REJECTED**，报 `changed fields: [unknown_field]`。日志 `reviewer-r2/f02-controls.log`。因此既阻止了原反例，也没有误伤原本键序略有不同的等价 JSON，缺失记录和同版本换摘要的旧断言仍在。
+- 在冻结提交上实际重放官方 `-Mode Baseline`（T-06 官方 seq1 签名快照 → 当前 catalog seq2，**official-20261223** 公钥与已审 AutoEdit artifact）为 **exit 0、BASELINE PASS 6/6**，证明新完整记录比较与真实官方候选相容；结果 `reviewer-r2/baseline-official/baseline-2026-12-24T17-46-26-222Z-32944/result.json`。
+
+### r2 验收与证据地图
+
+| AC | 检查 | 本轮结论与证据 |
+|---|---|---|
+| AC-01 | V-01、V-02 | **通过（复用未受影响的已绑定证据）**。修复未改产品 ZIP、便携 EXE、V-01 MCP 实测、catalog 或打包路径；首轮已检查的真实保存/重开/冲突/草稿与真实 VerifyOnly 证据仍有效。当前 `80c7e30` 的 005 payload 18/18 记录被检查（见下）；本轮没有再构建/重打产品包。 |
+| AC-02 | V-03 | **通过（复用已绑定记录）**。修复没有改 runner、catalog、Core 或安装路径；T-04 最终 Local **139/139** 的两种安装顺序、重开、增装保留、损坏第二包不变仍构成已审计的行为证据。 |
+| AC-03 | V-04 | **通过（本轮关闭）**。四项 Node 在 `cce98b1` 为 **23/23**；F-02 正例/五字段反例、键序对照和 unknown-field 反例在树外复跑；官方 `-Mode Baseline` **6/6**。先前的 6/20 和 F-02 接受反例保留为历史，不再适用于当前候选。 |
+| AC-04 | V-05 | **通过（复用并回读）**。修复没有触及线上快照、站点或发布路径。本轮以 HTTP 回读 live stable：2,353 字节、SHA-256 `d24513e96ea58836d28e67a8ad0becf2281670234e6a551af4202fb7507ccef5`，official 公钥验签仍为 `official-20261223` / sequence 2 / payload `a7f784b799451a6b96ae20de4ce10b9d2ec0a07ef861daf80739d60ab1c1478d`，两个制品身份不变，`/packages/auto-edit/` HTTP 200；首轮在 `f0a3ec6` 独立执行的 Published 28/28 与 T-07 浏览器记录仍属于未被修复改动的路径。 |
+
+### r2 本轮实测、复用证据与占用限制
+
+1. **新执行**：四项目标 Node 命令在 `cce98b1` exit 0，**23/23**；TAP `633.5321 ms`、wall `697.857 ms`。F-02 树外五字段反例/正例、键序和未知字段对照如上；官方 Baseline exit 0 **6/6**；live stable/detail 只读回读，哈希与首轮一致。
+2. **复用当前提交证据**：`D:/autostack/plan-artifacts/plan-006/t08/repair/windows-payload.tap` 为 commit `80c7e30` 的 005 payload 回归：**exit 0、tests 18 / pass 18 / fail 0 / cancel 0 / skip 0 / duration 54,605.7032 ms**；TAP 逐例最长是 `V-02 metadata version, commit, summary and title mutations are named` 的 **4,682.475 ms**，所有 18 项都低于测试自己的 10 s guard。该提交的 `node-targeted.tap`（`876.6231 ms`、23/23）和 `occupancy-before-{node,payload}.txt` 也检查了。该 payload 证据是在 `80c7e30` 修复后生成，早于 `cce98b1` 的仅文档提交，代码内容相同，因此可作为当前候选的复用证据。
+3. **NB-R2-1（残留占用限制，不阻断 pass）**：我的 01:42 起机器检查看到其他计划 `cargo`/`rustc`/`pnpm` 正在运行（PID/命令行在 `reviewer-r2/occupancy-now-1.txt`）；按 test-discipline 等了约 3 分钟的 ≤60 s 有界检查（`occupancy-after-wait.txt`、`occupancy-before-target.txt`）。cargo/rustc 随后退出，但其他计划的长驻 `auto-ui-tool` worker（`edit-036` 与 `p007-bisect-*`）仍持续占用 CPU，故**没有完全空闲窗口**。在确认无 cargo/rustc/nextest/link.exe 竞争编译后，我只重跑了确定性且不含 10 s 计时的 23 项目标 Node 套件（它仍有 268 ms 的最大子用例与 634 ms TAP 总时长）；**没有在本轮重跑 18 项 payload 计时套件**，而是复用 `80c7e30` 的当前有效记录：其日志明示其他计划 UI worker 存在、compiler 已停，且 18 项全部通过并实测最慢 4.682 s。此前 `f0a3ec6` 上我那次 27.087 s 失败保留在 `reviewer-final/windows-payload.tap` 与首次终审，不再用它代替新提交证据。接受该证据为 pass 依赖三点：无缺失/失败项、全部新/当前用例的实测均明显低于 10 s、占用与限制被如实保存而非宣称 idle。它不是“干净空闲机器”证明；若 merge 或后续正式重跑出现 >10 s 的新用例失败，仍须按 test-discipline 重新退回，不得把本 pass 解释成许可超时。
+4. **未重跑且不受修复影响**：V-01 的三组 MCP 便携实测、T-04 Local 139/139、t06 的签发/构建/部署以及 T-07 浏览器 20/20 均为先前提交的证据；修复不触及其源码/输入，且本轮 live hash 与先前一致。Published 模式也不调用本次改动的 `assertBaselineRetained`/fixture 测试，故没有在忙碌机器上无谓重复 70+ MB 下载和 launcher 启动。
+5. **文档校验（本轮只改文档）**：`git diff --check` exit 0；链接检查 wall `114.803 ms`，本 Review 的 25 个相对链接全部解析，Plan 的 17 个相对链接中 2 个是基线原文的跨兄弟检出链接（`../../../auto-man/docs/...`），在本工作树组内不可解析、但主检出 `D:/autostack/auto-man` 下两个目标均存在，非本轮新增或破坏。
+
+### r2 文档增量与下一步
+
+- r2 未发现新的必需代码 finding。先前的“仅 launch 断言”“陈旧 `smoke_portable.py`”“T-02 叙事式资源证据”仍是已记录的非阻断范围限制，不属于本次修复义务；没有新增未审的规范或生产接口，`new_spec_components: []` / `supersedes_spec_components: []` / `touched_goals: []` 仍成立。
+- 结论绑定 `reviewed_commit` `cce98b1`（代码 `80c7e30`）；本 Review 的 r2 追加与 Plan 的 review receipt 写入一个 **documentation-only** 提交，其父提交为 `cce98b1`，不改变实现候选哈希。Plan 由 `execution_done` 转为 `reviewed`、`current_step: 8`，T-05 恢复为已完成，T-08 勾选；T-09 留给 merge。
+- **唯一剩余 closeout 门（merge T-09）**：merge 角色在权威主检出核实本分支实现与归档身份、同步 deployment 双产品回读示例、路线/报告，并按工作树守卫规则归档和清理；保持 `reviewed_commit` 为 `cce98b1`。本轮未合并、未清理、未部署；工作树没有任何实现/测试修改，只有本 Review 与 Plan 文档的 docs-only 提交。
