@@ -124,6 +124,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 4 轮；错误 174→147，`E0615` 清零）。固定 AutoUI `codex/pacs-006-autoedit-rust-ui-compat` 新增 `abe3b301a`、`36c4d82fe`、`ad2ac1740` 三个提交，最终由 `ad2ac1740` 生效：`Expr::Dot` 通用兜底对 `self` 的 computed 属性调用 `field()`（前两个尝试分别在 `Expr::Ident` 的处理分支上加了检查，实测未命中实际 DOT AST，留下作过程记录）；重建工具后重新生成，wall `35,764.403 ms`、exit 1、**147 previous errors**。33 个 `E0615`（attempted to take value of method `rows` on `&mut TreeView`）全部消失，`self.rows()` 已生成；`E0609` 从 43→49（更多可达类型检查暴露字段访问问题，非回退），`E0308` 56 未减少，`E0425` 仍 6（仅 FileDialog/FileDialogMsg），`E0277` 7、`E0433` 6、`E0599` 5、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-147.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下一批：`FileDialog` Rust 组件导入生成、`serde_json::Value` 字段访问（`E0609` 49）和类型不匹配（`E0308` 56）。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 5 轮；错误 147→142）。固定 AutoUI 提交 `48283d4de`：把 `computed_value_rets` 纳入 `var rw = .rows[ri]` 的索引结果局部类型判定，以及 `for … in .rows`/Indexed 的循环变量 Value 分类（原先只认 `state_types` 的 `Vec<serde_json::Value>`）。重建工具（14.140 s、等待 0.199 s）并重新生成，wall `36,069.675 ms`、exit 1、**142 previous errors**：`E0609` 49→44，部分 TreeView `rw.id/rw.open` 字段访问转为 Value 方括号访问；`E0308` 仍 56、`E0277` 7、`E0425` 6（仅 FileDialog/FileDialogMsg）、`E0433` 6、`E0599` 5、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-142.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下一批：`E0308`（JSON 值字段类型推断、get_str_or 返回类型）和其余 `E0609`（其他来源的 Value 字段直发），再处理 FileDialog 包 Rust 组件。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
