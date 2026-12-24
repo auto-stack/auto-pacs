@@ -102,7 +102,7 @@ function Get-InputFiles([string]$RootFull) {
                 } else {
                     $rel = [System.IO.Path]::GetRelativePath($RootFull, $item.FullName).Replace('\', '/')
                     $digest = Get-FileDigest $item.FullName
-                    $list.Add(@{ path = $rel; lower_path = $rel.ToLowerInvariant(); bytes = $digest.bytes; sha256 = $digest.sha256 })
+                    $list.Add(@{ path = $rel; bytes = $digest.bytes; sha256 = $digest.sha256 })
                 }
             } catch {
                 throw "input-files: failed to inspect $entryPath : $($_.Exception.Message)"
@@ -183,8 +183,7 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
             foreach ($entry in $archive.Entries) {
                 $fullName = $entry.FullName
                 if ($fullName.EndsWith('/') -or $entry.Name -eq '') {
-                    $trimFull = $fullName.TrimEnd('/')
-                    $dirs.Add(@{ path = $fullName; lower_path = $trimFull.ToLowerInvariant() })
+                    $dirs.Add(@{ path = $fullName })
                     continue
                 }
                 $stream = $entry.Open()
@@ -210,7 +209,7 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
                         $mem.Dispose()
                     }
                 }
-                $files.Add(@{ path = $fullName; lower_path = $fullName.ToLowerInvariant(); bytes = $digest.bytes; sha256 = $digest.sha256 })
+                $files.Add(@{ path = $fullName; bytes = $digest.bytes; sha256 = $digest.sha256 })
             }
         } finally {
             $archive.Dispose()

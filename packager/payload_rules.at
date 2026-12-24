@@ -200,23 +200,6 @@ fn valid_core_num(part Str) bool {
     return true
 }
 
-fn check_lower_path(key Str, low Str) {
-    if low.len() == 0 {
-        fail(`lowercase path key must not be empty for: ${key}`)
-    }
-    var asciiOnly = true
-    var i = 0
-    for i < key.len() {
-        if key.char_at(i).to_codepoint() >= 128 {
-            asciiOnly = false
-        }
-        i = i + 1
-    }
-    if asciiOnly && low != lower_ascii(key.clone()) {
-        fail(`lowercase path key mismatch for: ${key}`)
-    }
-}
-
 fn valid_ident_list(s Str, prerelease bool) bool {
     if s.len() == 0 {
         return false
@@ -616,8 +599,7 @@ pub fn prepare_bundle(metaText Str, prodText Str, apprText Str, filesText Str) S
         if is_reserved_rel(p.clone()) {
             fail(`reserved file name is not allowed in payload root: ${p}`)
         }
-        let low = req_str(item, "lower_path".to(Str))
-        check_lower_path(p.clone(), low.clone())
+        let low = p.clone().lower()
         if low == manifestRel {
             fail(`input file collides with generated release manifest: ${p}`)
         }
@@ -819,9 +801,7 @@ pub fn check_inner(artText Str, manifestText Str, zipText Str) Str {
         if name == "payload" && !ends_with(d.clone(), "/".to(Str)) {
             fail(`archive directory path missing trailing slash: ${d}`)
         }
-        let dlow = req_str(dObj, "lower_path".to(Str))
-        check_lower_path(name.clone(), dlow.clone())
-        lowerPaths.push(dlow.clone())
+        lowerPaths.push(name.clone().lower())
         i = i + 1
     }
 
@@ -853,9 +833,8 @@ pub fn check_inner(artText Str, manifestText Str, zipText Str) Str {
             fail("archive exceeds the 4 GiB expanded size limit")
         }
         totalBytes = totalBytes + b
-        let lowFull = req_str(f, "lower_path".to(Str))
-        check_lower_path(fullPath.clone(), lowFull.clone())
-        let lowRel = lower_ascii(rel.clone())
+        let lowFull = fullPath.clone().lower()
+        let lowRel = rel.clone().lower()
         if lowRel == manifestRel {
             manifestCount = manifestCount + 1
             manifestBytes = b
