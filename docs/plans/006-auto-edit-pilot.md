@@ -113,6 +113,11 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（尝试 3：Rust UI prelude 别名失败并撤回）。用户再次确认授权修复生成器后，在固定 AutoUI 工作树临时分支 `codex/pacs-006-autoedit-rust-ui-compat` 的 `ui_gen/rust.rs` 头部为每个生成 widget 加 `type List`/`type list` 别名并重建工具；但 `generate_rust` 被多个 widget 复用，同一文件出现 6 组重复类型定义（新增 `E0428` 12），而嵌套模块里的 `List` 仍未解析，错误从 200 增至 212。随后用 `git reset --hard f0efb6908` 撤回该无效改动（分支状态回到 f0e；工具二进制需按 f0e 重建，源在重试重建时因机器占用尚未完成）。结论：需要按生成模块的作用域和标准库 crate 迁移（`a2r-std` vs `auto_host_runtime::a2r_std`）逐项修，不宜用全局别名/导入补齐。日志见 `plan-006/t01/direct-regen-debug.log`（212 错误轮，末次覆盖前的 200 错误轮保存在 `regen-logs/regen-20261224-185157.log`）。未组包、未发布，T-01 仍 blocked。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器局部修复；有实质下降但仍未编译）。在固定 AutoUI 分支 `codex/pacs-006-autoedit-rust-ui-compat`（基线 `f0efb6908`）上提交：
+- `ea663b84a88a4ea4c7073455d67051ae88404b4a`：`auto-ui-tools/src/rust_ui.rs` 为 `generate_merged_api_client` 内嵌的 `fsys`/`db`/companion 模块和 bps `mod` 追加 `use super::*;`（放在转译源码自带 inner attribute 之后，避免 inner-attribute 位置错误）。
+- `8fea17da1`：在 `wrap_example` 组装级模板中一次性输出 `type List = Vec<serde_json::Value>; type list = Vec<serde_json::Value>;`，而不是每 widget 输出（先前 `generate_rust` 重复 6 组已撤回）。
+重建 `auto-ui-tool`（`run-auto-ui-build.ps1`，增量 9.296 s、等待 0.233 s），重新删除 Rust workspace 并直接 `auto build -r rust`：wall 29,976.668 ms，仍 exit 1，总诊断由 200→**210**；其中 `E0425` 71→45、找不到类型 38→6（剩余只有 3×`FileDialogMsg`、3×`FileDialog`），但被遮蔽的类型错误暴露后 `E0308` 由 42→56、`E0609` 由 21→43。日志 `plan-006/t01/direct-regen-debug-210.log`（本轮）及 `regen-logs/`。剩余未解析函数 39：`code_editor_search`7、`code_editor_draft`6、`code_editor_ape_action`5、`code_editor_document_state`4、`code_editor_*` 列表、`Regex`3、`auto_host_runtime::a2r_std::json::to_value`/`fs::list_dir` 各 1；缺 `FileDialog` 组件生成与 `Spellcheck`。已定位这些宿主动作在 `auto-ui-runtime/.../ace_widget_host.rs` 与 `auto-lang/.../widget_host_ops.rs` 有定义/注册但 Rust UI 生成器未接；`auto_host_runtime::a2r_std` 是旧薄门面，`to_value` 等在独立 `a2r-std` crate。验证：`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
