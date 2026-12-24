@@ -158,6 +158,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 20 轮；12→11）。AutoUI 提交 `3a3fca8ae`：`normalize_eq_neq_compare` 的 self-computed 检查加 `STORE_COMPUTED_NAMES` 回退；`ast_expr_to_rust` 的 `Expr::Dot` 对 `json.parse(...).page` 生成 `get_int_or(...page...) as i32`。重建 13.069 s（等待 15.327 s）后重新生成 wall 36,719.136 ms、exit 1，12→**11**：`E0609` 1→0（json.parse(ev).page 修好），`E0615` config_error 仍 1。再提交 `7ca928bb4` 在 `Expr::Dot` 入口先解析 self/store computed 方法，重建因机器占用两次 NOT_IDLE（等 60.6/62.2s），等待约 1 分钟后成功（build 24.224 s、等待 6.719 s），重新生成 wall 41,200.013 ms、exit 1 → 仍 **11 previous errors**（该入口 hook 未改变 config_error 路径）。当前：`E0308` 8、`E0277` 1、`E0599` 1、`E0615` 1，其余 0。证据 `plan-006/t01/direct-regen-debug-11.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`edits` 局部遮蔽 state、`v=d.vobj`/cols/rows 动态 JSON、`config_error` 实际条件路径、typed int bytes（2）、tabs key。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 21 轮；11→10，`E0615` 清零）。先提交 `a51df9011`：`cond_expr_rust` 兜底分支对 computed self 做文本归一，重建 19.601 s 后重新生成 36,687.899 ms、仍 11（未生效，说明该条件不走 cond_expr_rust）。再提交 `ff1d20cc0`：定位 view `Conditional` 实际走 `convert_condition` 字符串管线，对 `self.<computed>` 后接空格/`,`/`)` 的生成串补 `()`（本 widget 与 STORE_COMPUTED_NAMES）；重建 17.341 s（等待 0.265 s）后重新生成 wall 34,548.463 ms、exit 1 → **10 previous errors**：`E0615` 1→0；当前 `E0308` 8、`E0277` 1、`E0599` 1，其余 0。证据 `plan-006/t01/direct-regen-debug-10.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。剩余集中：tabs key/`__at_str`/`edits` 局部遮蔽/`vobj` 三处/`root != homePath`/typed int bytes 两处。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
