@@ -128,6 +128,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 6 轮；142→141）。AutoUI 固定提交 `69bf96d79`：`Expr::Dot(Index(...))` 的 `is_vec_value` 判定纳入 `computed_value_rets`（`rows` 计算属性），将索引 computed 集合元素的成员访问转成 Value 方括号；首次测试 142→142（E0609 44→43，但新增 1 个 `E0615`，根部把索引基座写成 `self.rows[...]`）。补提交 `dc65f5216` 对 computed 索引基座生成 `self.rows()[...]`，重建并重新生成（wall `33,319.771 ms`、exit 1）→ **141 errors**：`E0308` 56、`E0609` 43、`E0277` 7、`E0425` 6、`E0433` 6、`E0599` 5、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1；`E0615` 0。证据 `plan-006/t01/direct-regen-debug-141.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：其它 Value 来源局部（`nd.*`、`r.*`）的类型标记、`E0308` 的 JSON 值访问器返回类型推断与 FileDialog 组件生成。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 7 轮；141→121）。AutoUI 固定分支新增两个提交：`613f40352` 把 `array_locals`/`value_locals`（及 computed）纳入 `Expr::Index` 结果与 Named/Indexed for 循环的 Value 类型判定（`var seed List=[]; var entry=seed[stop]; var nd=entry[0]` 这样的局部列表链），141→129、`E0609` 43→30、`E0277` 7→8；`18cb95e20` 对 `var all = v.rows ?? []` 这类 NullCoalesce 空数组兜底的未标类型局部登记 `array_locals`（其发射是 `get_array_or`），129→121、`E0609` 30→22。重建工具后各轮 wall 34,004.802 / 34,472.537 ms，exit 1。121 errors 分布：`E0308` 56、`E0609` 22（集中在 `tv_derive_rows` 内多态对象/数组形状与 `nd.*`/`r.*` 等）、`E0277` 8、`E0425` 6（仅 FileDialog/FileDialogMsg）、`E0433` 6、`E0599` 5、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-121.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`E0308` 56 的 JSON 值比较/赋值类型推断与 `tv_derive_rows` 剩余 22 个对象字段访问。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
