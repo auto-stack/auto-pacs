@@ -152,6 +152,8 @@ AC 与用例证据（全部在 `572424d` 真实执行，测试体零编译/零 C
 
 SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-payload.md`，与实现和本计划 §5 一致；`new_spec_components` 保持 `[docs/specs/software/windows-payload.md]`，`supersedes_spec_components: []`、`touched_goals: []` 与实际相符；索引 v1 与 `indexer/` 源码未改动（仅 README 构建参数注明主栈保留）。使用说明与 006 交接输入示例见 `README.md`「Windows x64 公共打包」及 `D:/autostack/plan-artifacts/plan-005/handoff-006/auto-edit-metadata.example.json`。待 review T-06 独立复核及 merge T-07 合入、design/路线状态更新与归档清理。
 
+2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: needs_fix · reviewed_commit: `572424d0f8f5d7b099389123e3fbe670866ab8b1` · base: `083a00a` · reviewer: 独立子代理 `plan005-reviewer`（fresh context，同树只读，只写 Review 文档）· 正式 Review：`docs/reviews/005-windows-payload-kit.md`（docs-only 提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`）。独立复跑统一测试 18/18 pass（新用例最大 TAP `4463.0523 ms`，均 ≤10 s；占用等待 ~401 s 单列）；独立反例与真实 Core `deps/auto.exe` 对照发现 3 个阻断项退回同一专树修复：F-1 `check_inner` 目录条目循环漏递增 `i` 导致 `trap:Budget`；F-2 `-VerifyOnly` 未核对 ZIP CRC32 头（数据不变仅 CRC 头错时误过，Core 拒绝）；F-3 `lower_ascii` 未覆盖非 ASCII 大小写冲突（`Ä.txt`/`ä.txt` 误过，Core `to_lowercase` 拒绝）。非阻断建议 NB-1（URL `.`/`..` 分段）、NB-2（semver 数值未限 `u64` 上限）、NB-3（空 `-Metadata` 与 `input-files:` 诊断前缀）一并纳入本轮修复。T-02～T-05 重开（`current_step: 1`），保留首轮 Review 与 work 记录，下一 action：work 修复后由受影响终审复核。
+
 ## 10. 待澄清事项
 
 T-01 由工具维护者确认 A2R 准备命令、现有归档工具在 Unicode 与隐藏资源上的行为，记录可复现组合后交 T-02。产品版本、远端和 tag 由产品维护者确认，006 在真实候选阶段提供。Auto Store 远端未就绪不阻塞本计划的隔离样本。
