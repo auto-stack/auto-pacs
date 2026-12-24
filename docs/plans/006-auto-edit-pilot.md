@@ -134,6 +134,8 @@ T-02 构建准备与阻塞证据：固定 AutoUI 在 `865b8c97b` 用 `cargo buil
 
 2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 8 轮；121→103，`E0609` 清零）。固定 AutoLang 提交 `ad56823c85`：`crates/a2x-rust/src/web_lib.rs::RType::from_type_ref` 把签名/局部声明里的裸 `List`/`list`（`TypeRef::Record` 与 `TypeVar` 两种载体）识别为 `RType::List(JsonValue)`，不再误当 `RType::User("List")`；这是 `nodes: List`/`stack List` 索引后 `nd.children`、`nd.id` 等仍点访问的根因（`__bps` 蓝图 `tree_util.at` 通过 `transpile_back_module_to_rs` 的 a2x-rust 路径，不受 AutoUI RustGenerator 类型判定覆盖）。重建工具 14.041 s、等待 0.176 s，并重新生成（wall 35,526.307 ms、exit 1）→ **103 previous errors**：`E0609` 22→**0**；`E0308` 56→59（更多原遮蔽的类型检查显露，非回退）、`E0277` 8、`E0425` 6（仍仅 `FileDialog`/`FileDialogMsg`）、`E0433` 6、`E0599` 6、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-103.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`E0308` 59 的 JSON 值字段类型推断及 FileDialog 组件生成。
 
+2026-12-24 · stage: work · outcome: blocked（T-01 生成器修复第 9 轮；103→94）。固定 AutoLang 提交 `d9abf2d3c8`：`a2x-rust/src/web_lib.rs::emit_expr_owned` 在期望 `JsonValue`（例如 `List<Value>.push` 的元素期望）而实际类型已知且非 `JsonValue` 时，用 `serde_json::json!(...)` 自动包装标量/嵌套数组（`depths.push(0)`、`gstack.push([])`、`lstack.push("l")` 等不再类型不匹配）。重建工具（13.685 s）并重新生成（wall 33,242.815 ms、exit 1）→ **94 previous errors**：`E0308` 59→50，`E0609` 保持 0，`E0277` 8、`E0425` 6（仅 FileDialog/FileDialogMsg）、`E0433` 6、`E0599` 6、`E0600` 4、`E0069` 3、`E0369` 3、`E0061` 1、`E0423` 1。证据 `plan-006/t01/direct-regen-debug-94.log`。`wt-guard` clean；未产 EXE／未组包／未发布；T-01 仍 blocked。下批：`E0308` 50 的 JSON 值返回/比较/赋值类型推断（`get_str_or_with` 收到 int 默认值等）。
+
 ## 10. 待澄清事项
 
 - T-01 由 AutoEdit 维护者根据已发布标签、清单和固定提交确定真实产品版本与构建变体。不得复用含义不同的旧标签。若当前构建路径失效，提交最小复现与可用替代路径供产品仓修正，再重做 V-01。
