@@ -1,6 +1,6 @@
 # PLAN-005 Windows x64 用户级应用公共打包工具 · 独立终审（T-06）
 
-> **最新有效结论（聚焦终审 r2，2026-12-24）**：`review_scope: final`，`verdict`: **pass**，`reviewed_commit`: `aaac2cc1e6af513b6577f645251d169ceb11cbdd`。首轮 F-1～F-3 阻断项全部关闭，NB-1～NB-3 在打包工具入口全部关闭；统一运行 22/22 通过、独立模块 5/5 与 17/17 通过，17 个新增用例在两轮实测中最长均为 `5127.1872 ms`（≤10.000 s）。下方首个 `- verdict: needs_fix` 起的完整章节为首轮终审历史记录（原样保留）；本轮修复后终审的身份、证据地图、反例复验、计时与剩余 merge 关闭门详见文末「聚焦终审复核（r2，修复后最终结论）」。
+> **最新有效结论（F-4 补充复核，2026-12-24）**：`review_scope: final`，`verdict`: **needs_fix**。后续独立复核（评审者 `plan005-review-r2`）实测新的阻断 F-4：`payload/İ.txt`（U+0130）与 `payload/i̇.txt`（`i` + U+0307）是客户端 Rust `to_lowercase()` 下相等的冲突路径，但 `-VerifyOnly` exit 0 返回 `verified: true`，真实 Core `install` 随后 exit 1 报 `unsafe or duplicate ZIP path: payload/i̇.txt`。此前 r2 的 `pass` 被这一新证据推翻。本次补充复核绑定合并后工作树 HEAD `5e40d98578eb0422657834018d3798f166155132` 的同一实现树（range-diff：原 `reviewed_commit` `aaac2cc…` → `d5cdd28…`，实现/测试/规范文件对 `aaac2cc` 零差异）。本轮统一测试没有完整通过：首次 3 个既有用例因评审调用未预建 `PACS_TEST_ROOT` 报 ENOENT，第二次 21/22 且 V-03 一个用例报 `missing required field: lower_path`，重放未完成；详见文末「F-4 补充复核」，不写通过计时。首轮 `needs_fix` 与既有 r2 `pass` 章节按历史保留，不再是最新有效结论。
 
 - `plan_id`: PLAN-005
 - `plan_revision`: 1
@@ -400,4 +400,75 @@ PACS_TIMINGS_FILE=D:/autostack/plan-artifacts/plan-005/review-r2/timings-<label>
 - 剩余关闭门（仅由编排方 / merge 角色执行，本复核不执行）：
   1. **编排方登记 Plan（主检出）**：在主检出 `docs/plans/005-windows-payload-kit.md` 写入本轮 `stage: review` `outcome: pass` 回执（记录 `reviewed_commit: aaac2cc…` 与本 Review 的 docs-only 提交哈希）、`T-06` 勾选、`status: reviewed`（按 `auto-plan:review` 最终 pass 状态表）。首轮 Review 与本节一并保留在分支历史中。
   2. **merge（T-07）**：将分支合入主检出，保持历史中的 `reviewed_commit` 为 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（本 Review 提交哈希单独记录为 docs-only）。按 Plan §5 合入时核对 SD-01 已发布、更新设计的交付状态与路线 `005` 证据链接，生成/核对交付报告并归档 Plan。
-  3. **归档与工作树清理**：按 `AGENTS.md` 先运行 `bash D:/autostack/wt-guard.sh <路径>` 确认无 reparse point 后清理专用工作树与组目录，核实主检出最终提交、Plan 归档计数与工作树状态；向 006 交接已验提交和已用本轮新打包器验证通过的 `handoff-006` 示例。NB-R2-1 与 `publish-index.mjs` 仓库正则的 `.`/`..` 收紧可作为后续非阻断改进项跟踪，不阻塞 T-07。
+3. **归档与工作树清理**：按 `AGENTS.md` 先运行 `bash D:/autostack/wt-guard.sh <路径>` 确认无 reparse point 后清理专用工作树与组目录，核实主检出最终提交、Plan 归档计数与工作树状态；向 006 交接已验提交和已用本轮新打包器验证通过的 `handoff-006` 示例。NB-R2-1 与 `publish-index.mjs` 仓库正则的 `.`/`..` 收紧可作为后续非阻断改进项跟踪，不阻塞 T-07。
+
+---
+
+## F-4 补充复核（新证据推翻 r2 pass；当前最终 verdict：needs_fix）
+
+- `plan_id`: PLAN-005
+- `plan_revision`: 1
+- `review_scope`: final
+- `verdict`: **needs_fix**
+- 原冻结实现 `reviewed_commit`: `aaac2cc1e6af513b6577f645251d169ceb11cbdd`
+- 本次写入绑定：`D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，HEAD `5e40d98578eb0422657834018d3798f166155132`；本次合并后的 range-diff 将原修复提交 `5d71ee6`、`7cd936a`、`aaac2cc` 映射为 `edb8f87`、`fee12e7`、`d5cdd28`。`git diff --quiet aaac2cc..HEAD -- packager scripts test docs/specs/software/windows-payload.md README.md` 返回 0，即 F-4 所针对的实现树未因合并而改变。
+- 审查日期：2026-12-24
+- 审查者：独立 fresh-context 子代理 `plan005-review-r2`（由 lead 委派，未参与本计划实现或上一轮 r2 复核）。
+- 写入边界：仅在本文件末尾追加本节并更新文首“最新有效结论”横幅；未修改任何实现、测试、规范、Plan、AGENTS 或其他文件，未合入、变基、归档或清理。先前首轮 `needs_fix` 与既有 r2 `pass` 的正文原样保留。
+
+### 1. 冻结基线、恢复状态与工具身份
+
+- 入口（16:43:20 +08:00）：工作树/主检出 HEAD `f23ae078…`、主检出 Plan 为 `status: execution_done` / `current_step: 5`（Plan 文件 SHA-256 `f267aca9…`）、工作树 HEAD `aaac2cc…` 且 `git status --short` 为空；首轮 Review 文件 SHA-256 `ae5f6f16…`。
+- 复核期间编排方并发将计划合入到 `5e40d98…`，故按 lead 的恢复协调，本补充章节最终写入目标改为当时工作树/分支 HEAD `5e40d98578eb0422657834018d3798f166155132`（`reviewed_commit` 原对象 `aaac2cc…` 仍存在且其实现文件与 `5e40d98` 零差异）。写入前工作树干净，Review 文件 SHA-256 为 `28ff49a4…`；主检出随后由编排方在 `7fc97fa13d3187e217e1ece7f06d17ff829584e0`（`docs(plan-005): reopen work for Unicode lowercase parity finding F-4`）重开工作，Plan 已恢复 `status: executing`、`current_step: 1`、`plan_revision: 1`（SHA-256 `a36b1178…`）。本复核未改 Plan 或主检出。
+- 依赖工具（本轮实测核对，未重建）：`D:/autostack/plan-artifacts/plan-005/prep-repair/receipt.json` 的 `git_revision` = `aaac2cc1e6af513b6577f645251d169ceb11cbdd`、`repo_root` 为工作树，收据 SHA-256 `9414cb6a1814dd74d6614dca7cb86e0c8b07be62c65dc94b80236ee81c431ba6`。打包器 SHA-256 `bb50a98a2be3e6b9393ef205a23bfbf06568207c1f0afb141e318cf12275737b`，索引器 `8be4f6260938de7ad416f552aef140f89bd371b207a6f45500ff2a1a1a4de9eb`；两者 `a2r-proof.json` 均为 `schema=auto.plan982.rust.proof/1`、`engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`。样本 `AuroraNote.exe` `7cdbd44869c3a2c4395e5be87fff790ccf83c231b34b9002e645fc49e1a81264`、`QuartzPad.exe` `40159c1b368e468434719513218165bedc16696c558ce3da7978e64ad665d0de`。Core `D:/autostack/auto-man/target/debug/deps/auto.exe` SHA-256 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`（`ab21959…`）。合并和复核后重算打包器/索引器哈希仍相同。工具链：Node `v25.2.1`、PowerShell `7.6.11`、`rustc 1.98.0 (88d9e12ae 2026-08-18)`。本轮无预构建/重建，准备耗时 0 s；消费的均为上述明确绑定 `aaac2cc` 的 `prep-repair` 预构建产物。
+
+### 2. F-4（阻断，AC-01 / AC-03，Plan §5.2，SD-01 §3.3、§6，V-03）：PowerShell `ToLowerInvariant()` 与客户端 Rust `to_lowercase()` 不等价，ZIP 大小写冲突被 `-VerifyOnly` 放行而 Core 拒绝
+
+- **违反的规则/不变量**：Plan §5.2 禁止大小写冲突；SD-01 §3.3 和 §6 声称 `.NET ToLowerInvariant()` / `lower_path` 的 Unicode 折叠“与客户端 `to_lowercase()` 对齐”，并承诺 `-VerifyOnly` 对目录与文件合集中的大小写冲突报 `inner-verify:` 拒绝；V-03 要求在同步外层后仍能检出包内不一致。实际两种小写映射语义不等价，契约的前提不成立。
+- **代码位置**：[`scripts/package-windows.ps1#L105`](../../scripts/package-windows.ps1#L105)（输入 `lower_path = $rel.ToLowerInvariant()`）、[`#L187`](../../scripts/package-windows.ps1#L187)（目录 `trimFull.ToLowerInvariant()`）、[`#L213`](../../scripts/package-windows.ps1#L213)（ZIP 文件 `$fullName.ToLowerInvariant()`）；[`packager/payload_rules.at#L203-L217`](../../packager/payload_rules.at#L203-L217) 的 `check_lower_path` 只对纯 ASCII 键复核一致性，[`#L822-L825`](../../packager/payload_rules.at#L822-L825) / [`#L856-L857`](../../packager/payload_rules.at#L856-L857) 直接信任传入的非 ASCII `lower_path`，最后仅在 [`#L880-L887`](../../packager/payload_rules.at#L880-L887) 对 `lowerPaths` 去重比较。客户端对照为 `D:/autostack/auto-man/crates/auto-man-install/src/provider/pacs/archive.rs#L187-L207`：`seen.insert(path.to_lowercase())`，冲突即 `unsafe or duplicate ZIP path`。
+- **小写实测**（树外 `dotnet-lowercake.txt`）：.NET `String.ToLowerInvariant()` 在 U+0130 上不展开：`U+0130 => U+0130 (len=1)`，而 `i` + U+0307 保持 `U+0069 U+0307 (len=2)`。Rust/Python/JavaScript 的 Unicode full lowercase 都把 `İ` 展成 `i` + U+0307；证据中 `nodeLowerIns`、`zipLowerIns`、`zipLowerDecomposed` 均为 `U+0069 U+0307`，所以 ZIP 路径 `payload/İ.txt` 与 `payload/i̇.txt` 在客户端冲突。这是有效 Unicode 字符，不是非法路径/控制字符的特例。（注意不能用 JS/Python 的 context-sensitive 最终 sigma 规则直接代替 Rust；正确修复须采用与 Rust 同源的逐字符 full lowercase 映射并包含展开。）
+- **可复现输入与步骤**（树外脚本实际执行，非推测）：
+  1. 用 `package-windows.ps1` + `prep-repair` 打出正常 `alpha-app 1.0.0` ZIP（`AuroraNote.exe`、`res.txt`、清单）。
+  2. 解包后原文件字节不变，在 ZIP 追加两个常规文件条目 `payload/İ.txt`（31 字节）与 `payload/i̇.txt`（`i`+U+0307，36 字节），并在包内 `files` 清单加入这两项（按 UTF-8 路径排序、SHA-256 与字节数正确），同步更新 `.zip.sha256`、`artifact.json.bytes` 与 `artifact.json.sha256` 为修改后 ZIP 的 `170711` 字节、SHA-256 `049f1fbabf47f805e4d57e274f3956136a86a0be75e7c7d7240ca8976ec30e25`。
+  3. 运行公开 `pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata <meta> -OutputDir <out> -ProductsFile <products> -ApprovalsFile <approvals>`（环境 `PACS_PACKAGER`/`PACS_PAYLOAD_PREP`/`PACS_INDEXER`/`PACS_CORE_BIN` 指向上述已核哈希的 `prep-repair` 与 Core）。
+  4. 对同一 ZIP 放入 `artifact.json` 候选，用真实 A2R 索引器 + `publishIndex`（测试钥签名、本地 `fetchAsset` 返回修改后真实字节）签发，再把签名索引、信任和 ZIP 放入树外隔离 Core 沙箱执行 `install catalog`、`install alpha-app --yes`。
+- **期望与实际**：
+  - 期望：`-VerifyOnly` 对仅在 Unicode 小写后相等的两个文件报非零 `inner-verify:`（含冲突路径），与客户端一致；不应返回 `verified: true`。
+  - 实际：`-VerifyOnly` **exit 0**，stdout `{"verified":true,"id":"alpha-app","version":"1.0.0","sha256":"049f1fba…","bytes":170711}`，stderr 为空。真实 Core `install catalog` **exit 0**；`install alpha-app --yes` **exit 1**，输出 `state:"failed"`、`failure.code:"provider_failed"`、`failure.message:"unsafe or duplicate ZIP path: payload/i̇.txt"`。即复核工具放行了客户端必然拒绝的候选，直接违反 AC-01 的“可对传递 ZIP 只读复核”、AC-03 的“内容错误可定位且 `-VerifyOnly` 不应通过”；这是 F-2/F-3 同类漏检的未修复语义根因。
+- **证据（树外，均在本次新目录）**：`D:/autostack/plan-artifacts/plan-005/review-r2/plan005-review-r2-20261224-164523/probe-unicode.mjs`、同目录 `probe.log`、`probe-result.json`（SHA-256 `5f33e838831dd86ba9e94e2655b556bff59cd49bea7710c19072521499d372dc`）、`dotnet-lowercake.txt`。探针驱动 exit 0、wall `1881.952 ms`；结果文件保留修改后 ZIP、候选、签名索引、隔离 `state/pacs-trust.json`、Core catalog/install 的原始摘要与失败详情。
+- **最小修复/复核建议**：
+  1. 把打包器输入和 `check-inner` 对目录/文件两处使用的 `.NET ToLowerInvariant()` 统一改为与客户端 Rust `char::to_lowercase`/`str::to_lowercase()` 逐字符等价、含 expansion 的 Unicode 小写键实现（至少覆盖 U+0130 → U+0069 U+0307；`check_lower_path` 宜对非 ASCII 也复核或仅由受信实现生成）。`prepare_bundle` 与 `check_inner` 必须共用此口径，不能只修其中一处。
+  2. 新增永久 V-03 回归：同步外层后加入 `payload/İ.txt` 与 `payload/i̇.txt`（并覆盖目录键）必须 `exit 1`、`inner-verify`、含冲突路径、无 `outer-verify`；加入纯中文/中文空格目录条目和非冲突希腊/拉丁 Unicode 正例，确认不误伤。正常包在改动后仍需通过；测试体不得编译，每例须 ≤10.000 s。
+  3. 回归修复后须重新显式预构建（树外新 `prep-*`、核验新收据/A2R proof/哈希），再从已确认空闲的机器重新跑统一测试；现有 r2 `pass`、合入 `5e40d98` 和已勾选 T-06/T-07 不得作为新结论的验收依据。重新给出绑定新冻结提交的独立 final `pass` 后，merge 才可重新进入关闭门。
+
+### 3. 首轮 F-1～F-3、NB 项及新增目录保留名观察
+
+- **F-1**：`dirs` 循环已补 `i = i + 1`（`payload_rules.at#L809-L825`）；本轮两次统一运行中 `V-03 inner directory entries terminate with named rules and do not trap budget` 均通过，未见 `trap:Budget`，合法目录正例与非法目录 `inner-verify` 断言保留。故原 F-1 的无限循环已关闭。
+- **F-2**：`scripts/package-windows.ps1#L53-L68,#L195-L200` 实际流式计算并与 ZIP 头 CRC 比较；`V-03 inner CRC32 header mismatch with unchanged data and synced outer fails inner-verify` 在两次运行中均通过，符合 `inner-verify`/CRC 断言。原 F-2 已关闭。
+- **F-3**：`Ä.txt`/`ä.txt` 与目录 `APP.EXE/` 对文件 `app.exe` 的永久回归在两次运行中均通过；原示例 `Ä/ä` 已能拒绝，但 `.NET` 与 Rust 小写语义不等价这一更一般的不变量由 F-4 直接驳回，不能据此宣布整个 Unicode 冲突义务关闭。
+- **NB-1/NB-2/NB-3**：按当前树核对，`valid_repo_url` 拒绝 owner/repo 的 `.`、`..` 段；`valid_core_num` 对 20 位串比较 `18446744073709551615` 且预发布数字段复用该检查，构建标识仍不设数值上限；入口新增空 `Metadata`/`OutputDir` 的具名检查，`Get-InputFiles` 的枚举/inspect 均加 `input-files:` 上下文。本轮两次统一运行内相应 V-02 URL/tag、u64 溢出、V-04 空元数据用例通过；尾点文件/NB-3 完整探针未在本补充轮新跑，相关历史实测保持在前述 r2 章节，未据此抬高本轮结论。
+- **既有 NB-R2-1（保留名目录条目）**：当前代码仍仅在文件循环查 `is_reserved_rel`，目录循环没有同名检查；此前 r2 已实测并在含有该观察的情况下给出 pass，将 `payload/.auto-install.json/` 作为极端第三方目录条目记非阻断。本补充轮未重新执行该探针，保留其原非阻断记录、不新增/升级该 finding；F-4 本身已足以阻断。
+
+### 4. 本轮实测测试、占用、失败与未完成项（不宣称完整通过）
+
+统一命令均为（工作目录 `D:/autostack/.wt/pacs-005/auto-pacs`）：
+
+```text
+node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs
+```
+
+环境：`PACS_PAYLOAD_PREP=D:/autostack/plan-artifacts/plan-005/prep-repair`、`PACS_INDEXER=.../prep-repair/build-indexer/pacs-indexer.exe`、`PACS_PACKAGER=.../prep-repair/build-packager/pacs-packager.exe`、`PACS_CORE_BIN=D:/autostack/auto-man/target/debug/deps/auto.exe`、`PACS_TEST_ROOT=D:/autostack/plan-artifacts/plan-005/review-r2/plan005-review-r2-20261224-164523/test-tmp`、`PACS_TIMINGS_FILE=<同目录>/timings-unified*.jsonl`；无编译环境变量，未设置 `PACS_PACKAGE_FAULT`，测试内零构建。准备/执行/清理：每轮启动前由树外门禁检查 `rustc`/`cargo`/test/`auto trans` 等活跃进程，空闲须间隔 3 s 两次 `count=0`；以下占用等待与 Node wall 分开，构建准备 0 s，cleanup 在各用例 `t.after` 内、未另单列。日志、TAP、内部耗时、门禁日志均在上述树外同目录。
+
+| 运行 | 机器占用（独立） | 实际结果、exit 与耗时 | 说明 |
+|---|---|---|---|
+| 第 1 次（`gate-run.mjs`） | 首检 16:47:19 +08:00 见其他代理 `node --test windows-payload.test.mjs` 与 `cargo build --release --bin auto-scape`；`unified-gate.log` 有界采样至 08:49:25Z，等待 `127398 ms`，两次空闲后启动 | `08:49:25.862Z–08:50:18.061Z`，exit **1**，外层 wall `52199 ms`；TAP `tests 22 / pass 19 / fail 3 / skipped 0`，`duration_ms 52148.6801` | 3 个**既有** index-signature/publish-index 用例因 `mkdtemp ENOENT`（评审调用未预建 `PACS_TEST_ROOT`）失败；17 个新增用例在该次全过，内部最大 `elapsed_ms=4236.133`（V-03 inner entrypoint）。列为评审准备错误，不当作产品 finding 或有效通过 |
+| 第 2 次（预建树外 `test-tmp` 后重跑，`gate-run.mjs` 改写） | `unified-pass-gate.log`：16:51:00 首采样空闲，`occupancy_wait_ms=4320`（含 3 s 二次确认）后启动 | `08:51:04.398Z–08:51:49.438Z`，exit **1**，外层 wall `45039 ms`；TAP `tests 22 / pass 21 / fail 1 / skipped 0`，`duration_ms 44993.4775` | 失败为新增 `V-03 outer tampering of ZIP bytes and artifact version is outer-verify and restores cleanly`：`VerifyOnly failed: package-windows failed: inner-verify: check-inner failed: missing required field: lower_path`（TAP 该例 `duration_ms 2054.1717 ms`）。恢复原包后的复核出现该错误；具体根因/是否与同机并发有关未定位 |
+
+- 第 1 次 17 个新增用例均有内部 `elapsed_ms`（`timings-unified.jsonl`），第 2 次成功完成函数体的 16 个新增用例有内部耗时（`timings-unified-pass.jsonl`），最大 `3799.99 ms`；失败例在断言前退出故没有内部 `elapsed_ms` 行。两次可观测的新用例耗时均 `<10.000 s`，但**这些不是“完整通过”的计时**：完整通过仍未取得。3 个既有用例第一次 ENOENT 的 TAP 耗时仅早失败值，也不作为通过证据。
+- 第 2 次失败后的定向重放**未执行/未完成**：仅写好树外候选脚本 `gate-replay.mjs`（计划空闲后重跑失败用例 5 次），未在占用检查满足后启动，故没有重放结果，不能声称复现为偶发并已关闭。本轮最终统一测试状态为**失败，待完成复核项**；`reviewed_commit` 未获有效 `pass`，不写通过计时，也不把前次 r2 的 22/22 当成本轮实测。
+- 本轮独立无永久化探针：F-4 的 `probe-unicode.mjs` 驱动 exit 0、实测 wall `1881.952 ms`；内部结果不是 pass：`verifyExit=0` 而 `coreInstall.status=1`，见 §2 和 `probe-result.json`。除该探针、两次统一运行及进程门禁外，本轮没有可宣称的新通过套件；没有重建任何工具。
+
+### 5. 当前最终 verdict 与待关闭门
+
+- **当前有效结论：`needs_fix`**（`review_scope: final`；实现树 `5e40d98…` / 原冻结 `aaac2cc…`，绑定关系见文首与 §1）。新增阻断 **F-4** 违反 Plan §5.2、SD-01 §3.3/§6 与 V-03，影响 **AC-01、AC-03**；已有 r2 `pass` 不再有效，并入的 `5e40d98…` 不能作为最终验收依据。当前编排方已在主检出 `7fc97fa…` 重开工作（Plan `executing` / `current_step: 1`），本补充复核与该恢复方向一致。
+- **待关闭门**：修复 F-4 的小写等价根因（打包输入与内层复核两处）；补永久正/反例回归（`İ`/`i̇`、目录/文件冲突、中文正例）；重新显式预构建并校验收据、A2R proof 与 SHA-256；在空闲门禁下重跑统一测试并解决/说明 V-03 `missing lower_path` 的失败（含必要定向重放），使 22/22 真正 exit 0 且逐例 ≤10 s；交回独立 final review，通过后方可再次 merge。先前 merge/T-07 文档、Plan `reviewed` 与路线/归档结论须由编排方按恢复流程处理，不由本 reviewer 修改或清理。
