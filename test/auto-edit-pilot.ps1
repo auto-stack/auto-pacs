@@ -6,6 +6,10 @@ param(
     [string]$AutoEditArtifact,
     [string]$AutoScapeZip,
     [string]$ScapeCandidate,
+    [string]$Trust,
+    [string]$StableIndexUrl = 'https://pacs.auto-lang.cn/v1/stable/index.json',
+    [string]$PreviewIndexUrl = 'https://pacs.auto-lang.cn/v1/preview/index.json',
+    [string]$SiteBaseUrl = 'https://pacs.auto-lang.cn',
     [string]$EvidenceDir,
     [string]$Baseline,
     [string]$Candidate,
@@ -85,5 +89,25 @@ if ($Mode -eq 'Baseline') {
     exit $LASTEXITCODE
 }
 
-[Console]::Error.WriteLine('auto-edit-pilot Published is implemented after publication authorization; use -Mode Local now.')
+if ($Mode -eq 'Published') {
+    if (-not $PublicKey) { $PublicKey = Join-Path $repoRoot 'catalog\official-public-key.pem' }
+    if (-not $Trust) { $Trust = Join-Path $repoRoot 'catalog\stable-trust.json' }
+    if (-not $Candidate) { $Candidate = Join-Path $repoRoot 'catalog\stable-candidate.json' }
+    if (-not $Core) { $Core = 'D:\autostack\auto-man\target\debug\deps\auto.exe' }
+    if (-not $KeyId) {
+        if (Test-Path -LiteralPath $Trust) { $KeyId = (Get-Content -LiteralPath $Trust -Raw | ConvertFrom-Json).key_id }
+    }
+    if (-not $EvidenceDir) { $EvidenceDir = Join-Path ([IO.Path]::GetTempPath()) 'auto-edit-pilot' }
+    foreach ($pair in @(@('Core', $Core), @('PublicKey', $PublicKey), @('Trust', $Trust), @('Candidate', $Candidate))) {
+        if (-not $pair[1] -or -not (Test-Path -LiteralPath $pair[1])) {
+            [Console]::Error.WriteLine("auto-edit-pilot Published failed: missing $($pair[0])")
+            exit 2
+        }
+    }
+    if (-not $KeyId) { [Console]::Error.WriteLine('auto-edit-pilot Published failed: missing -KeyId'); exit 2 }
+    & $node $runner published --core $Core --public-key $PublicKey --trust $Trust --key-id $KeyId --candidate $Candidate --stable-index-url $StableIndexUrl --preview-index-url $PreviewIndexUrl --site-base-url $SiteBaseUrl --evidence $EvidenceDir
+    exit $LASTEXITCODE
+}
+
+[Console]::Error.WriteLine("auto-edit-pilot failed: unknown mode $Mode")
 exit 2

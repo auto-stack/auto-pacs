@@ -492,9 +492,159 @@ async function runBaseline(values) {
   process.exitCode = failed ? 1 : 0;
 }
 
+async function runPublished(values) {
+  const evidenceRoot = resolve(values.evidence);
+  const runDir = join(evidenceRoot, `published-${new Date().toISOString().replace(/[:.]/gu, "-")}-${process.pid}`);
+  mkdirSync(runDir, { recursive: true });
+  const record = { schema: "auto-edit-pilot/published/1", started_at: new Date().toISOString(), inputs: {}, checks: [], commands: [], launches: [] };
+  const logLines = [];
+  const log = (line) => { process.stdout.write(line + "\n"); logLines.push(line); };
+  let failed = false;
+  const expect = (condition, name, detail = "") => {
+    const ok = Boolean(condition);
+    record.checks.push({ name, ok, detail: typeof detail === "string" ? detail : JSON.stringify(detail) });
+    log(`${ok ? "PASS" : "FAIL"} ${name}${detail ? ` — ${typeof detail === "string" ? detail : JSON.stringify(detail)}` : ""}`);
+    if (!ok) throw new Error(`check failed: ${name}`);
+  };
+  async function fetchBuffer(url, tries = 5) {
+    let last;
+    for (let i = 0; i < tries; i++) {
+      try {
+        const response = await fetch(url, { headers: { "User-Agent": "AutoPacs-Plan006-Published", Accept: "*/*" }, signal: AbortSignal.timeout(180_000) });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()), url };
+      } catch (error) { last = error; log(`fetch retry ${i + 1}/${tries}: ${url}: ${error.message}`); await sleep(1500); }
+    }
+    throw last;
+  }
+  try {
+    const core = resolve(values.core);
+    const publicKey = readFileSync(resolve(values["public-key"]));
+    const trustPath = resolve(values.trust);
+    const trust = JSON.parse(readText(trustPath));
+    const candidatePath = resolve(values.candidate);
+    const candidate = JSON.parse(readText(candidatePath));
+    const keyId = values["key-id"];
+    expect(keyId === trust.key_id, "published trust key_id matches requested key", keyId);
+    const rawKeyB64 = createPublicKey(publicKey).export({ format: "der", type: "spki" }).subarray(-32).toString("base64");
+    expect(rawKeyB64 === trust.public_key_b64, "published PEM matches trusted public_key_b64");
+    expect(!Object.keys(trust).includes("fixture_index") && !Object.keys(trust).includes("fixture_archives"),
+      "published trust contains no fixture paths", Object.keys(trust));
+    record.inputs = { core, public_key: resolve(values["public-key"]), trust: trustPath, candidate: candidatePath, stable_index_url: values["stable-index-url"], preview_index_url: values["preview-index-url"] };
+
+    const liveStable = await fetchBuffer(values["stable-index-url"]);
+    const liveEnvelope = JSON.parse(liveStable.bytes.toString("utf8"));
+    const livePayload = verifyIndex(liveEnvelope, new Map([[keyId, publicKey]]));
+    const liveIndex = JSON.parse(livePayload.toString("utf8"));
+    expect(isDeepStrictEqual(candidate, liveIndex), "live signed stable index equals the official reviewed candidate");
+    expect(liveIndex.sequence >= 2 && liveIndex.artifacts.some((a) => a.id === "auto-edit" && a.version === "0.5.1")
+      && liveIndex.artifacts.some((a) => a.id === "auto-scape" && a.version === "0.1.0"),
+      "live signed stable index publishes both expected products", liveIndex.artifacts.map((a) => `${a.id}@${a.version}`));
+    record.live = { sequence: liveIndex.sequence, key_id: liveEnvelope.key_id, payload_sha256: sha256(livePayload),
+      stable_sha256: sha256(liveStable.bytes), artifacts: liveIndex.artifacts.map((a) => ({ id: a.id, version: a.version, url: a.url, sha256: a.sha256 })) };
+
+    const preview = await fetchBuffer(values["preview-index-url"]);
+    JSON.parse(preview.bytes.toString("utf8"));
+    expect(preview.status === 200 && preview.bytes.length > 0, "legacy preview entry remains anonymously readable", preview.bytes.length);
+    record.preview = { status: preview.status, bytes: preview.bytes.length, sha256: sha256(preview.bytes) };
+    const siteBase = values["site-base-url"].replace(/\/$/u, "");
+    for (const [pathname, marker] of [["/", "data-pacs-page=\"catalog\""], ["/packages/auto-edit/", "data-pacs-package-id=\"auto-edit\""], ["/packages/auto-scape/", "data-pacs-package-id=\"auto-scape\""]]) {
+      const page = await fetchBuffer(siteBase + pathname);
+      expect(page.status === 200 && page.bytes.toString("utf8").includes(marker), `live site page ${pathname} is reachable and bound`, page.bytes.length);
+    }
+
+    const sb = { dir: join(runDir, "profile"), state: join(runDir, "profile/state"), localappdata: join(runDir, "profile/localappdata"), outsideCwd: join(runDir, "profile/outside-cwd"), arp: join(runDir, "profile/arp.json") };
+    mkdirSync(sb.state, { recursive: true }); mkdirSync(sb.localappdata, { recursive: true }); mkdirSync(sb.outsideCwd, { recursive: true });
+    writeFileSync(sb.arp, '{"user":{},"machine":{}}\n', "utf8");
+    copyFileSync(trustPath, join(sb.state, "pacs-trust.json"));
+    const doc = JSON.parse(readText(join(sb.state, "pacs-trust.json")));
+    expect(!Object.keys(doc).includes("fixture_index") && !Object.keys(doc).includes("fixture_archives"),
+      "fresh published profile has only official trust, no fixture anchors");
+    const envFor = () => {
+      const env = { ...process.env };
+      for (const key of ["AUTO_PACS_PREVIEW", "AUTO_INSTALL_CATALOG", "AUTO_INSTALL_PROVIDER", "CARGO_MANIFEST_DIR", "AUTO_UI_TOOL_BIN", "AUTO_UI_ROOT"]) delete env[key];
+      return { ...env, AUTO_INSTALL_STATE_DIR: sb.state, LOCALAPPDATA: sb.localappdata, AUTO_INSTALL_WINGET_ARP_FILE: sb.arp };
+    };
+    let counter = 0;
+    function runCore(args, label, expectedStatus = 0, timeout = 300_000) {
+      counter += 1;
+      const stem = `${String(counter).padStart(3, "0")}-${label}`;
+      const stdoutPath = join(runDir, `logs`); mkdirSync(stdoutPath, { recursive: true });
+      const res = spawnSync(core, args, { cwd: sb.outsideCwd, env: envFor(), encoding: "utf8", timeout, windowsHide: true });
+      writeFileSync(join(stdoutPath, `${stem}.stdout.txt`), res.stdout || "");
+      writeFileSync(join(stdoutPath, `${stem}.stderr.txt`), res.stderr || "");
+      record.commands.push({ label, args, status: res.status, signal: res.signal, error: res.error?.message });
+      log(`$ auto ${args.join(" ")} [${label}] -> ${res.status}`);
+      if (res.error) throw new Error(`${label}: ${res.error.message}`);
+      if (res.status !== expectedStatus) throw new Error(`${label}: expected ${expectedStatus} got ${res.status}; stdout=${(res.stdout || "").slice(0, 800)} stderr=${(res.stderr || "").slice(0, 800)}`);
+      return res;
+    }
+    function jsonCore(args, label) { return parseJson(runCore(args, label).stdout, label); }
+    const cat = jsonCore(["install", "catalog"], "published-catalog");
+    const ids = (cat.entries || []).map((e) => e.id).sort();
+    expect(JSON.stringify(ids) === JSON.stringify(["auto-edit", "auto-scape"]), "published catalog lists both real products", ids);
+    for (const id of ["auto-edit", "auto-scape"]) {
+      const expected = liveIndex.artifacts.find((a) => a.id === id);
+      const entry = cat.entries.find((e) => e.id === id);
+      expect(entry.actions.includes("install"), `published catalog offers install for ${id}`, entry.actions);
+      const plan = jsonCore(["install", "plan", "--op", "install", "--id", id], `published-plan-${id}`);
+      expect(plan.target?.provider === "auto-pacs" && plan.target_version === expected.version, `published plan ${id}@${expected.version}`, { provider: plan.target?.provider, version: plan.target_version });
+      const task = jsonCore(["install", id, "--yes"], `published-install-${id}`);
+      expect(task.state === "succeeded", `published install ${id} succeeded`, task.state);
+      const inv = jsonCore(["install", "inventory"], `published-inventory-after-${id}`);
+      const got = (inv.entries || []).find((e) => e.package_id === id);
+      expect(got && got.provider === "auto-pacs" && got.version === expected.version && got.ownership === "managed", `published inventory ${id}@${expected.version}`, got);
+      const appDir = join(sb.localappdata, "auto", "apps", id);
+      const exe = join(appDir, id === "auto-edit" ? "auto-edit.exe" : "auto-scape.exe");
+      const launcher = join(sb.localappdata, "auto", "bin", `${id}.exe`);
+      const receiptPath = join(appDir, ".auto-install.json");
+      const manifestPath = join(appDir, "resources", "release-manifest.json");
+      expect(existsSync(exe) && existsSync(launcher) && existsSync(receiptPath) && existsSync(manifestPath), `published ${id} app/launcher/receipt/manifest exist`);
+      const receipt = JSON.parse(readText(receiptPath));
+      expect(receipt.id === id && receipt.version === expected.version && receipt.archive_sha256 === expected.sha256, `published receipt ${id} version/archive sha`, receipt);
+      const manifest = JSON.parse(readText(manifestPath));
+      expect(manifest.app === id && manifest.version === expected.version, `published installed manifest ${id}@${expected.version}`, { app: manifest.app, version: manifest.version });
+    }
+    const invBoth = jsonCore(["install", "inventory"], "published-inventory-both");
+    expect(JSON.stringify((invBoth.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-scape", "0.1.0"]]),
+      "published inventory reads both exact versions in a fresh process", invBoth.entries);
+    for (const id of ["auto-edit", "auto-scape"]) {
+      const launcher = join(sb.localappdata, "auto", "bin", `${id}.exe`);
+      const outPath = join(runDir, `launch-${id}.stdout.log`); const errPath = join(runDir, `launch-${id}.stderr.log`);
+      const outFd = openSync(outPath, "w"); const errFd = openSync(errPath, "w");
+      const env = envFor();
+      if (id === "auto-edit") { env.AUTO_BENCH = "1"; env.AUTO_FRAME_BENCH = "0"; } else { env.WEBVIEW2_USER_DATA_FOLDER = join(sb.dir, "webview2-profile"); }
+      env.AUTOUI_MCP_PORT = String(await freePort());
+      const child = spawn(launcher, [], { cwd: sb.outsideCwd, env, stdio: ["ignore", outFd, errFd], windowsHide: true });
+      closeSync(outFd); closeSync(errFd);
+      let ready = false; let why = ""; const deadline = Date.now() + 20_000;
+      try {
+        while (Date.now() < deadline) {
+          if (child.exitCode !== null) break;
+          if (id === "auto-edit") { const txt = readText(outPath); if (txt.includes("Running with Iced backend") && txt.includes("BENCH bench_ws_loaded")) { ready = true; why = "cold-start markers"; break; } }
+          else { await sleep(4_000); if (child.exitCode === null) { ready = true; why = "process alive 4s"; } break; }
+          await sleep(250);
+        }
+      } finally { if (child.exitCode === null) await killTree(child.pid); }
+      const snapshot = { id, launcher, ready, why, exitCode: child.exitCode, stdout: outPath, stderr: errPath, stdout_tail: readText(outPath).slice(-800) };
+      record.launches.push(snapshot);
+      expect(ready, `published installed launcher starts ${id}`, snapshot);
+    }
+    record.result = { fresh_profile: sb.dir, installed: invBoth.entries.map((e) => `${e.package_id}@${e.version}`) };
+  } catch (error) {
+    failed = true; record.fatal = error.stack || String(error); log(`FATAL: ${record.fatal}`);
+  }
+  record.finished_at = new Date().toISOString(); record.verdict = failed ? "fail" : "pass";
+  record.counts = { passed: record.checks.filter((c) => c.ok).length, failed: record.checks.filter((c) => !c.ok).length };
+  writeFileSync(join(runDir, "checks.log"), logLines.join("\n") + "\n", "utf8");
+  writeFileSync(join(runDir, "result.json"), JSON.stringify(record, null, 2) + "\n", "utf8");
+  log(`PUBLISHED ${record.verdict.toUpperCase()} checks=${record.counts.passed}/${record.checks.length} run=${runDir}`);
+  process.exitCode = failed ? 1 : 0;
+}
+
 const [mode, ...args] = process.argv.slice(2);
-if (!["local", "baseline"].includes(mode)) {
-  console.error("usage: auto-edit-pilot-runner.mjs local|baseline ...");
+if (!["local", "baseline", "published"].includes(mode)) {
+  console.error("usage: auto-edit-pilot-runner.mjs local|baseline|published ...");
   process.exitCode = 2;
 } else if (mode === "local") {
   const { values } = parseArgs({
@@ -518,7 +668,7 @@ if (!["local", "baseline"].includes(mode)) {
     console.error(error.stack || String(error));
     process.exitCode = 1;
   }
-} else {
+} else if (mode === "baseline") {
   const { values } = parseArgs({
     args,
     options: {
@@ -537,6 +687,26 @@ if (!["local", "baseline"].includes(mode)) {
       if (!values[key]) throw new Error(`missing --${key}`);
     }
     await runBaseline(values);
+  } catch (error) {
+    console.error(error.stack || String(error));
+    process.exitCode = 1;
+  }
+} else {
+  const { values } = parseArgs({
+    args,
+    options: {
+      "core": { type: "string" }, "public-key": { type: "string" }, "trust": { type: "string" },
+      "key-id": { type: "string" }, "candidate": { type: "string" },
+      "stable-index-url": { type: "string" }, "preview-index-url": { type: "string" },
+      "site-base-url": { type: "string" }, "evidence": { type: "string" },
+    },
+    allowPositionals: false,
+  });
+  try {
+    for (const key of ["core", "public-key", "trust", "key-id", "candidate", "stable-index-url", "preview-index-url", "site-base-url", "evidence"]) {
+      if (!values[key]) throw new Error(`missing --${key}`);
+    }
+    await runPublished(values);
   } catch (error) {
     console.error(error.stack || String(error));
     process.exitCode = 1;
