@@ -607,7 +607,8 @@ testCase("V-03 inner directory entries terminate with named rules and do not tra
   const extraArgs = ["-ProductsFile", sample.productsPath];
 
   const withDirs = (dirs) => replaceBundleZip(outDir, sample.meta, [...dirs, ...nonManifest, manifestEntry]);
-  withDirs([{ name: "payload/", data: Buffer.alloc(0) }, { name: "payload/res/", data: Buffer.alloc(0) }]);
+  withDirs([{ name: "payload/", data: Buffer.alloc(0) }, { name: "payload/res/", data: Buffer.alloc(0) },
+    { name: "payload/中文 目录/", data: Buffer.alloc(0) }]);
   verifyOk(sample.metaPath, outDir, extraArgs);
 
   for (const [label, badDir] of [["outside-root dir", "outside-dir/"], ["traversal dir", "payload/../escape/"]]) {
@@ -700,6 +701,31 @@ testCase("V-03 inner non-ASCII and dir-vs-file case collisions fail inner-verify
   match(res.all, /inner-verify/iu);
   match(res.all, /case-conflicting|duplicate/iu);
 
+  // Full Unicode lowercase expands U+0130 to i + U+0307 in the client.
+  const dottedUpper = Buffer.from("dotted-upper");
+  const dottedLower = Buffer.from("dotted-lower");
+  const dottedManifest = structuredClone(baseManifest);
+  dottedManifest.files.push({ path: "İ.txt", bytes: dottedUpper.byteLength, sha256: sha256(dottedUpper) });
+  dottedManifest.files.push({ path: "i\u0307.txt", bytes: dottedLower.byteLength, sha256: sha256(dottedLower) });
+  replaceBundleZip(outDir, sample.meta, [...nonManifest,
+    { name: "payload/İ.txt", data: dottedUpper }, { name: "payload/i\u0307.txt", data: dottedLower },
+    { name: MANIFEST_ZIP, data: Buffer.from(JSON.stringify(dottedManifest), "utf8") }]);
+  res = runVerify(sample.metaPath, outDir, extraArgs);
+  equal(res.code, 1, `U+0130 expansion case collision rejected: ${res.all}`);
+  match(res.all, /inner-verify/iu);
+  match(res.all, /case-conflicting|duplicate/iu);
+  match(res.all, /i\u0307/iu);
+  notMatch(res.all, /outer-verify/iu);
+
+  replaceBundleZip(outDir, sample.meta, [...nonManifest,
+    { name: "payload/İdir/", data: Buffer.alloc(0) }, { name: "payload/i\u0307dir/", data: Buffer.alloc(0) },
+    baseZipEntries.find((e) => e.name === MANIFEST_ZIP)]);
+  res = runVerify(sample.metaPath, outDir, extraArgs);
+  equal(res.code, 1, `U+0130 directory case collision rejected: ${res.all}`);
+  match(res.all, /inner-verify/iu);
+  match(res.all, /case-conflicting|duplicate/iu);
+  match(res.all, /i\u0307/iu);
+
   writeFileSync(zipPath, originalZip);
   const art = JSON.parse(readFileSync(join(outDir, "artifact.json"), "utf8"));
   art.bytes = originalZip.byteLength;
@@ -707,6 +733,21 @@ testCase("V-03 inner non-ASCII and dir-vs-file case collisions fail inner-verify
   saveJson(join(outDir, "artifact.json"), art);
   writeFileSync(join(outDir, `${expectedZipName(sample.meta)}.sha256`), `${sha256(originalZip)}\n`, "utf8");
   verifyOk(sample.metaPath, outDir, extraArgs);
+});
+
+testCase("V-03 Unicode full lowercase input collision is rejected before staging", (t) => {
+  const root = freshDir("pacs-v03-input-unicase-");
+  cleanupDirs(t, root);
+  const sample = writeBasicSample(root);
+  writeFileSync(join(sample.inputDir, "İ.txt"), "dotted-upper");
+  writeFileSync(join(sample.inputDir, "i\u0307.txt"), "dotted-lower");
+  const outDir = join(root, "out");
+  const res = runPwsh(["-InputDir", sample.inputDir, "-Metadata", sample.metaPath,
+    "-OutputDir", outDir, "-ProductsFile", sample.productsPath]);
+  equal(res.code, 1, `input Unicode case collision rejected: ${res.all}`);
+  match(res.all, /input paths conflict by case or duplicate/iu);
+  match(res.all, /i\u0307/iu);
+  ok(!existsSync(outDir), "conflicting input produces no output directory");
 });
 
 // V-04 / AC-03
