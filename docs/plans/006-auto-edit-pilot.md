@@ -45,7 +45,7 @@ Windows x64 普通用户环境，AutoEdit 的 Python 便携构建脚本、匹配
 
 从固定提交在全新目录运行 `python tools/portable/build_portable.py --regen --ts off`。核对生成来源为本轮构建，禁用旧工作区覆盖，保存工具与依赖版本、构建日志和可执行文件摘要。首选脚本默认的 `ts-off`。若独立 EXE 所需资源或功能缺失，记录缺口并先修正构建，禁止改用开发入口冒充发行物。
 
-将 `dist/portable/auto-edit.exe` 和实际依赖资源放入单独输入目录。按 [005 §5.1](005-windows-payload-kit.md) 准备元数据，含 `auto-edit`、`AutoEdit`、产品摘要、确认的版本、完整提交、核准的 GitHub 仓库、固定 tag、`auto-edit.exe` 和实测运行时。用 `scripts/package-windows.ps1` 组包，再用 `-VerifyOnly` 验证。冻结输出 ZIP 的原始字节。
+将 `dist/portable/auto-edit.exe` 和实际依赖资源放入单独输入目录。按 [005 §5.1](archived/005-windows-payload-kit.md) 准备元数据，含 `auto-edit`、`AutoEdit`、产品摘要、确认的版本、完整提交、核准的 GitHub 仓库、固定 tag、`auto-edit.exe` 和实测运行时。用 `scripts/package-windows.ps1` 组包，再用 `-VerifyOnly` 验证。冻结输出 ZIP 的原始字节。
 
 ### 5.2 首装、发布与恢复
 

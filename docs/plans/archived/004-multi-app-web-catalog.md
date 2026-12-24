@@ -38,7 +38,7 @@ AutoUI `.at` 和 A2Vue 静态站点，现有 Node 构建脚本、`node:test`、P
 
 - [001](001-official-artifact-index.md)、[002](002-signed-artifact-cli.md)、[003](003-auto-pacs-web-catalog.md) 已归档。AutoPacs `bc7910f` 的 [prepare-website.mjs](../../../scripts/prepare-website.mjs#L81) 要求一个制品、至少两个运行时，按 ID 只取首条记录。[汇编器](../../../scripts/finalize-website.mjs#L31)只生成一个详情并在拼接后的全部脚本中搜索字段。第二个页面错用首包链接时，其他脚本里恰好有正确链接也可能通过。
 - [现有模板](../../../website/src/front/app.at#L59)写死一行和计数，[浏览器代码](../../../website/browser/catalog.js#L4)只选择首行。[AutoMan 的 Index::catalog](../../../../auto-man/crates/auto-man-install/src/provider/pacs/index.rs#L511)已按包、系统和架构取 Rust `semver::Version` 最大值。要用相同样本核对网页和 CLI。
-- 2026-12-24 用户同意分阶段扩展并要求细化立项。此计划书覆盖 AutoPacs 官网、测试与交付规范，使用外部工具链作只读消费者。与 [005](../005-windows-payload-kit.md) 独立并行。真实产品接入和线上发布由 [006](../006-auto-edit-pilot.md) 跟踪。此处不改产品准入、正式候选、签名密钥、主站或部署环境。
+- 2026-12-24 用户同意分阶段扩展并要求细化立项。此计划书覆盖 AutoPacs 官网、测试与交付规范，使用外部工具链作只读消费者。与 [005](005-windows-payload-kit.md) 独立并行。真实产品接入和线上发布由 [006](../006-auto-edit-pilot.md) 跟踪。此处不改产品准入、正式候选、签名密钥、主站或部署环境。
 
 ## 5. 详细设计
 

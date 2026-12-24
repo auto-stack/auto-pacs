@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-005
-status: reviewed
+status: archived
 feature_name: Windows x64 用户级应用公共打包工具
 author: [Codex]
 created_at: 2026-12-24
@@ -18,7 +18,7 @@ touched_goals: []
 
 ## 0. 变更摘要
 
-把多个产品重复需要的文件清单、ZIP、摘要和 v1 单项发布记录生成收敛到 AutoPacs。产品仓提供已构建的程序及资源，负责功能验收。先用隔离样本把结果交给真实索引器和安装客户端，再由 [006](006-auto-edit-pilot.md) 接入 AutoEdit。
+把多个产品重复需要的文件清单、ZIP、摘要和 v1 单项发布记录生成收敛到 AutoPacs。产品仓提供已构建的程序及资源，负责功能验收。先用隔离样本把结果交给真实索引器和安装客户端，再由 [006](../006-auto-edit-pilot.md) 接入 AutoEdit。
 
 ## 1. 目标
 
@@ -30,15 +30,15 @@ touched_goals: []
 
 ## 3. 技术栈
 
-Auto `.at` 实现规则校验和清单、记录生成，沿用[索引器的包级 A2R 准备方式](../../README.md#准备索引生成器)。PowerShell 负责文件操作和进程编排，归档与 SHA-256 用现成系统库或工具。测试使用已有 Node 测试框架、专用测试钥和 Windows x64 的 AutoMan Core。终端用户无构建工具依赖。
+Auto `.at` 实现规则校验和清单、记录生成，沿用[索引器的包级 A2R 准备方式](../../../README.md#准备索引生成器)。PowerShell 负责文件操作和进程编排，归档与 SHA-256 用现成系统库或工具。测试使用已有 Node 测试框架、专用测试钥和 Windows x64 的 AutoMan Core。终端用户无构建工具依赖。
 
 ## 4. 需求分析与背景调查
 
-依据[多应用设计](../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)、[索引 v1](../specs/software/official-release-index.md)及已交付的 [001](archived/001-official-artifact-index.md)、[002](archived/002-signed-artifact-cli.md)。
+依据[多应用设计](../../design/official-artifact-distribution.md#multi-app)、[第一阶段路线](../../roadmaps/auto-pacs-roadmap.md#phase-1)、[索引 v1](../../specs/software/official-release-index.md)及已交付的 [001](001-official-artifact-index.md)、[002](002-signed-artifact-cli.md)。
 
-- [AutoScape 打包脚本](../../../auto-scape/scripts/package-preview.ps1#L178)已有逐文件清单和 ZIP 样板。其 UI 缓存、示例资源、开发构建配置和 Inno 安装器归该产品。既有已发行包及构建脚本不迁移。
-- AutoPacs `bc7910f` 的 [生成器](../../indexer/release_index.at#L18)验证仓库准入与目标，[发布脚本](../../scripts/publish-index.mjs#L15)绑定 Release 和附件地址、核验下载数据。包内校验在 AutoMan `ab21959` 的 [extract_zip](../../../auto-man/crates/auto-man-install/src/provider/pacs/archive.rs#L178)、[入口解析](../../../auto-man/crates/auto-man-install/launcher/target.rs)和[运行时检查](../../../auto-man/crates/auto-man-install/src/provider/pacs/windows.rs#L191)。打包阶段也检查这些约束，可提前发现安装端无法使用的制品。
-- 2026-12-24 用户要求细化第一阶段和登记独立的 Auto Store。拟实施范围仅在 AutoPacs，独立于 [004](archived/004-multi-app-web-catalog.md)。使用产品和客户端仓作只读参考。此次立项不执行打包、上传、签发或部署。产品专属编译、外部系统安装器、客户端升级与 Store 自更新均在本计划之外。
+- [AutoScape 打包脚本](../../../../auto-scape/scripts/package-preview.ps1#L178)已有逐文件清单和 ZIP 样板。其 UI 缓存、示例资源、开发构建配置和 Inno 安装器归该产品。既有已发行包及构建脚本不迁移。
+- AutoPacs `bc7910f` 的 [生成器](../../../indexer/release_index.at#L18)验证仓库准入与目标，[发布脚本](../../../scripts/publish-index.mjs#L15)绑定 Release 和附件地址、核验下载数据。包内校验在 AutoMan `ab21959` 的 [extract_zip](../../../../auto-man/crates/auto-man-install/src/provider/pacs/archive.rs#L178)、[入口解析](../../../../auto-man/crates/auto-man-install/launcher/target.rs)和[运行时检查](../../../../auto-man/crates/auto-man-install/src/provider/pacs/windows.rs#L191)。打包阶段也检查这些约束，可提前发现安装端无法使用的制品。
+- 2026-12-24 用户要求细化第一阶段和登记独立的 Auto Store。拟实施范围仅在 AutoPacs，独立于 [004](004-multi-app-web-catalog.md)。使用产品和客户端仓作只读参考。此次立项不执行打包、上传、签发或部署。产品专属编译、外部系统安装器、客户端升级与 Store 自更新均在本计划之外。
 
 ## 5. 详细设计
 
@@ -64,7 +64,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 
 - 新建 `packager/` Auto 工程。检查实际枚举到的全部输入文件，包含隐藏资源。禁止目录跳转、设备名、大小写冲突、重解析点和覆盖生成清单。遵守客户端 `valid_path` 及保留名 `.auto-install.json`、`.auto-launch-target`。归档以 `payload/` 为唯一根。沿用客户端上限，ZIP 2 GiB、展开 4 GiB、清单 4 MiB、归档条目 10,000 个。
 - 在 `payload/resources/release-manifest.json` 写入 `app = id`、`version`、`source_revision = source_commit` 和按相对路径稳定排序的 `files`。逐文件记录相对 `payload/` 的 `path`、`bytes` 和小写 `sha256`，含入口及全部非清单文件。禁止清单自引用。归档完成后从 ZIP 内的数据复核，确保声明的版本、实际资源和入口一致。
-- 交付 `<id>-<version>-windows-x86_64-<提交前12位>.zip`、同名 `.zip.sha256` 和 `artifact.json`。后者是 [候选记录](../../catalog/stable-candidate.json)中 `artifacts` 的一个对象，含全部 v1 字段，`archive=zip`，`manifest_path` 和 `entrypoint` 均带 `payload/`。由仓库、tag 和实际文件名生成 `release_url` 与 `url`。按最终 ZIP 字节计算长度和摘要。首次核验后该 ZIP 整体移交，上传不重新压缩。
+- 交付 `<id>-<version>-windows-x86_64-<提交前12位>.zip`、同名 `.zip.sha256` 和 `artifact.json`。后者是 [候选记录](../../../catalog/stable-candidate.json)中 `artifacts` 的一个对象，含全部 v1 字段，`archive=zip`，`manifest_path` 和 `entrypoint` 均带 `payload/`。由仓库、tag 和实际文件名生成 `release_url` 与 `url`。按最终 ZIP 字节计算长度和摘要。首次核验后该 ZIP 整体移交，上传不重新压缩。
 - 同卷独立暂存，全部核验通过才提交到新目录。拒绝覆盖旧结果或在输入目录内输出。出错返回非零并指出阶段与具体字段或路径，清理本次拥有的临时数据，清理失败时报告遗留位置。`-VerifyOnly` 只读复核元数据、登记、ZIP、外层摘要、记录和包内清单，拒绝缺项或不一致，不执行包内程序。它能证明本地一致性，正式来源仍依赖准入和签名。
 
 ### 规范增量
@@ -85,7 +85,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 | V-02 | 合法样本每次仅改变登记 ID、重复 ID、分发方式、已批准仓库、运行时、入口、tag、版本或提交之一。新登记但未准入的样本交给实际索引器 | 单项错误具名拒绝，零正式文件改动。合法未准入包能产本地候选，真实索引器在下载前拒绝，加入隔离测试白名单后才接受 | AC-02 |
 | V-03 | 修改 ZIP 数据、单项记录、摘要文件。构造外层摘要同步更新但内部文件缺失、多出、清单错值、入口遗漏、路径冲突或保留名占用的测试 ZIP | `-VerifyOnly` 返回非零并区分外层与内层失败。校验前确认反例确实已写入，不被无关的外层错误掩盖。恢复对照包后通过 | AC-01、AC-03 |
 | V-04 | 预先放置有效候选后再次指定同一输出，另模拟压缩进程失败、最终目录被占用及暂存清理失败。所有输入放在树外临时目录 | 旧结果逐字节不变，复核仍通过，源目录未写入。失败无半套成功结果，可定位清理残留。重试新输出成功 | AC-03 |
-| V-05 | 借用 [发布测试](../../test/publish-index.test.mjs) 的本地附件响应，返回本次真实 ZIP 字节，用实际 A2R 索引器和测试钥生成双包快照。照 [CLI 隔离测试](../../../auto-man/crates/auto/tests/plan002_pacs_cli.rs#L41) 设置临时 `AUTO_INSTALL_STATE_DIR`、`LOCALAPPDATA` 与 `AUTO_INSTALL_WINGET_ARP_FILE`，仅在临时 `pacs-trust.json` 提供测试公钥、`fixture_index` 与 `fixture_archives` 的绝对路径。用无额外运行时且可返回可辨标记的两个样本运行 `auto install catalog`、`auto install <id> --yes`、`auto install inventory` 和两个启动器 | 一份快照、两份独立回执，分别从非安装目录启动，验证各自资源或输出标记。重新打开 CLI 仍回读两个版本。更换第二个 ZIP 为损坏副本后，在新的隔离环境复验拒绝并确认第一个应用仍可用。无真实网络发布或用户 PATH 改动 | AC-04 |
+| V-05 | 借用 [发布测试](../../../test/publish-index.test.mjs) 的本地附件响应，返回本次真实 ZIP 字节，用实际 A2R 索引器和测试钥生成双包快照。照 [CLI 隔离测试](../../../../auto-man/crates/auto/tests/plan002_pacs_cli.rs#L41) 设置临时 `AUTO_INSTALL_STATE_DIR`、`LOCALAPPDATA` 与 `AUTO_INSTALL_WINGET_ARP_FILE`，仅在临时 `pacs-trust.json` 提供测试公钥、`fixture_index` 与 `fixture_archives` 的绝对路径。用无额外运行时且可返回可辨标记的两个样本运行 `auto install catalog`、`auto install <id> --yes`、`auto install inventory` 和两个启动器 | 一份快照、两份独立回执，分别从非安装目录启动，验证各自资源或输出标记。重新打开 CLI 仍回读两个版本。更换第二个 ZIP 为损坏副本后，在新的隔离环境复验拒绝并确认第一个应用仍可用。无真实网络发布或用户 PATH 改动 | AC-04 |
 
 ## 7. 验收标准
 
@@ -96,7 +96,7 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 
 ## 8. 执行步骤
 
-进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
+进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
 
 - [x] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
 - [x] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。**F-4 修复**：输入与内层复核均由 Auto `str.lower()` 计算 Unicode 完整小写键，与客户端对齐。
@@ -150,7 +150,7 @@ AC 与用例证据（全部在 `572424d` 真实执行，测试体零编译/零 C
 
 SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-payload.md`，与实现和本计划 §5 一致；`new_spec_components` 保持 `[docs/specs/software/windows-payload.md]`，`supersedes_spec_components: []`、`touched_goals: []` 与实际相符；索引 v1 与 `indexer/` 源码未改动（仅 README 构建参数注明主栈保留）。使用说明与 006 交接输入示例见 `README.md`「Windows x64 公共打包」及 `D:/autostack/plan-artifacts/plan-005/handoff-006/auto-edit-metadata.example.json`。待 review T-06 独立复核及 merge T-07 合入、design/路线状态更新与归档清理。
 
-2026-12-24 · stage: review · PLAN-005 r1 · outcome: needs_fix · next: work 修复 F-1～F-3 后复审 T-06。终审基于 `572424d0f8f5d7b099389123e3fbe670866ab8b1`，独立复审记录提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`（documentation-only，见 [Review](../reviews/005-windows-payload-kit.md)）。复审发现：F-1 `check_inner` 目录循环漏递增导致合法目录条目报 `trap:Budget`；F-2 `-VerifyOnly` 未校验 ZIP CRC32；F-3 非 ASCII 大小写冲突漏检。F-1～F-3 阻断 AC-01、AC-03；NB-1～NB-3 为边界与诊断项。按 non-pass 重开受影响的 T-02～T-05，T-01 及其余既有证据保留。本次 review 不做代码修复与合入。
+2026-12-24 · stage: review · PLAN-005 r1 · outcome: needs_fix · next: work 修复 F-1～F-3 后复审 T-06。终审基于 `572424d0f8f5d7b099389123e3fbe670866ab8b1`，独立复审记录提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`（documentation-only，见 [Review](../../reviews/005-windows-payload-kit.md)）。复审发现：F-1 `check_inner` 目录循环漏递增导致合法目录条目报 `trap:Budget`；F-2 `-VerifyOnly` 未校验 ZIP CRC32；F-3 非 ASCII 大小写冲突漏检。F-1～F-3 阻断 AC-01、AC-03；NB-1～NB-3 为边界与诊断项。按 non-pass 重开受影响的 T-02～T-05，T-01 及其余既有证据保留。本次 review 不做代码修复与合入。
 
 2026-12-24 · stage: work · PLAN-005 r1 · outcome: execution_done · next: review T-06（聚焦复核 F-1～F-3 与 NB-1～NB-3）。同一工作树 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`，修复提交 `aaac2cc1e6af513b6577f645251d169ceb11cbdd`（`5d71ee6` 修复、`7cd936a` 永久回归、`aaac2cc` SD-01 同步，位于首轮 Review 提交 `a9f0ce2` 之上），工作树干净、wt-guard clean。T-02～T-05 重新完成并勾选（`current_step: 5`）。
 
@@ -202,7 +202,7 @@ pending gates：T-06 聚焦终审复核上述修复与新提交（受影响 AC-0
 
 独立 F-4 反例重放：在修复后的 `prep-f4b` 上重跑复核者 `probe-unicode.mjs`（新 scratch `.../f4-tests/probe-unicode-f4`）→ `-VerifyOnly` **exit 1** `inner-verify: check-inner failed: duplicate or case-conflicting archive path: payload/i̇.txt`；真实 A2R 索引器 + `publishIndex` + Core `install catalog` exit 0，`install alpha-app --yes` 仍 exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`。两侧一致拒绝，F-4 关闭；本轮探针 wall `1512.9411 ms`，原始结果在 `.../f4-tests/probe-unicode-f4/probe-result.json`。历史 `prep-repair`、旧统一测试与旧评审计时不用于本提交。
 
-2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。独立终审者 `plan005-review-r3`（fresh context 独立子代理，未参与实现）绑定 `reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`、主计划 `dff5789` 给出 final pass；复审文档单独提交 `625165e73bf8e158e5a8a72ff47297e0e88f772b`（documentation-only，见 [Review](../reviews/005-windows-payload-kit.md) 文首最新横幅与 r3 章节；旧 needs_fix/pass 历史保留但不生效）。独立证据：统一 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` exit 0、**23/23 pass**（18 新增 + 5 既有；0 fail/cancel/skip；wall 52,648.553 ms，TAP 52,424.025 ms，占用等待 3,579.2 ms 单列；准备/构建 0 s，`prep-f4b` 哈希/proof 与 `43ca357` 收据一致化核验），18 个新用例最大 TAP 4,177.9951 ms（≤10.000 s，含 `t.after`）。F-4 独立重放（`review-r3/.../probe-unicode-f4/probe-result.json`）：修复后 `-VerifyOnly` exit 1 `inner-verify ... duplicate or case-conflicting archive path: payload/i̇.txt`，真实 signed index 的 Core `install catalog` exit 0 而 `install alpha-app --yes` exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`，两侧一致拒绝；单个 `İ.txt` 合法包打包/复核/真实 Core 安装 exit 0，伪造 `lower_path` 直接 `check-inner` 仍 `value:1` 拒绝。旧 V-03 outer `missing lower_path` 不再出现；NB-R2-1（仅手工目录条目占用保留名，非本工具产物）经复核仍为非阻断、未发现新阻断。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 一致，无 legacy `specs.json`；在此之前被错误合入到 `5e40d98` 的状态已因 F-4 撤回，仅在本轮 final pass 后进入 T-07 merge；同一工作树仍为 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`。
+2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: pass · next: merge T-07。独立终审者 `plan005-review-r3`（fresh context 独立子代理，未参与实现）绑定 `reviewed_commit` `43ca3570ab2bd85496d9aaa6319f1037b9d9dbb3`、主计划 `dff5789` 给出 final pass；复审文档单独提交 `625165e73bf8e158e5a8a72ff47297e0e88f772b`（documentation-only，见 [Review](../../reviews/005-windows-payload-kit.md) 文首最新横幅与 r3 章节；旧 needs_fix/pass 历史保留但不生效）。独立证据：统一 `node --test --test-reporter=tap test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs` exit 0、**23/23 pass**（18 新增 + 5 既有；0 fail/cancel/skip；wall 52,648.553 ms，TAP 52,424.025 ms，占用等待 3,579.2 ms 单列；准备/构建 0 s，`prep-f4b` 哈希/proof 与 `43ca357` 收据一致化核验），18 个新用例最大 TAP 4,177.9951 ms（≤10.000 s，含 `t.after`）。F-4 独立重放（`review-r3/.../probe-unicode-f4/probe-result.json`）：修复后 `-VerifyOnly` exit 1 `inner-verify ... duplicate or case-conflicting archive path: payload/i̇.txt`，真实 signed index 的 Core `install catalog` exit 0 而 `install alpha-app --yes` exit 1 `provider_failed: unsafe or duplicate ZIP path: payload/i̇.txt`，两侧一致拒绝；单个 `İ.txt` 合法包打包/复核/真实 Core 安装 exit 0，伪造 `lower_path` 直接 `check-inner` 仍 `value:1` 拒绝。旧 V-03 outer `missing lower_path` 不再出现；NB-R2-1（仅手工目录条目占用保留名，非本工具产物）经复核仍为非阻断、未发现新阻断。SD-01 与 `new_spec_components`/`supersedes_spec_components`/`touched_goals` 一致，无 legacy `specs.json`；在此之前被错误合入到 `5e40d98` 的状态已因 F-4 撤回，仅在本轮 final pass 后进入 T-07 merge；同一工作树仍为 `D:/autostack/.wt/pacs-005/auto-pacs`、分支 `codex/plan-005-windows-payload-kit`。
 
 ## 10. 待澄清事项
 

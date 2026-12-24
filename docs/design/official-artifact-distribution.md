@@ -13,7 +13,7 @@
 
 M1 已采用 `/v1/stable/index.json` 作为机器入口。该地址返回单份签名封装，绑定原始索引字节与签名；浏览器访问根路径进入目录。索引按渠道记录序号，同序号仅接受同一份有效负载。发布前验证完整制品，新快照可完整读取后再替换渠道当前快照。签发后可核对序号、摘要、提交和 Release 附件身份。签名信任失败保持已安装应用可用。
 
-AutoScape 0.1.0 Windows x64 已完成签名索引、CLI 和官网交付。现有索引与 CLI 可以容纳多个产品；PLAN-004 已交付多产品官网构建：按产品 ID 计数、按与 CLI 一致的语义版本选择默认制品、显示完整运行时声明并逐页对账，保留历史版本的核对。多应用试点见[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)。
+AutoScape 0.1.0 Windows x64 已完成签名索引、CLI 和官网交付。现有索引与 CLI 可以容纳多个产品；PLAN-004 已交付多产品官网构建：按产品 ID 计数、按与 CLI 一致的语义版本选择默认制品、显示完整运行时声明并逐页对账，保留历史版本的核对。多应用试点见[第一阶段路线](../roadmaps/auto-pacs-roadmap.md#phase-1)。PLAN-005 已交付 Windows x64 公共打包工具（`scripts/package-windows.ps1`、Auto 规则与 `-VerifyOnly`），固定输入生成包内清单、ZIP、摘要和单项记录；真实 AutoEdit 的构建、共存验收与发布仍由 [PLAN-006](../plans/006-auto-edit-pilot.md) 跟踪。
 
 ## 2. 首版页面
 
@@ -28,7 +28,7 @@ AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](
 
 | 文件 | 职责 | 何时写入 |
 |---|---|---|
-| [products.json](../../catalog/products.json) | 稳定产品 ID、展示名和预定交付方式。`auto-pacs-products/1` 下的 `products` 每个 ID 只出现一次。 | 确定产品身份时即可登记，无需远端或版本。005 将接入打包检查。 |
+| [products.json](../../catalog/products.json) | 稳定产品 ID、展示名和预定交付方式。`auto-pacs-products/1` 下的 `products` 每个 ID 只出现一次。 | 确定产品身份时即可登记，无需远端或版本。[公共打包工具](../plans/archived/005-windows-payload-kit.md)已接入打包检查，只接受 `user-zip`。 |
 | [approved-repositories.json](../../catalog/approved-repositories.json) | 绑定获准签发的 ID 和真实产品仓库 URL。 | 核准仓库归属后。未准入的产品不得签发。 |
 | [stable-candidate.json](../../catalog/stable-candidate.json) | 本批完整正式候选，按 ID、版本、系统、架构唯一。网页与索引共享发布事实。 | 已有 Release 附件、可复验摘要、来源提交和运行证据后。 |
 | [正式索引](https://pacs.auto-lang.cn/v1/stable/index.json) | 经签发、未过期的可安装快照。 | 与对应网页完成对账后同步切换。 |
@@ -37,7 +37,7 @@ AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](
 
 ### 打包、验证和切换
 
-1. 产品仓冻结源码、依赖、版本、平台和功能变体，交出可独立运行的目录。[公共工具](../plans/005-windows-payload-kit.md)生成 `payload/`、逐文件清单、ZIP、摘要和单项 `artifact.json`。产品团队验证脱离开发机的启动与主要功能。
+1. 产品仓冻结源码、依赖、版本、平台和功能变体，交出可独立运行的目录。[公共工具](../plans/archived/005-windows-payload-kit.md)生成 `payload/`、逐文件清单、ZIP、摘要和单项 `artifact.json`。产品团队验证脱离开发机的启动与主要功能。
 2. 上传同一 ZIP 至固定 Release。核对仓库、标签、完整提交和下载字节，将已审记录合入完整集合。已发行的同一身份不可换包。以上一受信快照为比较基线，递增序号，给出新有效期。未新增应用也需在到期前续签。
 3. [官网构建](../plans/archived/004-multi-app-web-catalog.md)双向核对候选与签名快照，按 ID 和目标与 CLI 一致地选最新语义版本。按产品计数，运行时支持零至多项。逐个浏览 `/packages/<id>/` 核对实际显示的版本、链接、命令和摘要。未通过时保留旧站。
 4. 部署同批页面和快照，保留预览入口。若客户端已接受新序号，需要撤回时用更高序号签发修正集合并同步发布。已安装状态和回滚由 AutoMan 负责。
