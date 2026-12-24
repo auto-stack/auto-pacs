@@ -1,0 +1,88 @@
+use payload_rules.prepare_bundle
+use payload_rules.build_record
+use payload_rules.check_outer
+use payload_rules.check_inner
+use std.file.read_text
+use std.file.write_text
+use std.process.args
+
+fn read_required(path Str, label Str) Str {
+    let text = read_text(path.clone())
+    if text.len() == 0 {
+        fail(`cannot read ${label} file: ${path}`)
+    }
+    return text
+}
+
+fn write_output(path Str, content Str) {
+    if write_text(path.clone(), content) != 0 {
+        fail(`could not write output file: ${path}`)
+    }
+}
+
+fn main() int {
+    let argv = args()
+    if argv.len() < 2 {
+        print("usage: pacs-packager <prepare|record|check-outer|check-inner> ...")
+        return 2
+    }
+    let cmd = argv.get(1).clone()
+    try {
+        if cmd == "prepare" {
+            if argv.len() != 7 {
+                print("usage: pacs-packager prepare <metadata> <products> <approvals> <files.json> <bundle-out.json>")
+                return 2
+            }
+            let bundle = prepare_bundle(
+                read_required(argv.get(2).clone(), "metadata".to(Str)),
+                read_required(argv.get(3).clone(), "products".to(Str)),
+                read_required(argv.get(4).clone(), "approvals".to(Str)),
+                read_required(argv.get(5).clone(), "files".to(Str))
+            )
+            write_output(argv.get(6).clone(), bundle)
+            return 0
+        }
+        if cmd == "record" {
+            if argv.len() != 5 {
+                print("usage: pacs-packager record <plan.json> <zip-stats.json> <artifact-out.json>")
+                return 2
+            }
+            let record = build_record(
+                read_required(argv.get(2).clone(), "plan".to(Str)),
+                read_required(argv.get(3).clone(), "zip-stats".to(Str))
+            )
+            write_output(argv.get(4).clone(), record)
+            return 0
+        }
+        if cmd == "check-outer" {
+            if argv.len() != 6 {
+                print("usage: pacs-packager check-outer <metadata> <products> <approvals> <artifact.json>")
+                return 2
+            }
+            check_outer(
+                read_required(argv.get(2).clone(), "metadata".to(Str)),
+                read_required(argv.get(3).clone(), "products".to(Str)),
+                read_required(argv.get(4).clone(), "approvals".to(Str)),
+                read_required(argv.get(5).clone(), "artifact".to(Str))
+            )
+            return 0
+        }
+        if cmd == "check-inner" {
+            if argv.len() != 5 {
+                print("usage: pacs-packager check-inner <artifact.json> <manifest.json> <zip-entries.json>")
+                return 2
+            }
+            check_inner(
+                read_required(argv.get(2).clone(), "artifact".to(Str)),
+                read_required(argv.get(3).clone(), "manifest".to(Str)),
+                read_required(argv.get(4).clone(), "zip-entries".to(Str))
+            )
+            return 0
+        }
+        print(`unknown pacs-packager subcommand: ${cmd}`)
+        return 2
+    } catch diagnostic {
+        print(diagnostic)
+        return 1
+    }
+}

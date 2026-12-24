@@ -1,0 +1,914 @@
+use std.json.JsonValue
+use std.json.parse_strict
+use std.json.json_str
+use std.text.split
+use std.text.starts_with
+use std.text.ends_with
+use std.text.compare
+use std.text.trim
+use std.text.contains
+use std.syscommon.from_i64
+
+fn max_zip_bytes() i64 { return 2147483648i64 }
+fn max_unpacked_bytes() i64 { return 4294967296i64 }
+fn max_manifest_bytes() i64 { return 4194304i64 }
+fn manifest_rel() Str { return "resources/release-manifest.json" }
+
+fn lower_ascii(s Str) Str {
+    let letters = "abcdefghijklmnopqrstuvwxyz"
+    var out = ""
+    var i = 0
+    for i < s.len() {
+        let cp = s.char_at(i).to_codepoint()
+        if cp >= 65 && cp <= 90 {
+            let idx = cp - 65
+            out = out + letters.slice(idx, idx + 1)
+        } else {
+            out = out + s.slice(i, i + 1)
+        }
+        i = i + 1
+    }
+    return out
+}
+
+fn is_hex_lower(s Str, n int) bool {
+    if s.len() != n {
+        return false
+    }
+    var i = 0
+    for i < s.len() {
+        let cp = s.char_at(i).to_codepoint()
+        if !((cp >= 48 && cp <= 57) || (cp >= 97 && cp <= 102)) {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn valid_id(s Str) bool {
+    if s.len() < 1 || s.len() > 100 {
+        return false
+    }
+    let parts = split(s.clone(), "-".to(Str))
+    var i = 0
+    for i < parts.len() {
+        let p = parts.get(i).clone()
+        if p.len() == 0 {
+            return false
+        }
+        var j = 0
+        for j < p.len() {
+            let cp = p.char_at(j).to_codepoint()
+            if !((cp >= 48 && cp <= 57) || (cp >= 97 && cp <= 122)) {
+                return false
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn is_device_part(part Str) bool {
+    let pieces = split(part.clone(), ".".to(Str))
+    let base = lower_ascii(pieces.get(0).clone())
+    if base == "con" || base == "prn" || base == "aux" || base == "nul" || base == "conin$" || base == "conout$" {
+        return true
+    }
+    if base.len() == 4 {
+        let prefix = base.slice(0, 3)
+        if prefix == "com" || prefix == "lpt" {
+            let tail = base.slice(3, 4)
+            let cp = tail.char_at(0).to_codepoint()
+            if (cp >= 49 && cp <= 57) || cp == 185 || cp == 178 || cp == 179 {
+                return true
+            }
+        }
+    }
+    return false
+}
+
+fn valid_segment(part Str) bool {
+    if part.len() == 0 {
+        return false
+    }
+    let last = part.char_at(part.len() - 1).to_codepoint()
+    if last == 46 || last == 32 {
+        return false
+    }
+    var i = 0
+    for i < part.len() {
+        let cp = part.char_at(i).to_codepoint()
+        if cp < 32 || (cp >= 127 && cp <= 159) {
+            return false
+        }
+        if cp == 92 || cp == 58 || cp == 34 || cp == 60 || cp == 62 || cp == 124 || cp == 63 || cp == 42 || cp == 47 {
+            return false
+        }
+        i = i + 1
+    }
+    return !is_device_part(part)
+}
+
+fn valid_rel_path(path Str) bool {
+    if path.len() == 0 || starts_with(path.clone(), "/".to(Str)) {
+        return false
+    }
+    let parts = split(path.clone(), "/".to(Str))
+    var i = 0
+    for i < parts.len() {
+        if !valid_segment(parts.get(i).clone()) {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn is_reserved_rel(rel Str) bool {
+    let low = lower_ascii(rel)
+    return low == ".auto-install.json" || low == ".auto-launch-target"
+}
+
+fn valid_repo_url(url Str) bool {
+    if !starts_with(url.clone(), "https://github.com/".to(Str)) {
+        return false
+    }
+    let rest = url.slice(19, url.len())
+    let segs = split(rest, "/".to(Str))
+    if segs.len() != 2 {
+        return false
+    }
+    var i = 0
+    for i < 2 {
+        let seg = segs.get(i).clone()
+        if seg.len() == 0 {
+            return false
+        }
+        var j = 0
+        for j < seg.len() {
+            let cp = seg.char_at(j).to_codepoint()
+            let ok = (cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122) || cp == 95 || cp == 46 || cp == 45
+            if !ok {
+                return false
+            }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn valid_tag(tag Str) bool {
+    if tag.len() == 0 || tag == "." || tag == ".." {
+        return false
+    }
+    var i = 0
+    for i < tag.len() {
+        let cp = tag.char_at(i).to_codepoint()
+        let ok = (cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122) || cp == 95 || cp == 46 || cp == 45 || cp == 43
+        if !ok {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn valid_core_num(part Str) bool {
+    if part.len() == 0 {
+        return false
+    }
+    var i = 0
+    for i < part.len() {
+        let cp = part.char_at(i).to_codepoint()
+        if cp < 48 || cp > 57 {
+            return false
+        }
+        i = i + 1
+    }
+    if part.len() > 1 && part.char_at(0).to_codepoint() == 48 {
+        return false
+    }
+    return true
+}
+
+fn valid_ident_list(s Str, prerelease bool) bool {
+    if s.len() == 0 {
+        return false
+    }
+    let parts = split(s.clone(), ".".to(Str))
+    var i = 0
+    for i < parts.len() {
+        let p = parts.get(i).clone()
+        if p.len() == 0 {
+            return false
+        }
+        var allDigits = true
+        var j = 0
+        for j < p.len() {
+            let cp = p.char_at(j).to_codepoint()
+            let ok = (cp >= 48 && cp <= 57) || (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122) || cp == 45
+            if !ok {
+                return false
+            }
+            if cp < 48 || cp > 57 {
+                allDigits = false
+            }
+            j = j + 1
+        }
+        if prerelease && allDigits && !valid_core_num(p) {
+            return false
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fn valid_semver(v Str) bool {
+    var plusIdx = -1
+    var i = 0
+    for i < v.len() {
+        if plusIdx < 0 && v.char_at(i).to_codepoint() == 43 {
+            plusIdx = i
+        }
+        i = i + 1
+    }
+    var beforeBuild = v.clone()
+    if plusIdx >= 0 {
+        beforeBuild = v.slice(0, plusIdx)
+        if !valid_ident_list(v.slice(plusIdx + 1, v.len()), false) {
+            return false
+        }
+    }
+    var dashIdx = -1
+    i = 0
+    for i < beforeBuild.len() {
+        if dashIdx < 0 && beforeBuild.char_at(i).to_codepoint() == 45 {
+            dashIdx = i
+        }
+        i = i + 1
+    }
+    var core = beforeBuild.clone()
+    if dashIdx >= 0 {
+        core = beforeBuild.slice(0, dashIdx)
+        if !valid_ident_list(beforeBuild.slice(dashIdx + 1, beforeBuild.len()), true) {
+            return false
+        }
+    }
+    let cparts = split(core, ".".to(Str))
+    if cparts.len() != 3 {
+        return false
+    }
+    return valid_core_num(cparts.get(0).clone()) && valid_core_num(cparts.get(1).clone()) && valid_core_num(cparts.get(2).clone())
+}
+
+fn field_value(obj JsonValue, key Str) JsonValue {
+    if !obj.is_object() {
+        fail(`expected JSON object for field: ${key}`)
+    }
+    if !obj.has_key(key) {
+        fail(`missing required field: ${key}`)
+    }
+    return obj.get(key).clone() ?? parse_strict("null")
+}
+
+fn req_str(obj JsonValue, key Str) Str {
+    let v = field_value(obj, key)
+    if !v.is_string() {
+        fail(`field must be a string: ${key}`)
+    }
+    return v.as_str()
+}
+
+fn req_i64(obj JsonValue, key Str) i64 {
+    let v = field_value(obj, key)
+    if !v.is_number() {
+        fail(`field must be an integer: ${key}`)
+    }
+    var n = 0i64
+    try {
+        n = v.as_i64()
+    } catch e {
+        fail(`field must be an integer: ${key}`)
+    }
+    return n
+}
+
+fn req_arr(obj JsonValue, key Str) JsonValue {
+    let v = field_value(obj, key)
+    if !v.is_array() {
+        fail(`field must be an array: ${key}`)
+    }
+    return v
+}
+
+fn merge_strings(left List<Str>, right List<Str>) List<Str> {
+    var out = List<Str>.new()
+    var a = 0
+    var b = 0
+    for a < left.len() || b < right.len() {
+        if a >= left.len() {
+            out.push(right.get(b).clone())
+            b = b + 1
+        } else if b >= right.len() {
+            out.push(left.get(a).clone())
+            a = a + 1
+        } else if compare(left.get(a).clone(), right.get(b).clone()) <= 0 {
+            out.push(left.get(a).clone())
+            a = a + 1
+        } else {
+            out.push(right.get(b).clone())
+            b = b + 1
+        }
+    }
+    return out
+}
+
+fn sort_strings(xs List<Str>) List<Str> {
+    let n = xs.len()
+    if n <= 1 {
+        return xs
+    }
+    let mid = n / 2
+    var left = List<Str>.new()
+    var right = List<Str>.new()
+    var i = 0
+    for i < mid {
+        left.push(xs.get(i).clone())
+        i = i + 1
+    }
+    i = mid
+    for i < n {
+        right.push(xs.get(i).clone())
+        i = i + 1
+    }
+    return merge_strings(sort_strings(left), sort_strings(right))
+}
+
+fn merge_files(left List<JsonValue>, right List<JsonValue>) List<JsonValue> {
+    var out = List<JsonValue>.new()
+    var a = 0
+    var b = 0
+    for a < left.len() || b < right.len() {
+        if a >= left.len() {
+            out.push(right.get(b).clone())
+            b = b + 1
+        } else if b >= right.len() {
+            out.push(left.get(a).clone())
+            a = a + 1
+        } else if compare(left.get(a).clone().get_str("path"), right.get(b).clone().get_str("path")) <= 0 {
+            out.push(left.get(a).clone())
+            a = a + 1
+        } else {
+            out.push(right.get(b).clone())
+            b = b + 1
+        }
+    }
+    return out
+}
+
+fn sort_files(xs List<JsonValue>) List<JsonValue> {
+    let n = xs.len()
+    if n <= 1 {
+        return xs
+    }
+    let mid = n / 2
+    var left = List<JsonValue>.new()
+    var right = List<JsonValue>.new()
+    var i = 0
+    for i < mid {
+        left.push(xs.get(i).clone())
+        i = i + 1
+    }
+    i = mid
+    for i < n {
+        right.push(xs.get(i).clone())
+        i = i + 1
+    }
+    return merge_files(sort_files(left), sort_files(right))
+}
+
+fn normalize_file(item JsonValue) JsonValue {
+    let p = req_str(item, "path".to(Str))
+    if !valid_rel_path(p.clone()) {
+        fail(`invalid relative file path: ${p}`)
+    }
+    let b = req_i64(item, "bytes".to(Str))
+    if b < 0i64 {
+        fail(`file bytes must be non-negative: ${p}`)
+    }
+    let h = req_str(item, "sha256".to(Str))
+    if !is_hex_lower(h.clone(), 64) {
+        fail(`file sha256 must be 64 lowercase hex characters: ${p}`)
+    }
+    let qp = json_str(p.clone())
+    let qh = json_str(h.clone())
+    let bs = from_i64(b)
+    return parse_strict(`{"path":${qp},"bytes":${bs},"sha256":${qh}}`)
+}
+
+pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
+    let meta = parse_strict(metaText)
+    let prod = parse_strict(prodText)
+    let appr = parse_strict(apprText)
+    if !meta.is_object() || !prod.is_object() || !appr.is_object() {
+        fail("metadata, products, and approvals must be JSON objects")
+    }
+    if req_str(prod, "schema".to(Str)) != "auto-pacs-products/1" {
+        fail("products.schema must be auto-pacs-products/1")
+    }
+    let plist = req_arr(prod, "products".to(Str))
+    var ids = List<Str>.new()
+    var i = 0
+    for i < plist.len() {
+        let item = plist.at(i)
+        let pid = req_str(item, "id".to(Str))
+        if !valid_id(pid.clone()) {
+            fail(`invalid product id in products.json: ${pid}`)
+        }
+        let ptitle = req_str(item, "title".to(Str))
+        if ptitle.len() == 0 {
+            fail(`product title must not be empty: ${pid}`)
+        }
+        let pdel = req_str(item, "delivery".to(Str))
+        if pdel != "user-zip" && pdel != "system-installer" {
+            fail(`unsupported product delivery: ${pid} (${pdel})`)
+        }
+        ids.push(pid.clone())
+        i = i + 1
+    }
+    let sortedIds = sort_strings(ids)
+    i = 1
+    for i < sortedIds.len() {
+        if sortedIds.get(i).clone() == sortedIds.get(i - 1).clone() {
+            fail(`duplicate product id in products.json: ${sortedIds.get(i).clone()}`)
+        }
+        i = i + 1
+    }
+
+    let id = req_str(meta, "id".to(Str))
+    if !valid_id(id.clone()) {
+        fail(`invalid product id: ${id}`)
+    }
+    var foundTitle = ""
+    var foundDelivery = ""
+    var foundCount = 0
+    i = 0
+    for i < plist.len() {
+        let item = plist.at(i)
+        if item.get_str("id") == id {
+            foundTitle = item.get_str("title")
+            foundDelivery = item.get_str("delivery")
+            foundCount = foundCount + 1
+        }
+        i = i + 1
+    }
+    if foundCount != 1 {
+        fail(`product id is not registered in products.json: ${id}`)
+    }
+    if foundDelivery != "user-zip" {
+        fail(`product delivery must be user-zip: ${id} has ${foundDelivery}`)
+    }
+    let title = req_str(meta, "title".to(Str))
+    if title.len() == 0 || title != foundTitle {
+        fail(`title does not match registered product title: ${title} (expected ${foundTitle})`)
+    }
+    let summary = req_str(meta, "summary".to(Str))
+    if trim(summary.clone()).len() == 0 {
+        fail("summary must not be empty")
+    }
+    let version = req_str(meta, "version".to(Str))
+    if !valid_semver(version.clone()) {
+        fail(`version is not a valid semantic version: ${version}`)
+    }
+    let commit = req_str(meta, "source_commit".to(Str))
+    if !is_hex_lower(commit.clone(), 40) {
+        fail("source_commit must be 40 lowercase hex characters")
+    }
+    let repo = req_str(meta, "repository_url".to(Str))
+    if !valid_repo_url(repo.clone()) {
+        fail(`repository_url must be a GitHub repository URL: ${repo}`)
+    }
+    if appr.has_key(id.clone()) {
+        let approvedRepo = req_str(appr, id.clone())
+        if approvedRepo != repo {
+            fail(`repository_url conflicts with approved repository for ${id}: ${approvedRepo}`)
+        }
+    }
+    let tag = req_str(meta, "tag".to(Str))
+    if !valid_tag(tag.clone()) {
+        fail(`invalid release tag: ${tag}`)
+    }
+    let entry = req_str(meta, "entrypoint".to(Str))
+    if contains(entry.clone(), "\\".to(Str)) || starts_with(entry.clone(), "/".to(Str)) {
+        fail(`entrypoint must be a relative path with forward slashes: ${entry}`)
+    }
+    if entry == "payload" || starts_with(entry.clone(), "payload/".to(Str)) {
+        fail(`entrypoint must not include payload/ prefix: ${entry}`)
+    }
+    if !valid_rel_path(entry.clone()) {
+        fail(`entrypoint is not a valid relative path: ${entry}`)
+    }
+    let epParts = split(entry.clone(), "/".to(Str))
+    let lastPart = epParts.get(epParts.len() - 1).clone()
+    if lastPart.len() <= 4 || !ends_with(lower_ascii(lastPart), ".exe".to(Str)) {
+        fail(`entrypoint must point to an .exe file: ${entry}`)
+    }
+    if lower_ascii(entry.clone()) == manifest_rel() {
+        fail("entrypoint collides with release manifest path")
+    }
+
+    let runtimes = req_arr(meta, "runtime_requirements".to(Str))
+    var rtJson = ""
+    i = 0
+    for i < runtimes.len() {
+        let r = runtimes.at(i)
+        let rid = req_str(r, "id".to(Str))
+        if rid != "windows-webview2" && rid != "windows-vc-runtime-x64" {
+            fail(`unsupported runtime_requirements id: ${rid}`)
+        }
+        let rname = req_str(r, "name".to(Str))
+        if rname.len() == 0 {
+            fail(`runtime_requirements name must not be empty: ${rid}`)
+        }
+        var j = 0
+        for j < i {
+            if runtimes.at(j).get_str("id") == rid {
+                fail(`duplicate runtime_requirements id: ${rid}`)
+            }
+            j = j + 1
+        }
+        if i > 0 {
+            rtJson = rtJson + ","
+        }
+        let qrid = json_str(rid.clone())
+        let qrname = json_str(rname.clone())
+        rtJson = rtJson + `{"id":${qrid},"name":${qrname}}`
+        i = i + 1
+    }
+
+    let manifestPath = "payload/resources/release-manifest.json"
+    let payloadEntry = `payload/${entry}`
+    let shortCommit = commit.slice(0, 12)
+    let zipName = `${id}-${version}-windows-x86_64-${shortCommit}.zip`
+    let releaseUrl = `${repo}/releases/tag/${tag}`
+    let url = `${repo}/releases/download/${tag}/${zipName}`
+
+    let qid = json_str(id.clone())
+    let qtitle = json_str(title.clone())
+    let qsummary = json_str(summary.clone())
+    let qversion = json_str(version.clone())
+    let qrepo = json_str(repo.clone())
+    let qrelurl = json_str(releaseUrl.clone())
+    let qurl = json_str(url.clone())
+    let qcommit = json_str(commit.clone())
+    let qman = json_str(manifestPath.to(Str))
+    let qentry = json_str(payloadEntry.clone())
+    let qzip = json_str(zipName.clone())
+
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qversion},"os":"windows","arch":"x86_64","repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":[${rtJson}],"zip_name":${qzip}}`
+}
+
+pub fn prepare_bundle(metaText Str, prodText Str, apprText Str, filesText Str) Str {
+    let planText = build_plan(metaText, prodText, apprText)
+    let plan = parse_strict(planText.clone())
+    let filesDoc = parse_strict(filesText)
+    let arr = req_arr(filesDoc, "files".to(Str))
+    if arr.len() == 0 {
+        fail("input files must not be empty")
+    }
+    if arr.len() + 1 > 10000 {
+        fail("input file count exceeds the 10000 archive entry limit")
+    }
+    var items = List<JsonValue>.new()
+    var lowerPaths = List<Str>.new()
+    var totalBytes = 0i64
+    let manifestRel = manifest_rel()
+    var i = 0
+    for i < arr.len() {
+        let item = arr.at(i)
+        let p = req_str(item, "path".to(Str))
+        if is_reserved_rel(p.clone()) {
+            fail(`reserved file name is not allowed in payload root: ${p}`)
+        }
+        let low = lower_ascii(p.clone())
+        if low == manifestRel {
+            fail(`input file collides with generated release manifest: ${p}`)
+        }
+        let norm = normalize_file(item)
+        let b = norm.get_i64("bytes")
+        if b > max_unpacked_bytes() - totalBytes {
+            fail("input files exceed the 4 GiB unpacked size limit")
+        }
+        totalBytes = totalBytes + b
+        items.push(norm.clone())
+        lowerPaths.push(low.clone())
+        i = i + 1
+    }
+    let entryFull = plan.get_str("entrypoint")
+    let entryRel = entryFull.slice(8, entryFull.len())
+    var foundEntry = false
+    i = 0
+    for i < items.len() {
+        if items.get(i).clone().get_str("path") == entryRel {
+            foundEntry = true
+        }
+        i = i + 1
+    }
+    if !foundEntry {
+        fail(`entrypoint does not name an existing input file: ${entryRel}`)
+    }
+
+    let sortedLow = sort_strings(lowerPaths)
+    i = 1
+    for i < sortedLow.len() {
+        if sortedLow.get(i).clone() == sortedLow.get(i - 1).clone() {
+            fail(`input paths conflict by case or duplicate: ${sortedLow.get(i).clone()}`)
+        }
+        i = i + 1
+    }
+
+    let sortedItems = sort_files(items)
+    var filesJson = ""
+    i = 0
+    for i < sortedItems.len() {
+        let f = sortedItems.get(i).clone()
+        let qp = json_str(f.get_str("path"))
+        let qh = json_str(f.get_str("sha256"))
+        let bs = from_i64(f.get_i64("bytes"))
+        if i > 0 {
+            filesJson = filesJson + ","
+        }
+        filesJson = filesJson + `{"path":${qp},"bytes":${bs},"sha256":${qh}}`
+        i = i + 1
+    }
+
+    let id = plan.get_str("id")
+    let version = plan.get_str("version")
+    let commit = plan.get_str("source_commit")
+    let qapp = json_str(id)
+    let qver = json_str(version)
+    let qrev = json_str(commit)
+    let manifestText = `{"app":${qapp},"version":${qver},"source_revision":${qrev},"files":[${filesJson}]}`
+    let mbytes = manifestText.len_bytes()
+    if mbytes > 4194304 {
+        fail("release manifest exceeds the 4 MiB size limit")
+    }
+    if mbytes.to(i64) + totalBytes > max_unpacked_bytes() {
+        fail("unpacked payload exceeds the 4 GiB size limit")
+    }
+    return `{"manifest":${manifestText},"plan":${planText}}`
+}
+
+pub fn build_record(planText Str, statsText Str) Str {
+    let plan = parse_strict(planText)
+    let stats = parse_strict(statsText)
+    if !plan.is_object() || !stats.is_object() {
+        fail("plan and zip-stats must be JSON objects")
+    }
+    let b = req_i64(stats, "bytes".to(Str))
+    if b < 1i64 || b > max_zip_bytes() {
+        fail("archive bytes must be between 1 and 2 GiB")
+    }
+    let sha = req_str(stats, "sha256".to(Str))
+    if !is_hex_lower(sha.clone(), 64) {
+        fail("archive sha256 must be 64 lowercase hex characters")
+    }
+    let id = req_str(plan, "id".to(Str))
+    let title = req_str(plan, "title".to(Str))
+    let summary = req_str(plan, "summary".to(Str))
+    let version = req_str(plan, "version".to(Str))
+    let repo = req_str(plan, "repository_url".to(Str))
+    let relurl = req_str(plan, "release_url".to(Str))
+    let url = req_str(plan, "url".to(Str))
+    let commit = req_str(plan, "source_commit".to(Str))
+    let man = req_str(plan, "manifest_path".to(Str))
+    let entry = req_str(plan, "entrypoint".to(Str))
+    let rtJson = req_arr(plan, "runtime_requirements".to(Str)).to_json()
+
+    let qid = json_str(id)
+    let qtitle = json_str(title)
+    let qsummary = json_str(summary)
+    let qver = json_str(version)
+    let qrepo = json_str(repo)
+    let qrelurl = json_str(relurl)
+    let qurl = json_str(url)
+    let qcommit = json_str(commit)
+    let qman = json_str(man)
+    let qentry = json_str(entry)
+    let qsha = json_str(sha)
+    let bs = from_i64(b)
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qver},"os":"windows","arch":"x86_64","repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"bytes":${bs},"sha256":${qsha},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":${rtJson}}`
+}
+
+fn check_eq_field(exp JsonValue, art JsonValue, key Str) {
+    let expected = exp.get_str(key)
+    let actual = req_str(art, key.clone())
+    if expected != actual {
+        fail(`artifact field ${key} does not match metadata or derived value`)
+    }
+}
+
+pub fn check_outer(metaText Str, prodText Str, apprText Str, artText Str) Str {
+    let exp = parse_strict(build_plan(metaText, prodText, apprText))
+    let art = parse_strict(artText)
+    if !art.is_object() {
+        fail("artifact.json must be a JSON object")
+    }
+    check_eq_field(exp, art, "id".to(Str))
+    check_eq_field(exp, art, "title".to(Str))
+    check_eq_field(exp, art, "summary".to(Str))
+    check_eq_field(exp, art, "version".to(Str))
+    check_eq_field(exp, art, "os".to(Str))
+    check_eq_field(exp, art, "arch".to(Str))
+    check_eq_field(exp, art, "repository_url".to(Str))
+    check_eq_field(exp, art, "release_url".to(Str))
+    check_eq_field(exp, art, "url".to(Str))
+    check_eq_field(exp, art, "source_commit".to(Str))
+    check_eq_field(exp, art, "archive".to(Str))
+    check_eq_field(exp, art, "manifest_path".to(Str))
+    check_eq_field(exp, art, "entrypoint".to(Str))
+
+    let expRt = req_arr(exp, "runtime_requirements".to(Str))
+    let artRt = req_arr(art, "runtime_requirements".to(Str))
+    if expRt.len() != artRt.len() {
+        fail("artifact runtime_requirements count mismatch")
+    }
+    var i = 0
+    for i < expRt.len() {
+        if req_str(expRt.at(i), "id".to(Str)) != req_str(artRt.at(i), "id".to(Str)) || req_str(expRt.at(i), "name".to(Str)) != req_str(artRt.at(i), "name".to(Str)) {
+            fail("artifact runtime_requirements mismatch")
+        }
+        i = i + 1
+    }
+    let b = req_i64(art, "bytes".to(Str))
+    if b < 1i64 || b > max_zip_bytes() {
+        fail("artifact bytes must be between 1 and 2 GiB")
+    }
+    let sha = req_str(art, "sha256".to(Str))
+    if !is_hex_lower(sha, 64) {
+        fail("artifact sha256 must be 64 lowercase hex characters")
+    }
+    return "{}"
+}
+
+pub fn check_inner(artText Str, manifestText Str, zipText Str) Str {
+    let art = parse_strict(artText)
+    if !art.is_object() {
+        fail("artifact must be a JSON object")
+    }
+    let artId = req_str(art, "id".to(Str))
+    let artVer = req_str(art, "version".to(Str))
+    let artCommit = req_str(art, "source_commit".to(Str))
+    let artEntry = req_str(art, "entrypoint".to(Str))
+    if req_str(art, "manifest_path".to(Str)) != "payload/resources/release-manifest.json" {
+        fail("artifact manifest_path must be payload/resources/release-manifest.json")
+    }
+    if !starts_with(artEntry.clone(), "payload/".to(Str)) {
+        fail(`artifact entrypoint must be inside payload/: ${artEntry}`)
+    }
+    let entryRel = artEntry.slice(8, artEntry.len())
+    if entryRel == manifest_rel() {
+        fail("artifact entrypoint collides with release manifest")
+    }
+
+    let zip = parse_strict(zipText)
+    let dirs = req_arr(zip, "dirs".to(Str))
+    let files = req_arr(zip, "files".to(Str))
+    if dirs.len() + files.len() > 10000 {
+        fail("archive entry count exceeds 10000")
+    }
+    var i = 0
+    for i < dirs.len() {
+        let d = dirs.at(i).as_str()
+        var name = d.clone()
+        if ends_with(name.clone(), "/".to(Str)) {
+            name = name.slice(0, name.len() - 1)
+        }
+        if name != "payload" && (!starts_with(name.clone(), "payload/".to(Str)) || !valid_rel_path(name.clone())) {
+            fail(`invalid directory path in archive: ${d}`)
+        }
+    }
+
+    let manifestRel = manifest_rel()
+    var others = List<JsonValue>.new()
+    var lowerPaths = List<Str>.new()
+    var totalBytes = 0i64
+    var manifestCount = 0
+    var manifestBytes = 0i64
+    i = 0
+    for i < files.len() {
+        let f = files.at(i)
+        let fullPath = req_str(f, "path".to(Str))
+        if !valid_rel_path(fullPath.clone()) || !starts_with(fullPath.clone(), "payload/".to(Str)) || fullPath.len() <= 8 {
+            fail(`invalid or out-of-root archive file path: ${fullPath}`)
+        }
+        let rel = fullPath.slice(8, fullPath.len())
+        if is_reserved_rel(rel.clone()) {
+            fail(`reserved path is occupied in archive: ${fullPath}`)
+        }
+        let b = req_i64(f, "bytes".to(Str))
+        if b < 0i64 {
+            fail(`negative entry size in archive: ${fullPath}`)
+        }
+        let h = req_str(f, "sha256".to(Str))
+        if !is_hex_lower(h.clone(), 64) {
+            fail(`invalid entry sha256 in archive: ${fullPath}`)
+        }
+        if b > max_unpacked_bytes() - totalBytes {
+            fail("archive exceeds the 4 GiB expanded size limit")
+        }
+        totalBytes = totalBytes + b
+        let low = lower_ascii(rel.clone())
+        if low == manifestRel {
+            manifestCount = manifestCount + 1
+            manifestBytes = b
+            if rel != manifestRel {
+                fail(`release manifest path case mismatch: ${fullPath}`)
+            }
+        } else {
+            let qp = json_str(rel.clone())
+            let qh = json_str(h.clone())
+            let bs = from_i64(b)
+            others.push(parse_strict(`{"path":${qp},"bytes":${bs},"sha256":${qh}}`))
+        }
+        lowerPaths.push(low.clone())
+        i = i + 1
+    }
+    if manifestCount != 1 {
+        fail(`archive must contain exactly one release manifest, found ${from_i64(manifestCount.to(i64))}`)
+    }
+    if manifestBytes > max_manifest_bytes() {
+        fail("release manifest exceeds the 4 MiB size limit")
+    }
+    let sortedLow = sort_strings(lowerPaths)
+    i = 1
+    for i < sortedLow.len() {
+        if sortedLow.get(i).clone() == sortedLow.get(i - 1).clone() {
+            fail(`duplicate or case-conflicting archive path: ${sortedLow.get(i).clone()}`)
+        }
+        i = i + 1
+    }
+
+    let manifest = parse_strict(manifestText)
+    if !manifest.is_object() {
+        fail("release manifest must be a JSON object")
+    }
+    if req_str(manifest, "app".to(Str)) != artId {
+        fail("release manifest app does not match artifact id")
+    }
+    if req_str(manifest, "version".to(Str)) != artVer {
+        fail("release manifest version does not match artifact version")
+    }
+    if req_str(manifest, "source_revision".to(Str)) != artCommit {
+        fail("release manifest source_revision does not match artifact source_commit")
+    }
+    let mfiles = req_arr(manifest, "files".to(Str))
+    var mitems = List<JsonValue>.new()
+    i = 0
+    for i < mfiles.len() {
+        let mf = mfiles.at(i)
+        let mp = req_str(mf, "path".to(Str))
+        if lower_ascii(mp.clone()) == manifestRel || is_reserved_rel(mp.clone()) {
+            fail(`release manifest contains self-reference or reserved path: ${mp}`)
+        }
+        mitems.push(normalize_file(mf))
+        i = i + 1
+    }
+    let sortedM = sort_files(mitems)
+    let sortedO = sort_files(others)
+    i = 1
+    for i < sortedM.len() {
+        if sortedM.get(i).clone().get_str("path") == sortedM.get(i - 1).clone().get_str("path") {
+            fail(`duplicate path in release manifest files: ${sortedM.get(i).clone().get_str("path")}`)
+        }
+        i = i + 1
+    }
+    if sortedM.len() != sortedO.len() {
+        fail(`manifest file set differs from archive: manifest lists ${from_i64(sortedM.len().to(i64))} files, archive has ${from_i64(sortedO.len().to(i64))}`)
+    }
+    var foundEntry = false
+    i = 0
+    for i < sortedM.len() {
+        let mf = sortedM.get(i).clone()
+        let of = sortedO.get(i).clone()
+        let mp = mf.get_str("path")
+        let op = of.get_str("path")
+        if mp != op {
+            fail(`archive file missing from manifest or extra file present: archive has ${op}, manifest lists ${mp}`)
+        }
+        if mf.get_i64("bytes") != of.get_i64("bytes") || mf.get_str("sha256") != of.get_str("sha256") {
+            fail(`manifest bytes or sha256 mismatch for path: ${mp}`)
+        }
+        if mp == entryRel {
+            foundEntry = true
+        }
+        i = i + 1
+    }
+    if !foundEntry {
+        fail(`entrypoint is missing from archive manifest: ${entryRel}`)
+    }
+    return "{}"
+}
