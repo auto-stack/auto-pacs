@@ -99,10 +99,10 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 进度登记在主检出 `docs/plans/`。拟用 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，依照 [AGENTS.md](../../AGENTS.md) 解析依赖，实施、复审、合入顺序使用同一专树。证据留树外。若使用任务跟踪器，按 T 编号登记前置、验证入口、责任阶段和结果。
 
 - [x] T-01 `owner_stage: work` 前置 001、002 已交付。冻结 §5.1 接口，核对产品登记与真实 CLI 限制，建立测试输入和拟新增 `packager/` 的最小 A2R 构建，向 006 交接输入示例。V-01、V-02，AC-01、AC-02。
-- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。**needs_fix 重开**：修复内层目录条目、ZIP CRC32 与 Unicode 大小写冲突复核。
-- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。**needs_fix 重开**：补齐内层复核及具名失败。
-- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。**needs_fix 重开**：补充目录、CRC 与 Unicode 冲突永久回归。
-- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。**needs_fix 重开**：新修复提交重新预构建并复跑。
+- [ ] T-02 `owner_stage: work` 依赖 T-01。实现 Auto 产品校验、清单与记录生成，新增 `test/windows-payload.test.mjs`，验证登记和准入分离。V-01、V-02，AC-01、AC-02。
+- [ ] T-03 `owner_stage: work` 依赖 T-02。实现 `scripts/package-windows.ps1`、清单和 ZIP 暂存、校验及提交，覆盖保留路径与旧输出保护。V-01、V-04，AC-01、AC-03。
+- [ ] T-04 `owner_stage: work` 依赖 T-03。完成 `-VerifyOnly` 和失败控制，执行 V-01～V-04，保留代表性输出和复验收据。AC-01～AC-03。
+- [ ] T-05 `owner_stage: work` 依赖 T-04。联调实际生成器和 Core，执行 V-05 与原发布测试，输出交接说明、依赖版本和复现命令。AC-02、AC-04。
 - [ ] T-06 `owner_stage: review` 依赖 T-05。独立绑定提交复核 AC-01～AC-04，复验生产者到客户端及反例，问题退回同一专树修复。
 - [ ] T-07 `owner_stage: merge` 依赖 T-06 通过。合入，核对 SD-01、路线与工具版本，向 006 交接已验提交，归档并按守卫规则核实清理及计数。AC-01～AC-04。
 
@@ -113,8 +113,6 @@ pwsh -NoProfile -File scripts/package-windows.ps1 -VerifyOnly -Metadata $metadat
 2026-12-24 · stage: work · PLAN-005 r1 · outcome: in_progress · T-01 开始，T-01～T-05 执行中。任务树 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，基线 `083a00a`（004 已归档合入，001、002 已交付）。依赖工具：AutoMan `auto 0.1.0+v0.6-pre-1277-legacy-retire-71-ge70dca7-dirty`（`target/debug/auto.exe`），A2R `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0` 已验证。
 
 2026-12-24 · stage: work · PLAN-005 r1 · outcome: execution_done · next: review T-06。工作树 `D:/autostack/.wt/pacs-005/auto-pacs`，分支 `codex/plan-005-windows-payload-kit`，分支基线 `083a00a`，冻结交付提交 `572424d0f8f5d7b099389123e3fbe670866ab8b1`（代码提交 `b1571fe`、`e3126df`、`234ff62`，规范与 README 提交 `572424d`）。T-01～T-05 完成并勾选，T-06、T-07 未执行。
-
-2026-12-24 · stage: review · PLAN-005 r1 · outcome: needs_fix · next: work 修复 F-1～F-3 后复审 T-06。终审基于 `572424d0f8f5d7b099389123e3fbe670866ab8b1`，独立复审记录提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`（documentation-only，见 [Review](../reviews/005-windows-payload-kit.md)）。复审发现：F-1 `check_inner` 目录循环漏递增导致合法目录条目报 `trap:Budget`；F-2 `-VerifyOnly` 未校验 ZIP CRC32；F-3 非 ASCII 大小写冲突漏检。F-1～F-3 阻断 AC-01、AC-03；NB-1～NB-3 为边界与诊断项。按 non-pass 重开受影响的 T-02～T-05，T-01 及其余既有证据保留。本次 review 不做代码修复与合入。
 
 依赖与工具身份（只读参考仓未改动）：AutoMan `ab21959abd065eac597d798bf482007734f76ced`，AutoScape `d2b3236`；A2R 编译器 `auto 0.1.0+v0.6-pre-1277-legacy-retire-71-ge70dca7-dirty`（`D:/autostack/auto-man/target/debug/auto.exe`），`rustc 1.98.0 (88d9e12ae 2026-08-18)`，Node `v25.2.1`，PowerShell `7.6.11`。实际客户端 Core 二进制为 `D:/autostack/auto-man/target/debug/deps/auto.exe`（`auto 0.1.0+v0.6-pre-1277-legacy-retire-87-gab21959-dirty`，SHA-256 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`；注意同目录上级 `target/debug/auto.exe` 是 12-21 早于 002 的旧文件，不含 `catalog_for` Pacs 合并，已避免误用）。A2R 收据打包器与索引器均为 `engine=a2r`、`a2r_dispatches=1`、`legacy_dispatches=0`；预构建打包器 SHA-256 `00cd83e91d4b6e1527f319faaaa44c27d663bf779e60358cf4075f47be925c33`，索引器 SHA-256 `7332c39b81440c75a84a6a4423d83a783c84f58dd4336c109df010a9315d5898`（位于 `D:/autostack/plan-artifacts/plan-005/prep-final/`，`receipt.json` 绑定提交 `572424d`）。
 
@@ -152,7 +150,8 @@ AC 与用例证据（全部在 `572424d` 真实执行，测试体零编译/零 C
 
 SD 与规范核对：SD-01 已准备于工作树 `docs/specs/software/windows-payload.md`，与实现和本计划 §5 一致；`new_spec_components` 保持 `[docs/specs/software/windows-payload.md]`，`supersedes_spec_components: []`、`touched_goals: []` 与实际相符；索引 v1 与 `indexer/` 源码未改动（仅 README 构建参数注明主栈保留）。使用说明与 006 交接输入示例见 `README.md`「Windows x64 公共打包」及 `D:/autostack/plan-artifacts/plan-005/handoff-006/auto-edit-metadata.example.json`。待 review T-06 独立复核及 merge T-07 合入、design/路线状态更新与归档清理。
 
-2026-12-24 · stage: review · review_scope: final · PLAN-005 r1 · outcome: needs_fix · reviewed_commit: `572424d0f8f5d7b099389123e3fbe670866ab8b1` · base: `083a00a` · reviewer: 独立子代理 `plan005-reviewer`（fresh context，同树只读，只写 Review 文档）· 正式 Review：`docs/reviews/005-windows-payload-kit.md`（docs-only 提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`）。独立复跑统一测试 18/18 pass（新用例最大 TAP `4463.0523 ms`，均 ≤10 s；占用等待 ~401 s 单列）；独立反例与真实 Core `deps/auto.exe` 对照发现 3 个阻断项退回同一专树修复：F-1 `check_inner` 目录条目循环漏递增 `i` 导致 `trap:Budget`；F-2 `-VerifyOnly` 未核对 ZIP CRC32 头（数据不变仅 CRC 头错时误过，Core 拒绝）；F-3 `lower_ascii` 未覆盖非 ASCII 大小写冲突（`Ä.txt`/`ä.txt` 误过，Core `to_lowercase` 拒绝）。非阻断建议 NB-1（URL `.`/`..` 分段）、NB-2（semver 数值未限 `u64` 上限）、NB-3（空 `-Metadata` 与 `input-files:` 诊断前缀）一并纳入本轮修复。T-02～T-05 重开（`current_step: 1`），保留首轮 Review 与 work 记录，下一 action：work 修复后由受影响终审复核。
+
+2026-12-24 · stage: review · PLAN-005 r1 · outcome: needs_fix · next: work 修复 F-1～F-3 后复审 T-06。终审基于 `572424d0f8f5d7b099389123e3fbe670866ab8b1`，独立复审记录提交 `a9f0ce2b5b9ef5aaf387a615ffdf43f1676388bb`（documentation-only，见 [Review](../reviews/005-windows-payload-kit.md)）。复审发现：F-1 `check_inner` 目录循环漏递增导致合法目录条目报 `trap:Budget`；F-2 `-VerifyOnly` 未校验 ZIP CRC32；F-3 非 ASCII 大小写冲突漏检。F-1～F-3 阻断 AC-01、AC-03；NB-1～NB-3 为边界与诊断项。按 non-pass 重开受影响的 T-02～T-05，T-01 及其余既有证据保留。本次 review 不做代码修复与合入。
 
 ## 10. 待澄清事项
 
