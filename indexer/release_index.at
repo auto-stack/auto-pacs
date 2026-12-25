@@ -91,6 +91,19 @@ fn validate_release(record JsonValue, approved JsonValue) Str {
             kw_index = kw_index + 1
         }
     }
+    if record.has_key("filemap_url") || record.has_key("filemap_sha256") {
+        let fm_url = record.get_str("filemap_url")
+        let fm_sha = record.get_str("filemap_sha256")
+        require_text(fm_url, "filemap_url")
+        require_text(fm_sha, "filemap_sha256")
+        let expected_fm_url = `${record.get_str("url")}.filemap.json`
+        if fm_url != expected_fm_url {
+            fail(`invalid filemap_url for ${id}`)
+        }
+        if fm_sha.len() != 64 {
+            fail(`invalid filemap_sha256 length for ${id}`)
+        }
+    }
     return `${id} ${version} ${os} ${arch}`
 }
 

@@ -112,19 +112,22 @@ function invokePackager(packagerExe, args, stage, cwd) {
   }
 }
 
-function createZipArchive(entries) {
+function createZipArchiveWithMap(entries) {
   const locals = [];
   const centrals = [];
+  const filemapEntries = [];
   let localOffset = 0;
   for (const entry of entries) {
     const nameBytes = Buffer.from(entry.name, "utf8");
     const raw = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data);
     const crc = crc32(raw);
+    const sha256 = sha256Buffer(raw);
     const compressed = deflateRawSync(raw, { level: 6 });
     const method = 8;
     const isUnix = typeof entry.unixMode === "number";
     const versionMadeBy = isUnix ? (3 << 8) | 20 : 20;
     const externalAttr = isUnix ? ((entry.unixMode << 16) >>> 0) : 0;
+    const dataOffset = localOffset + 30 + nameBytes.length;
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
@@ -159,6 +162,16 @@ function createZipArchive(entries) {
     central.writeUInt32LE(externalAttr, 38);
     central.writeUInt32LE(localOffset, 42);
     centrals.push(central, nameBytes);
+    filemapEntries.push({
+      path: entry.name,
+      data_offset: dataOffset,
+      compressed_size: compressed.length,
+      uncompressed_size: raw.length,
+      method,
+      crc32: crc,
+      sha256,
+      ...(isUnix ? { unix_mode: entry.unixMode } : {}),
+    });
     localOffset += 30 + nameBytes.length + compressed.length;
   }
   const cd = Buffer.concat(centrals);
@@ -171,7 +184,12 @@ function createZipArchive(entries) {
   eocd.writeUInt32LE(cd.length, 12);
   eocd.writeUInt32LE(localOffset, 16);
   eocd.writeUInt16LE(0, 20);
-  return Buffer.concat([...locals, cd, eocd]);
+  filemapEntries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  return { buffer: Buffer.concat([...locals, cd, eocd]), filemapEntries };
+}
+
+function createZipArchive(entries) {
+  return createZipArchiveWithMap(entries).buffer;
 }
 
 function readAndVerifyZip(zipPath) {
@@ -273,6 +291,13 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
     const targetArch = art.arch ?? meta.arch ?? "x86_64";
     zipName = `${meta.id}-${meta.version}-${targetOs}-${targetArch}-${meta.source_commit.slice(0, 12)}.zip`;
     const shaName = `${zipName}.sha256`;
+    const filemapName = `${zipName}.filemap.json`;
+    const hasFilemapUrl = Object.hasOwn(art, "filemap_url");
+    const hasFilemapSha = Object.hasOwn(art, "filemap_sha256");
+    if (hasFilemapUrl !== hasFilemapSha) {
+      throw new Error("artifact filemap_url and filemap_sha256 must appear together");
+    }
+    const expectFilemap = hasFilemapUrl && hasFilemapSha;
 
     const names = readdirSync(bundleDir);
     for (const name of names) {
@@ -280,14 +305,19 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
         throw new Error(`unexpected subdirectory in output: ${join(bundleDir, name)}`);
       }
     }
-    for (const required of [zipName, shaName, "artifact.json"]) {
-      if (!names.includes(required)) {
-        throw new Error(`missing expected output file: ${required}`);
+    const required = expectFilemap
+      ? [zipName, shaName, filemapName, "artifact.json"]
+      : [zipName, shaName, "artifact.json"];
+    for (const reqName of required) {
+      if (!names.includes(reqName)) {
+        throw new Error(`missing expected output file: ${reqName}`);
       }
     }
-    if (names.length !== 3) {
+    if (names.length !== required.length) {
       throw new Error(
-        `output directory must contain exactly the archive, .zip.sha256 and artifact.json (found ${names.length} entries)`,
+        expectFilemap
+          ? `output directory must contain exactly the archive, .zip.sha256, .zip.filemap.json and artifact.json (found ${names.length} entries)`
+          : `output directory must contain exactly the archive, .zip.sha256 and artifact.json (found ${names.length} entries)`,
       );
     }
 
@@ -302,6 +332,48 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
     const shaText = readFileSync(join(bundleDir, shaName), "utf8").trim();
     if (!/^[0-9a-f]{64}$/u.test(shaText) || shaText !== digest.sha256) {
       throw new Error(`outer .zip.sha256 content does not match archive SHA-256 (${shaName})`);
+    }
+
+    if (expectFilemap) {
+      if (art.filemap_url !== `${art.url}.filemap.json`) {
+        throw new Error(`artifact filemap_url must equal ${art.url}.filemap.json`);
+      }
+      const fmBuf = readFileSync(join(bundleDir, filemapName));
+      const fmSha = sha256Buffer(fmBuf);
+      if (art.filemap_sha256 !== fmSha) {
+        throw new Error(`outer .zip.filemap.json SHA-256 mismatch (${filemapName})`);
+      }
+      const fm = JSON.parse(fmBuf.toString("utf8"));
+      if (
+        fm.schema !== "auto-pacs-filemap/1" ||
+        fm.zip_name !== zipName ||
+        fm.zip_bytes !== digest.bytes ||
+        fm.zip_sha256 !== digest.sha256 ||
+        !Array.isArray(fm.entries)
+      ) {
+        throw new Error(`invalid filemap header in ${filemapName}`);
+      }
+      const zipBuf = readFileSync(zipPath);
+      for (const e of fm.entries) {
+        const start = Number(e.data_offset);
+        const compLen = Number(e.compressed_size);
+        const uncompLen = Number(e.uncompressed_size);
+        if (!Number.isInteger(start) || !Number.isInteger(compLen) || start < 0 || compLen < 0 || start + compLen > zipBuf.length) {
+          throw new Error(`filemap byte range out of bounds for ${e.path}`);
+        }
+        const slice = zipBuf.subarray(start, start + compLen);
+        let inflated;
+        if (e.method === 8) {
+          inflated = inflateRawSync(slice);
+        } else if (e.method === 0) {
+          inflated = Buffer.from(slice);
+        } else {
+          throw new Error(`unsupported filemap method ${e.method} for ${e.path}`);
+        }
+        if (inflated.byteLength !== uncompLen || crc32(inflated) !== e.crc32 || sha256Buffer(inflated) !== e.sha256) {
+          throw new Error(`filemap integrity mismatch for ${e.path}`);
+        }
+      }
     }
   } catch (error) {
     throw new Error(`outer-verify: ${error.message}`, { cause: error });
@@ -344,6 +416,7 @@ export function verifyPayload({
   entrypoint,
   repository,
   outputDir,
+  emitFilemap = false,
   products = join(repoRoot, "catalog", "products.json"),
   approvals = join(repoRoot, "catalog", "approved-repositories.json"),
   packager = process.env.PACS_PACKAGER,
@@ -392,6 +465,7 @@ export function packagePayload({
   entrypoint,
   repository,
   outputDir,
+  emitFilemap = false,
   products = join(repoRoot, "catalog", "products.json"),
   approvals = join(repoRoot, "catalog", "approved-repositories.json"),
   packager = process.env.PACS_PACKAGER,
@@ -473,6 +547,7 @@ export function packagePayload({
     const zipPath = join(stageOut, zipName);
     const isLinux = plan.os === "linux";
 
+    let filemapEntries = [];
     try {
       if (fault === "compress") throw new Error("injected compression failure (PACS_PACKAGE_FAULT=compress)");
       const sorted = [...inputFiles].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
@@ -492,14 +567,33 @@ export function packagePayload({
         data: Buffer.from(manifestRaw, "utf8"),
         unixMode: isLinux ? 0o100644 : undefined,
       });
-      writeFileSync(zipPath, createZipArchive(zipEntries));
+      const built = createZipArchiveWithMap(zipEntries);
+      filemapEntries = built.filemapEntries;
+      writeFileSync(zipPath, built.buffer);
     } catch (error) {
       throw new Error(`compress: failed to create archive ${zipName}: ${error.message}`, { cause: error });
     }
 
     const zipDigest = digestFile(zipPath);
+    const zipStats = { bytes: zipDigest.bytes, sha256: zipDigest.sha256 };
+    let filemapSha256;
+    if (emitFilemap) {
+      const fmBuf = Buffer.from(
+        JSON.stringify({
+          schema: "auto-pacs-filemap/1",
+          zip_name: zipName,
+          zip_bytes: zipDigest.bytes,
+          zip_sha256: zipDigest.sha256,
+          entries: filemapEntries,
+        }),
+        "utf8",
+      );
+      filemapSha256 = sha256Buffer(fmBuf);
+      writeFileSync(join(stageOut, `${zipName}.filemap.json`), fmBuf);
+      zipStats.filemap_sha256 = filemapSha256;
+    }
     const statsPath = join(stageRoot, "zip-stats.json");
-    writeFileSync(statsPath, JSON.stringify({ bytes: zipDigest.bytes, sha256: zipDigest.sha256 }), "utf8");
+    writeFileSync(statsPath, JSON.stringify(zipStats), "utf8");
     const artStagePath = join(stageOut, "artifact.json");
     invokePackager(packagerExe, ["record", "plan.json", "zip-stats.json", "out/artifact.json"], "record", stageRoot);
     writeFileSync(join(stageOut, `${zipName}.sha256`), `${zipDigest.sha256}\n`, "utf8");
@@ -537,6 +631,7 @@ export function packagePayload({
     return {
       output_dir: outputFull,
       zip: zipName,
+      ...(emitFilemap ? { filemap: `${zipName}.filemap.json`, filemap_sha256: filemapSha256 } : {}),
       os: plan.os,
       arch: plan.arch,
       sha256: zipDigest.sha256,
@@ -564,6 +659,7 @@ function main() {
       entrypoint: { type: "string" },
       repository: { type: "string" },
       "output-dir": { type: "string" },
+      "emit-filemap": { type: "boolean", default: false },
       "verify-only": { type: "boolean", default: false },
       products: { type: "string" },
       approvals: { type: "string" },
@@ -581,6 +677,7 @@ function main() {
         entrypoint: values.entrypoint,
         repository: values.repository,
         outputDir: values["output-dir"],
+        emitFilemap: values["emit-filemap"],
         products: values.products,
         approvals: values.approvals,
         packager: values.packager,
@@ -596,6 +693,7 @@ function main() {
         entrypoint: values.entrypoint,
         repository: values.repository,
         outputDir: values["output-dir"],
+        emitFilemap: values["emit-filemap"],
         products: values.products,
         approvals: values.approvals,
         packager: values.packager,

@@ -793,6 +793,16 @@ pub fn build_record(planText Str, statsText Str) Str {
         let kwRaw = req_arr(plan, "keywords".to(Str)).to_json()
         extraJson = extraJson + `,"keywords":${kwRaw}`
     }
+    if stats.has_key("filemap_sha256".to(Str)) {
+        let fmSha = req_str(stats, "filemap_sha256".to(Str))
+        if !is_hex_lower(fmSha.clone(), 64) {
+            fail("filemap_sha256 must be 64 lowercase hex characters")
+        }
+        let fmUrl = `${url}.filemap.json`
+        let qfmUrl = json_str(fmUrl)
+        let qfmSha = json_str(fmSha)
+        extraJson = extraJson + `,"filemap_url":${qfmUrl},"filemap_sha256":${qfmSha}`
+    }
 
     let qid = json_str(id)
     let qtitle = json_str(title)
@@ -880,6 +890,17 @@ pub fn check_outer(metaText Str, prodText Str, apprText Str, artText Str) Str {
                 fail("artifact keywords mismatch")
             }
             i = i + 1
+        }
+    }
+    if art.has_key("filemap_url".to(Str)) || art.has_key("filemap_sha256".to(Str)) {
+        let fmUrl = req_str(art, "filemap_url".to(Str))
+        let fmSha = req_str(art, "filemap_sha256".to(Str))
+        let expectedFmUrl = `${exp.get_str("url")}.filemap.json`
+        if fmUrl != expectedFmUrl {
+            fail("artifact filemap_url must equal url + .filemap.json")
+        }
+        if !is_hex_lower(fmSha, 64) {
+            fail("artifact filemap_sha256 must be 64 lowercase hex characters")
         }
     }
     return "{}"
