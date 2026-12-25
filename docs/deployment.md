@@ -37,6 +37,8 @@ DNS 在 `auto-lang.cn` 下增加 `pacs` 的 A 记录，值为 `112.74.45.241`。
 
 ## 双产品回读（PLAN-006 示例）
 
+2026-12-25 的正式 stable sequence **3** 同时发布 `auto-scape@0.1.0`、`auto-edit@0.5.1` 与新增 `auto-explorer@0.1.0`。序列 3 的 `official-20261223` 签名索引 payload SHA-256 为 `934cd2a67e5a4e83c1492ed7c9ee80376db8a335be36d67fd669df46fa4d6630`（envelope/SHA-256 `27c804331d595f622937a4e4909d5ee9f307e3f6103f9a46b1e1d017cfd957ef`），live `/v1/stable/index.json` 为 3,409 B；`/v1/preview/index.json` 仍为部署前的 1,460 B 字节（SHA-256 `64d2b4cda5b4c3536c7c80e82439daa0bdfba1c5de54f5fdd5819be81d8c4084`）。部署 active release `0663c7409f962e43a4b56ba3922df0989510ca0b293fa898fbb9c5af23d14346`，公开命令 `auto install auto-explorer` 与三个详情页已回读。该快照由 005 公共打包器、官方私钥签发并部署；本地 fixture 预演和验证证据见 `D:/autostack/plan-artifacts/plan-007/auto-pacs/t06`、`t07`、`t08`。本条之后保留的「双产品回读（PLAN-006 示例）」是历史 seq2 示例。
+
 2026-12-25 的正式 stable sequence 2 同时发布 `auto-scape@0.1.0` 与 `auto-edit@0.5.1`，序列 2 的 `official-20261223` 签名索引 payload SHA-256 为 `a7f784b799451a6b96ae20de4ce10b9d2ec0a07ef861daf80739d60ab1c1478d`（envelope SHA-256 `d24513e96ea58836d28e67a8ad0becf2281670234e6a551af4202fb7507ccef5`）。
 
 发布后用官方公钥回读真实索引和两个 Release 附件，确认序号、签名、长度和摘要：

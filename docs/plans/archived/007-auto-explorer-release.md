@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-007
-status: executing
+status: archived
 feature_name: AutoExplorer 首次发行与 AutoPacs 三应用共存验收
 author: [Codex]
 created_at: 2026-12-25
 updated_at: 2026-12-25
 plan_revision: 1
 depends_on: [PLAN-004, PLAN-005, PLAN-006]
-current_step: 8
+current_step: 10
 total_steps: 10
 supersedes_spec_components: []
 new_spec_components: []
@@ -135,8 +135,8 @@ auto-explorer
 - [x] T-06 `owner_stage: work` 依赖 T-05 及明确的对外发布授权。受权维护者核对标签、上传产品 Release、匿名比对，更新批准仓库与完整候选（V-04、V-05 / AC-03、04）。
 - [x] T-07 `owner_stage: work` 依赖 T-06。正式签发、核对新旧集合、构建同批站点、复验基线后部署并公开回读（V-04、V-05 / AC-03、04）。
 - [x] T-08 `owner_stage: work` 依赖 T-07。用 Published 驱动和真正的交互式终端验证 §6 的安装命令、入口、共存和文件操作（V-06 / AC-05）。
-- [ ] T-09 `owner_stage: review` 依赖 T-08。独立复审，新增 `docs/reviews/007-auto-explorer-release.md`，写明候选版本、结论与残留风险（AC-06）。
-- [ ] T-10 `owner_stage: merge` 依赖 T-09 通过。核对合入、归档、清理和远端状态，新增 `docs/reports/007-auto-explorer-release.md`，更新 §5 路线与部署说明（AC-07）。
+- [x] T-09 `owner_stage: review` 依赖 T-08。独立复审，新增 `docs/reviews/007-auto-explorer-release.md`，写明候选版本、结论与残留风险（AC-06）。
+- [x] T-10 `owner_stage: merge` 依赖 T-09 通过。核对合入、归档、清理和远端状态，新增 `docs/reports/007-auto-explorer-release.md`，更新 §5 路线与部署说明（AC-07）。
 
 ## 9. 复审记录
 

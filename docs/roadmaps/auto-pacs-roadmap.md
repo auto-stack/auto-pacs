@@ -24,17 +24,18 @@
 | [004 多应用官网](../plans/archived/004-multi-app-web-catalog.md) · **已交付并归档（2026-12-24）** | 网站模板、浏览器脚本、构建与逐页对账。沿用 v1，独立开工。`auto-pacs` `main` `b7977de` 已合入；六包/官方单包构建与测试通过，未部署。 | 单包与多包、选版、依赖数量、搜索计数和串页反例均通过，交付可用构建入口。 |
 | [005 Windows 公共打包工具](../plans/archived/005-windows-payload-kit.md) · **已交付并归档（2026-12-24）** | 打包工程与脚本。可与 004 并行，独立测试目录。`auto-pacs` `main` `e1268fa` 已合入（reviewed `43ca357` → rebased `22baa22`）；F-1～F-4 全部关闭。 | 固定输入生成可复核的 ZIP、摘要和单项记录，AutoMan 实际消费；统一 23/23 通过（18 新例最长 TAP 4.1779951 s），双样本真实索引器 + 签名 + Core 双包安装/启动/坏包隔离通过，`handoff-006` 示例已就绪。 |
 | [006 AutoEdit 发行试点](../plans/archived/006-auto-edit-pilot.md) · **已交付并归档（2026-12-25）** | `auto-pacs` `main` `9c587eb`（reviewed `cce98b1`，F-01/F-02 修复 `80c7e30`）：AutoEdit 0.5.1 便携构建/005 组包、`auto-stack/auto-edit` Release v0.5.1、官方 seq2 签发、同批官网构建部署与公开回读；真实 GitHub ZIP 与 Core 同根安装/启动/失败保护均通过。 | V-01～V-05 / AC-01–AC-04 全部通过，最终独立终审 r2 `pass`；真实两包、官方 index seq2 与官网已上线。 |
+| [007 AutoExplorer 首次发行](../plans/archived/007-auto-explorer-release.md) · **已交付并归档（2026-12-25）** | `auto-pacs` 分支合入 `main`（reviewed candidate `59abcdf`）：AutoExplorer 0.1.0 源码 `cd90b282…`、`auto-stack/auto-explorer` tag/Release v0.1.0、官方 seq3 生产签名、官网与三应用同根安装/公开回读。 | V-01～V-06 / AC-01–AC-05 通过，独立终审 `pass`；官方 stable seq3 已上线，AutoExplorer 0.1.0 ZIP SHA-256 `17f48e5b…`。 |
 
-2026-12-25 正式发布并回读的稳定快照为序列 2，过期时间为 2027-01-22 06:30 UTC；到期前仍须按既有流程重新读回正式基线、续签并对账。2026-12-24 的旧基线为序列 1，已由本次发布保留 AutoScape 并新增 AutoEdit。
+2026-12-25 正式发布并回读的最新稳定快照为序列 **3**（payload SHA-256 `934cd2a6…`），过期时间为 2027-01-22 06:30 UTC；到期前仍须按既有流程重新读回正式基线、续签并对账。序列 3 保留序列 2 的 AutoScape 0.1.0 与 AutoEdit 0.5.1，并新增 AutoExplorer 0.1.0；序列 2 与序列 1 均仍保留。
 
 **并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包；真实 AutoEdit 已由 PLAN-006 完成公开发行和 CLI/官网联验。
 
 <a id="explorer-release"></a>
 ## AutoExplorer 首次发行（2026-12-25 立项）
 
-[AutoPacs PLAN-007](../plans/007-auto-explorer-release.md) · `drafting` · Windows x64 用户级 ZIP。沿用 005 的组包工具和 006 的发布流程，目标是在普通用户环境从正式渠道执行 `auto install auto-explorer`，再从启动器打开文件管理器。产品侧见 [Explorer 发行入口](https://github.com/auto-stack/auto-explorer/blob/main/docs/ROADMAP.md#autopacs-release)。
+[AutoPacs PLAN-007](../plans/archived/007-auto-explorer-release.md) · **已交付并归档（2026-12-25）** · Windows x64 用户级 ZIP。普通用户通过正式渠道执行 `auto install auto-explorer`，从启动器打开文件管理器。产品侧见 [Explorer 发行入口](https://github.com/auto-stack/auto-explorer/blob/main/docs/ROADMAP.md#autopacs-release)。
 
-先验证独立构建、文件复制目标和 AutoGet 缺席时的行为，再用真实 ZIP 验证与 AutoScape、AutoEdit 同根共存。获授权后发布 GitHub 附件、签名索引和同批官网。只有公开命令可安装且安装后的文件操作通过，才标记可用。
+AutoExplorer 0.1.0 已完成独立构建、三应用同根共存、GitHub Release、官方 seq3 签发、官网部署、公开命令安装与安装后文件操作验收。产物摘要、证据和已知边界见[交付报告](../reports/007-auto-explorer-release.md)；独立终审见[复审记录](../reviews/007-auto-explorer-release.md)。
 
 ## 后续阶段 · 产品逐个准入
 

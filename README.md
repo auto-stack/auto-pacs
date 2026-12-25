@@ -13,7 +13,7 @@ AutoMan 客户端在同层 [auto-man 仓](../auto-man/README.md)实现。Auto �
 
 ## AutoExplorer 发行计划
 
-[AutoPacs PLAN-007](docs/plans/007-auto-explorer-release.md) 跟踪 Windows x64 独立制品、三应用共存、正式签发和官网安装验收。目标命令为 `auto install auto-explorer`，目前尚未上架。
+[AutoPacs PLAN-007](docs/plans/archived/007-auto-explorer-release.md) 已交付并归档：AutoExplorer **0.1.0** 于 2026-12-25 作为首个正式版本发布到 AutoPacs，Windows x64 用户级安装命令为 `auto install auto-explorer`。正式可用版本与摘要以[正式签名索引](https://pacs.auto-lang.cn/v1/stable/index.json)为准。
 
 ## 准备索引生成器
 
