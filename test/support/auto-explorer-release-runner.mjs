@@ -549,6 +549,70 @@ async function runBaseline(values) {
     expect(true, "trusted baseline retained in candidate and new snapshot; only reviewed AutoExplorer added");
     expect(nextIndex.sequence > previousIndex.sequence, "new stable sequence is higher than the trusted baseline",
       `${previousIndex.sequence} -> ${nextIndex.sequence}`);
+    const assertApprovedRecord = (records, label) => {
+      const record = (records || []).find((item) => item.id === reviewedArtifact.id
+        && item.version === reviewedArtifact.version && item.os === reviewedArtifact.os && item.arch === reviewedArtifact.arch);
+      if (!record) throw new Error(`reviewed artifact missing from ${label}: ${reviewedArtifact.id}@${reviewedArtifact.version}`);
+      if (!isDeepStrictEqual(record, reviewedArtifact)) {
+        const changed = [...new Set([...Object.keys(record), ...Object.keys(reviewedArtifact)])]
+          .sort().filter((key) => JSON.stringify(record[key]) !== JSON.stringify(reviewedArtifact[key]));
+        throw new Error(`reviewed artifact record differs from approved artifact.json in ${label}: changed fields: [${changed.join(", ")}]`);
+      }
+    };
+    assertApprovedRecord(candidate.artifacts, "candidate");
+    assertApprovedRecord(nextIndex.artifacts, "signed snapshot");
+    expect(true, "reviewed candidate and signed snapshot exactly equal every field of approved AutoExplorer artifact.json");
+    const negatives = [];
+    const reject = (name, pattern, fn) => {
+      let message = "";
+      try { fn(); } catch (error) { message = error.message || String(error); }
+      const ok = pattern.test(message);
+      expect(ok, name, message || "accepted unexpectedly");
+      negatives.push({ name, rejected: message, matched: ok });
+    };
+    const withoutScape = candidate.artifacts.filter((item) => item.id !== "auto-scape");
+    reject("removing trusted AutoScape from candidate and snapshot is rejected", /previous release artifact is missing: auto-scape@0\.1\.0/u, () =>
+      assertReviewedReleaseTransition({ previousIndex, candidate: { ...candidate, artifacts: structuredClone(withoutScape) }, nextIndex: { ...nextIndex, artifacts: structuredClone(withoutScape) }, reviewedArtifact }));
+    reject("same-version AutoScape digest change in candidate is rejected", /release artifact changed for an existing version: auto-scape@0\.1\.0/u, () => {
+      const changed = structuredClone(candidate);
+      changed.artifacts.find((item) => item.id === "auto-scape").sha256 = "a".repeat(64);
+      assertReviewedReleaseTransition({ previousIndex, candidate: changed, nextIndex, reviewedArtifact });
+    });
+    for (const [field, value] of [["entrypoint", "payload/other.exe"], ["url", "https://github.com/auto-stack/auto-explorer/releases/download/v0.8.0/other.zip"]]) {
+      reject(`reviewed AutoExplorer ${field} change disagrees with approved artifact.json`, new RegExp(`reviewed artifact record differs from approved artifact\\.json in candidate: changed fields: \\[${field}\\]`, "u"), () => {
+        const changed = structuredClone(candidate);
+        changed.artifacts.find((item) => item.id === "auto-explorer")[field] = value;
+        assertApprovedRecord(changed.artifacts, "candidate");
+      });
+      reject(`reviewed AutoExplorer ${field} change in signed snapshot disagrees with approved artifact.json`, new RegExp(`reviewed artifact record differs from approved artifact\\.json in signed snapshot: changed fields: \\[${field}\\]`, "u"), () => {
+        const changed = structuredClone(nextIndex);
+        changed.artifacts.find((item) => item.id === "auto-explorer")[field] = value;
+        assertApprovedRecord(changed.artifacts, "signed snapshot");
+      });
+    }
+    reject("unreviewed extra package hidden alongside AutoExplorer is rejected", /unreviewed release artifact: unreviewed-app@9\.9\.9/u, () => {
+      const rogue = structuredClone(reviewedArtifact);
+      rogue.id = "unreviewed-app"; rogue.version = "9.9.9"; rogue.sha256 = "c".repeat(64);
+      const extra = { ...candidate, artifacts: [...structuredClone(candidate.artifacts), rogue] };
+      assertReviewedReleaseTransition({ previousIndex, candidate: extra, nextIndex: extra, reviewedArtifact });
+    });
+    reject("reviewed AutoExplorer digest disagrees with approved attachment", /reviewed new release artifact changed: auto-explorer@0\.8\.0/u, () => {
+      const changed = structuredClone(candidate);
+      changed.artifacts.find((item) => item.id === "auto-explorer").sha256 = "d".repeat(64);
+      assertReviewedReleaseTransition({ previousIndex, candidate: changed, nextIndex: { ...nextIndex, artifacts: structuredClone(changed.artifacts) }, reviewedArtifact });
+    });
+    reject("candidate and signed snapshot content mismatch is rejected", /signed snapshot artifact set differs from the reviewed candidate/u, () => {
+      const changed = structuredClone(nextIndex);
+      changed.artifacts.find((item) => item.id === "auto-explorer").summary = "signed copy differs from reviewed candidate";
+      assertReviewedReleaseTransition({ previousIndex, candidate, nextIndex: changed, reviewedArtifact });
+    });
+    reject("trusted baseline drift during signing is rejected", /release artifact changed for an existing version: auto-scape@0\.1\.0/u, () => {
+      const changedBaseline = structuredClone(previousIndex);
+      changedBaseline.artifacts.find((item) => item.id === "auto-scape").summary = "baseline changed during signing";
+      assertReviewedReleaseTransition({ previousIndex: changedBaseline, candidate, nextIndex, reviewedArtifact });
+    });
+    reject("non-advancing sequence is rejected", /new stable snapshot must have a higher sequence/u, () =>
+      assertReviewedReleaseTransition({ previousIndex, candidate, nextIndex: { ...nextIndex, sequence: previousIndex.sequence }, reviewedArtifact }));
     record.result = {
       key_id: keyId,
       previous_sequence: previousIndex.sequence,
@@ -558,6 +622,7 @@ async function runBaseline(values) {
       reviewed: { id: reviewedArtifact.id, version: reviewedArtifact.version, bytes: reviewedArtifact.bytes, sha256: reviewedArtifact.sha256 },
       payload_sha256_previous: sha256(previousPayload),
       payload_sha256_next: sha256(nextPayload),
+      negative_checks: negatives,
     };
     record.inputs = {
       baseline: resolve(values.baseline), signed_snapshot: resolve(values["signed-snapshot"]),
