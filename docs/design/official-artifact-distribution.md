@@ -28,7 +28,8 @@ AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](
 
 | 文件 | 职责 | 何时写入 |
 |---|---|---|
-| [products.json](../../catalog/products.json) | 稳定产品 ID、展示名和预定交付方式。`auto-pacs-products/1` 下的 `products` 每个 ID 只出现一次。 | 确定产品身份时即可登记，无需远端或版本。[公共打包工具](../plans/archived/005-windows-payload-kit.md)已接入打包检查，只接受 `user-zip`。 |
+| [products.at](../../catalog/products.at) | Atom（`.at`）官方产品目录单一作者态源，包含稳定产品 ID、中英文名、简介、交付方式、准入仓库、分类、图标（`icon` + `catalog/icons/<id>.svg`）与关键词。合同见 [Atom 包元数据与统一图标规范](../specs/software/atom-package-metadata.md)。 | 确定产品身份或更新展示图标/元数据后。 |
+| [products.json](../../catalog/products.json) | v1 兼容登记表（`auto-pacs-products/1`），与 `products.at` 保持一致。 | 新增产品时同步维护。 |
 | [approved-repositories.json](../../catalog/approved-repositories.json) | 绑定获准签发的 ID 和真实产品仓库 URL。 | 核准仓库归属后。未准入的产品不得签发。 |
 | [stable-candidate.json](../../catalog/stable-candidate.json) | 本批完整正式候选，按 ID、版本、系统、架构唯一。网页与索引共享发布事实。 | 已有 Release 附件、可复验摘要、来源提交和运行证据后。 |
 | [正式索引](https://pacs.auto-lang.cn/v1/stable/index.json) | 经签发、未过期的可安装快照。 | 与对应网页完成对账后同步切换。 |

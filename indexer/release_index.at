@@ -67,6 +67,30 @@ fn validate_release(record JsonValue, approved JsonValue) Str {
         require_text(runtime.get_str("name"), "name")
         index = index + 1
     }
+    if record.has_key("icon") {
+        require_text(record.get_str("icon"), "icon")
+    }
+    if record.has_key("title_zh") {
+        require_text(record.get_str("title_zh"), "title_zh")
+    }
+    if record.has_key("category") {
+        require_text(record.get_str("category"), "category")
+    }
+    if record.has_key("keywords") {
+        let keywords = record.get("keywords") ?? parse_strict("null")
+        if !keywords.is_array() {
+            fail("keywords must be an array")
+        }
+        var kw_index = 0
+        for kw_index < keywords.len() {
+            let kw = keywords.at(kw_index)
+            if !kw.is_string() {
+                fail("keyword entry must be a string")
+            }
+            require_text(kw.as_str(), "keyword")
+            kw_index = kw_index + 1
+        }
+    }
     return `${id} ${version} ${os} ${arch}`
 }
 

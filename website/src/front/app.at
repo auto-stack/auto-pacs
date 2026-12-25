@@ -98,7 +98,7 @@ __CATALOG_ROWS__
                 }
                 div {
                     div {
-                        icon (name: "app-window", size: 48)
+                        icon (name: "__DETAIL_ICON__", size: 48)
                         style: "pacs-app-icon"
                     }
                     div {

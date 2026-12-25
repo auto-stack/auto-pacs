@@ -1,0 +1,74 @@
+// AutoPacs official product catalog (Atom format, schema auto-pacs-products/2).
+// Single author-time source for product identity, curated icons, and display metadata.
+schema: "auto-pacs-products/2"
+
+product "auto-scape" {
+    title: "AutoScape"
+    title_zh: "AutoScape 浏览器"
+    summary: "Desktop browser and workspace"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-scape"
+    category: "browser"
+    icon: "globe"
+    icon_file: "catalog/icons/auto-scape.svg"
+    keywords: ["browser", "workspace", "浏览器"]
+}
+
+product "auto-edit" {
+    title: "AutoEdit"
+    title_zh: "AutoEdit 编辑器"
+    summary: "AutoEdit portable editor"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-edit"
+    category: "editor"
+    icon: "file-code"
+    icon_file: "catalog/icons/auto-edit.svg"
+    keywords: ["editor", "code", "编辑器"]
+}
+
+product "auto-explorer" {
+    title: "AutoExplorer"
+    title_zh: "文件管理器"
+    summary: "Dual-pane file browser and manager"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-explorer"
+    category: "system"
+    icon: "folder"
+    icon_file: "catalog/icons/auto-explorer.svg"
+    keywords: ["files", "explorer", "文件管理器"]
+}
+
+product "auto-jade" {
+    title: "AutoJade"
+    title_zh: "玉简编辑"
+    summary: "AutoDown document editor"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-jade"
+    category: "editor"
+    icon: "book-open"
+    icon_file: "catalog/icons/auto-jade.svg"
+    keywords: ["editor", "markdown", "autodown", "玉简"]
+}
+
+product "auto-input" {
+    title: "AutoInput"
+    title_zh: "AutoInput 输入法"
+    summary: "System input method installer"
+    delivery: "system-installer"
+    category: "system"
+    icon: "keyboard"
+    icon_file: "catalog/icons/auto-input.svg"
+    keywords: ["input", "ime", "输入法"]
+}
+
+product "auto-store" {
+    title: "Auto Store"
+    title_zh: "Auto Store · 软件中心"
+    summary: "Auto Store desktop software center"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-store"
+    category: "system"
+    icon: "package"
+    icon_file: "catalog/icons/auto-store.svg"
+    keywords: ["store", "install", "商店", "软件中心"]
+}

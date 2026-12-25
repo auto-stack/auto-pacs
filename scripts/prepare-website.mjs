@@ -4,6 +4,7 @@ import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { loadDefaultProductsMap } from "./atom-metadata.mjs";
 import { verifyIndex } from "./index-signature.mjs";
 
 const repoRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -28,6 +29,8 @@ export const RECONCILED_ARTIFACT_FIELDS = [
   "entrypoint",
   "runtime_requirements",
 ];
+
+export const OPTIONAL_RECONCILED_FIELDS = ["title_zh", "icon", "category", "keywords"];
 
 const packageIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const targetOrder = ["windows\u0000x86_64", "linux\u0000x86_64", "linux\u0000aarch64"];
@@ -265,9 +268,26 @@ function compareArtifact(indexArtifact, candidateArtifact) {
       );
     }
   }
+  for (const field of OPTIONAL_RECONCILED_FIELDS) {
+    const inIndex = Object.hasOwn(indexArtifact, field);
+    const inCandidate = Object.hasOwn(candidateArtifact, field);
+    if (!inIndex && !inCandidate) continue;
+    if (inIndex !== inCandidate) {
+      throw new Error(
+        `${describeArtifact(indexArtifact)}: optional field "${field}" is missing from ${inIndex ? "release candidate" : "stable index"}`,
+      );
+    }
+    try {
+      deepStrictEqual(indexArtifact[field], candidateArtifact[field]);
+    } catch {
+      throw new Error(
+        `${describeArtifact(indexArtifact)}: field "${field}" does not match release candidate`,
+      );
+    }
+  }
 }
 
-function buildProducts(artifacts) {
+function buildProducts(artifacts, productMetaMap = loadDefaultProductsMap()) {
   const latestPerTarget = new Map();
   for (const artifact of artifacts) {
     const parsed = parseSemverVersion(artifact.version);
@@ -298,6 +318,7 @@ function buildProducts(artifacts) {
         return best;
       });
       const artifact = primaryEntry.artifact;
+      const catalogMeta = productMetaMap.get(artifact.id);
       const targets = entries.map((entry) => ({
         os: entry.artifact.os,
         arch: entry.artifact.arch,
@@ -313,7 +334,11 @@ function buildProducts(artifacts) {
       return {
         id: artifact.id,
         title: artifact.title,
+        title_zh: artifact.title_zh ?? catalogMeta?.title_zh ?? "",
         summary: artifact.summary,
+        icon: artifact.icon ?? catalogMeta?.icon ?? "app-window",
+        category: artifact.category ?? catalogMeta?.category ?? "",
+        keywords: artifact.keywords ?? catalogMeta?.keywords ?? [],
         version: artifact.version,
         os: artifact.os,
         arch: artifact.arch,
@@ -437,7 +462,7 @@ function renderCatalogRow(product) {
     "                    div {",
     `                        link (href: ${atString(product.detailPath)}) {`,
     "                            div {",
-    '                                icon (name: "app-window", size: 26)',
+    `                                icon (name: ${atString(product.icon || "app-window")}, size: 26)`,
     '                                style: "pacs-app-icon"',
     "                            }",
     "                            div {",
@@ -516,6 +541,7 @@ export function renderWebsiteApp(verified, template, { detailId } = {}) {
     GUIDE_PATH: atContent(`${products[0].detailPath}#install`),
     RESULT_COUNT: atContent(`${products.length} package${products.length === 1 ? "" : "s"} found`),
     DETAIL_ID: atContent(detail.id),
+    DETAIL_ICON: atContent(detail.icon || "app-window"),
     DETAIL_TITLE: atContent(detail.title),
     DETAIL_SUMMARY: atContent(detail.summary),
     DETAIL_VERSION: atContent(detail.version),

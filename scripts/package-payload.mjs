@@ -17,6 +17,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { loadAppPacAtom, loadProductsAtom } from "./atom-metadata.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MANIFEST_FULL = "payload/resources/release-manifest.json";
@@ -335,12 +336,19 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
 
 export function verifyPayload({
   metadata,
+  pac,
+  os,
+  arch,
+  commit,
+  tag,
+  entrypoint,
+  repository,
   outputDir,
   products = join(repoRoot, "catalog", "products.json"),
   approvals = join(repoRoot, "catalog", "approved-repositories.json"),
   packager = process.env.PACS_PACKAGER,
 }) {
-  if (!metadata) throw new Error("metadata: --metadata must be a non-empty file path");
+  if (!metadata && !pac) throw new Error("metadata: --metadata or --pac must be provided");
   if (!outputDir) throw new Error("output-dir: --output-dir must be a non-empty path");
   if (!packager || !existsSync(packager)) {
     throw new Error("preparation: prepared A2R pacs-packager is required via --packager or PACS_PACKAGER");
@@ -348,9 +356,13 @@ export function verifyPayload({
   const packagerExe = resolve(packager);
   const productsFull = resolve(products);
   const approvalsFull = resolve(approvals);
-  const metadataFull = resolve(metadata);
   const outputFull = resolve(outputDir);
-  readFileSync(productsFull, "utf8");
+  const metaText = pac
+    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository }))
+    : readFileSync(resolve(metadata), "utf8");
+  const prodText = productsFull.endsWith(".at")
+    ? JSON.stringify(loadProductsAtom(productsFull).v1Products)
+    : readFileSync(productsFull, "utf8");
   readFileSync(approvalsFull, "utf8");
 
   const workRoot = join(dirname(outputFull), `.pacs-verify-${randomUUID().replaceAll("-", "")}`);
@@ -359,8 +371,8 @@ export function verifyPayload({
     const metaStage = join(workRoot, "metadata.json");
     const prodStage = join(workRoot, "products.json");
     const apprStage = join(workRoot, "approvals.json");
-    writeFileSync(metaStage, readFileSync(metadataFull, "utf8"), "utf8");
-    writeFileSync(prodStage, readFileSync(productsFull, "utf8"), "utf8");
+    writeFileSync(metaStage, metaText, "utf8");
+    writeFileSync(prodStage, prodText, "utf8");
     writeFileSync(apprStage, readFileSync(approvalsFull, "utf8"), "utf8");
     const art = assertBundleValid(packagerExe, outputFull, metaStage, prodStage, apprStage, workRoot);
     return { verified: true, id: art.id, version: art.version, os: art.os, arch: art.arch, sha256: art.sha256, bytes: art.bytes };
@@ -372,13 +384,20 @@ export function verifyPayload({
 export function packagePayload({
   inputDir,
   metadata,
+  pac,
+  os,
+  arch,
+  commit,
+  tag,
+  entrypoint,
+  repository,
   outputDir,
   products = join(repoRoot, "catalog", "products.json"),
   approvals = join(repoRoot, "catalog", "approved-repositories.json"),
   packager = process.env.PACS_PACKAGER,
 }) {
   if (!inputDir) throw new Error("input: --input-dir is required when packaging");
-  if (!metadata) throw new Error("metadata: --metadata must be a non-empty file path");
+  if (!metadata && !pac) throw new Error("metadata: --metadata or --pac must be provided");
   if (!outputDir) throw new Error("output-dir: --output-dir must be a non-empty path");
   if (!packager || !existsSync(packager)) {
     throw new Error("preparation: prepared A2R pacs-packager is required via --packager or PACS_PACKAGER");
@@ -387,19 +406,21 @@ export function packagePayload({
   const productsFull = resolve(products);
   const approvalsFull = resolve(approvals);
   const inputFull = resolve(inputDir);
-  const metadataFull = resolve(metadata);
+  const metadataSourceFull = resolve(pac ?? metadata);
   const outputFull = resolve(outputDir);
   const fault = process.env.PACS_PACKAGE_FAULT ?? "";
 
-  readFileSync(productsFull, "utf8");
+  const prodText = productsFull.endsWith(".at")
+    ? JSON.stringify(loadProductsAtom(productsFull).v1Products)
+    : readFileSync(productsFull, "utf8");
   readFileSync(approvalsFull, "utf8");
   if (!existsSync(inputFull)) throw new Error(`input: InputDir does not exist: ${inputFull}`);
   const inputStat = lstatSync(inputFull);
   if (inputStat.isSymbolicLink()) throw new Error(`input: InputDir must not be a symlink: ${inputFull}`);
   if (!inputStat.isDirectory()) throw new Error(`input: InputDir must be a directory: ${inputFull}`);
-  if (!existsSync(metadataFull)) throw new Error(`input: metadata file does not exist: ${metadataFull}`);
-  if (isSameOrChild(metadataFull, inputFull)) {
-    throw new Error(`metadata: metadata file must be outside InputDir: ${metadataFull}`);
+  if (!existsSync(metadataSourceFull)) throw new Error(`input: metadata/pac file does not exist: ${metadataSourceFull}`);
+  if (isSameOrChild(metadataSourceFull, inputFull)) {
+    throw new Error(`metadata: metadata file must be outside InputDir: ${metadataSourceFull}`);
   }
   if (isSameOrChild(outputFull, inputFull) || isSameOrChild(inputFull, outputFull)) {
     throw new Error(`output-dir: OutputDir must be separate from InputDir: ${outputFull}`);
@@ -407,6 +428,10 @@ export function packagePayload({
   if (existsSync(outputFull)) {
     throw new Error(`output-dir: OutputDir already exists and will not be overwritten: ${outputFull}`);
   }
+
+  const metaText = pac
+    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository }))
+    : readFileSync(metadataSourceFull, "utf8");
 
   const inputFiles = enumerateInputFiles(inputFull);
   const parentDir = dirname(outputFull);
@@ -421,8 +446,8 @@ export function packagePayload({
     const metaStage = join(stageRoot, "metadata.json");
     const prodStage = join(stageRoot, "products.json");
     const apprStage = join(stageRoot, "approvals.json");
-    writeFileSync(metaStage, readFileSync(metadataFull, "utf8"), "utf8");
-    writeFileSync(prodStage, readFileSync(productsFull, "utf8"), "utf8");
+    writeFileSync(metaStage, metaText, "utf8");
+    writeFileSync(prodStage, prodText, "utf8");
     writeFileSync(apprStage, readFileSync(approvalsFull, "utf8"), "utf8");
     const filesJson = join(stageRoot, "files.json");
     writeFileSync(
@@ -531,6 +556,13 @@ function main() {
     options: {
       "input-dir": { type: "string" },
       metadata: { type: "string" },
+      pac: { type: "string" },
+      os: { type: "string" },
+      arch: { type: "string" },
+      commit: { type: "string" },
+      tag: { type: "string" },
+      entrypoint: { type: "string" },
+      repository: { type: "string" },
       "output-dir": { type: "string" },
       "verify-only": { type: "boolean", default: false },
       products: { type: "string" },
@@ -541,6 +573,13 @@ function main() {
   const result = values["verify-only"]
     ? verifyPayload({
         metadata: values.metadata,
+        pac: values.pac,
+        os: values.os,
+        arch: values.arch,
+        commit: values.commit,
+        tag: values.tag,
+        entrypoint: values.entrypoint,
+        repository: values.repository,
         outputDir: values["output-dir"],
         products: values.products,
         approvals: values.approvals,
@@ -549,6 +588,13 @@ function main() {
     : packagePayload({
         inputDir: values["input-dir"],
         metadata: values.metadata,
+        pac: values.pac,
+        os: values.os,
+        arch: values.arch,
+        commit: values.commit,
+        tag: values.tag,
+        entrypoint: values.entrypoint,
+        repository: values.repository,
         outputDir: values["output-dir"],
         products: values.products,
         approvals: values.approvals,

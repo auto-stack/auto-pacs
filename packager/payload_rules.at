@@ -593,6 +593,53 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let releaseUrl = `${repo}/releases/tag/${tag}`
     let url = `${repo}/releases/download/${tag}/${zipName}`
 
+    var extraJson = ""
+    if meta.has_key("title_zh".to(Str)) {
+        let tzh = req_str(meta, "title_zh".to(Str))
+        if trim(tzh.clone()).len() == 0 {
+            fail("title_zh must not be empty")
+        }
+        let qtzh = json_str(tzh)
+        extraJson = extraJson + `,"title_zh":${qtzh}`
+    }
+    if meta.has_key("icon".to(Str)) {
+        let iconName = req_str(meta, "icon".to(Str))
+        if !valid_id(iconName.clone()) {
+            fail(`invalid icon name: ${iconName}`)
+        }
+        let qicon = json_str(iconName)
+        extraJson = extraJson + `,"icon":${qicon}`
+    }
+    if meta.has_key("category".to(Str)) {
+        let cat = req_str(meta, "category".to(Str))
+        if !valid_id(cat.clone()) {
+            fail(`invalid category name: ${cat}`)
+        }
+        let qcat = json_str(cat)
+        extraJson = extraJson + `,"category":${qcat}`
+    }
+    if meta.has_key("keywords".to(Str)) {
+        let kws = req_arr(meta, "keywords".to(Str))
+        var kwJson = ""
+        i = 0
+        for i < kws.len() {
+            let kwVal = kws.at(i)
+            if !kwVal.is_string() {
+                fail("keywords entries must be strings")
+            }
+            let kwStr = kwVal.as_str()
+            if trim(kwStr.clone()).len() == 0 {
+                fail("keywords entries must not be empty")
+            }
+            if i > 0 {
+                kwJson = kwJson + ","
+            }
+            kwJson = kwJson + json_str(kwStr)
+            i = i + 1
+        }
+        extraJson = extraJson + `,"keywords":[${kwJson}]`
+    }
+
     let qid = json_str(id.clone())
     let qtitle = json_str(title.clone())
     let qsummary = json_str(summary.clone())
@@ -607,7 +654,7 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let qentry = json_str(payloadEntry.clone())
     let qzip = json_str(zipName.clone())
 
-    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qversion},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":[${rtJson}],"zip_name":${qzip}}`
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qversion},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":[${rtJson}]${extraJson},"zip_name":${qzip}}`
 }
 
 pub fn prepare_bundle(metaText Str, prodText Str, apprText Str, filesText Str) Str {
@@ -729,6 +776,24 @@ pub fn build_record(planText Str, statsText Str) Str {
     let entry = req_str(plan, "entrypoint".to(Str))
     let rtJson = req_arr(plan, "runtime_requirements".to(Str)).to_json()
 
+    var extraJson = ""
+    if plan.has_key("title_zh".to(Str)) {
+        let qtzh = json_str(req_str(plan, "title_zh".to(Str)))
+        extraJson = extraJson + `,"title_zh":${qtzh}`
+    }
+    if plan.has_key("icon".to(Str)) {
+        let qicon = json_str(req_str(plan, "icon".to(Str)))
+        extraJson = extraJson + `,"icon":${qicon}`
+    }
+    if plan.has_key("category".to(Str)) {
+        let qcat = json_str(req_str(plan, "category".to(Str)))
+        extraJson = extraJson + `,"category":${qcat}`
+    }
+    if plan.has_key("keywords".to(Str)) {
+        let kwRaw = req_arr(plan, "keywords".to(Str)).to_json()
+        extraJson = extraJson + `,"keywords":${kwRaw}`
+    }
+
     let qid = json_str(id)
     let qtitle = json_str(title)
     let qsummary = json_str(summary)
@@ -743,7 +808,7 @@ pub fn build_record(planText Str, statsText Str) Str {
     let qentry = json_str(entry)
     let qsha = json_str(sha)
     let bs = from_i64(b)
-    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qver},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"bytes":${bs},"sha256":${qsha},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":${rtJson}}`
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qver},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"bytes":${bs},"sha256":${qsha},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":${rtJson}${extraJson}}`
 }
 
 fn check_eq_field(exp JsonValue, art JsonValue, key Str) {
@@ -793,6 +858,29 @@ pub fn check_outer(metaText Str, prodText Str, apprText Str, artText Str) Str {
     let sha = req_str(art, "sha256".to(Str))
     if !is_hex_lower(sha, 64) {
         fail("artifact sha256 must be 64 lowercase hex characters")
+    }
+    if exp.has_key("title_zh".to(Str)) || art.has_key("title_zh".to(Str)) {
+        check_eq_field(exp, art, "title_zh".to(Str))
+    }
+    if exp.has_key("icon".to(Str)) || art.has_key("icon".to(Str)) {
+        check_eq_field(exp, art, "icon".to(Str))
+    }
+    if exp.has_key("category".to(Str)) || art.has_key("category".to(Str)) {
+        check_eq_field(exp, art, "category".to(Str))
+    }
+    if exp.has_key("keywords".to(Str)) || art.has_key("keywords".to(Str)) {
+        let expKw = req_arr(exp, "keywords".to(Str))
+        let artKw = req_arr(art, "keywords".to(Str))
+        if expKw.len() != artKw.len() {
+            fail("artifact keywords count mismatch")
+        }
+        i = 0
+        for i < expKw.len() {
+            if expKw.at(i).as_str() != artKw.at(i).as_str() {
+                fail("artifact keywords mismatch")
+            }
+            i = i + 1
+        }
     }
     return "{}"
 }
