@@ -53,10 +53,10 @@ if ($Mode -eq 'Local') {
         $AutoScapeZip = Join-Path $artifactRoot 'plan-007\auto-pacs\t04\inputs\autoscape-0.1.0-0169b30b9444.zip'
     }
     if (-not $AutoExplorerZip) {
-        $AutoExplorerZip = Join-Path $artifactRoot 'plan-007\auto-pacs\t03\candidate-v1\auto-explorer-0.8.0-windows-x86_64-97f9cfa147ad.zip'
+        $AutoExplorerZip = Join-Path $artifactRoot 'plan-007\auto-pacs\t03\candidate-0.1.0\auto-explorer-0.1.0-windows-x86_64-cd90b282695e.zip'
     }
     if (-not $AutoExplorerArtifact) {
-        $AutoExplorerArtifact = Join-Path $artifactRoot 'plan-007\auto-pacs\t03\candidate-v1\artifact.json'
+        $AutoExplorerArtifact = Join-Path $artifactRoot 'plan-007\auto-pacs\t03\candidate-0.1.0\artifact.json'
     }
     if (-not $ScapeCandidate) {
         $ScapeCandidate = Join-Path $repoRoot 'catalog\stable-candidate.json'

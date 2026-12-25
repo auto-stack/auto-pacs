@@ -329,7 +329,7 @@ async function runLocal(values) {
   let indexHighPath;
   let indexLowPath;
   let fullSeq = 31;
-  const VER = { "auto-edit": "0.5.1", "auto-scape": "0.1.0", "auto-explorer": "0.8.0" };
+  const VER = { "auto-edit": "0.5.1", "auto-scape": "0.1.0", "auto-explorer": "0.1.0" };
 
   async function freshOrder(name, order) {
     const sb = makeSandbox(name, indexFullPath);
@@ -339,7 +339,7 @@ async function runLocal(values) {
     }
     const { json: inv } = jsonResult(sb, ["install", "inventory"], `${name}-inventory-both`);
     const allIds = ["auto-edit", "auto-scape", "auto-explorer"];
-    const expected = [["auto-edit", "0.5.1"], ["auto-explorer", "0.8.0"], ["auto-scape", "0.1.0"]];
+    const expected = [["auto-edit", "0.5.1"], ["auto-explorer", "0.1.0"], ["auto-scape", "0.1.0"]];
     expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify(expected),
       `${name}: inventory contains all three exact versions`, inv.entries);
     const recs = Object.fromEntries(allIds.map((id) => [id, installedRecord(sb, id, { "auto-edit": editArtifact, "auto-scape": scapeArtifact, "auto-explorer": explorerArtifact }[id], VER[id])]));
@@ -383,11 +383,11 @@ async function runLocal(values) {
     writeTrust(sb, indexHighPath);
     catalog(sb, "upgrade-high-catalog", ["auto-edit", "auto-scape", "auto-explorer"]);
     const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", "auto-explorer"], "upgrade-high-plan-auto-explorer");
-    expect(plan.target_version === VER["auto-explorer"] && plan.target?.provider === "auto-pacs", "upgrade: high-sequence plan selects AutoExplorer 0.8.0", plan.target_version);
+    expect(plan.target_version === VER["auto-explorer"] && plan.target?.provider === "auto-pacs", "upgrade: high-sequence plan selects AutoExplorer 0.1.0", plan.target_version);
     const { json: task } = jsonResult(sb, ["install", "auto-explorer", "--yes"], "upgrade-high-install-auto-explorer");
     expect(task.state === "succeeded", "upgrade: AutoExplorer install from high-sequence index succeeded", task.state);
     const { json: inv } = jsonResult(sb, ["install", "inventory"], "upgrade-high-inventory");
-    expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-explorer", "0.8.0"], ["auto-scape", "0.1.0"]]),
+    expect(JSON.stringify((inv.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-explorer", "0.1.0"], ["auto-scape", "0.1.0"]]),
       "upgrade: all three apps installed after receiving high-sequence index", inv.entries);
     installedRecord(sb, "auto-explorer", explorerArtifact, VER["auto-explorer"]);
     const after = oldSnap();
@@ -418,7 +418,7 @@ async function runLocal(values) {
     });
     const before = oldSnap();
     const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", "auto-explorer"], "corrupt-plan-auto-explorer");
-    expect(plan.target_version === VER["auto-explorer"], "corrupt: plan still names AutoExplorer 0.8.0", plan.target_version);
+    expect(plan.target_version === VER["auto-explorer"], "corrupt: plan still names AutoExplorer 0.1.0", plan.target_version);
     const bad = runCore(sb, ["install", "auto-explorer", "--yes"], "corrupt-install-auto-explorer", 1);
     expect(`${bad.stdout || ""}\n${bad.stderr || ""}`.length > 0, "corrupt: rejected installation carries error detail");
     const { json: inv } = jsonResult(sb, ["install", "inventory"], "corrupt-inventory");
@@ -452,7 +452,7 @@ async function runLocal(values) {
     });
     const before = oldSnap();
     const { json: plan } = jsonResult(sb, ["install", "plan", "--op", "install", "--id", "auto-explorer"], "unpack-plan-auto-explorer");
-    expect(plan.target_version === VER["auto-explorer"], "unpack: plan selects AutoExplorer 0.8.0 from checksum-valid bad archive", plan.target_version);
+    expect(plan.target_version === VER["auto-explorer"], "unpack: plan selects AutoExplorer 0.1.0 from checksum-valid bad archive", plan.target_version);
     const bad = runCore(sb, ["install", "auto-explorer", "--yes"], "unpack-install-auto-explorer", 1);
     const detail = `${bad.stdout || ""}\n${bad.stderr || ""}`.trim();
     expect(detail.length > 0, "unpack: rejected installation carries error detail", detail.slice(0, 900));
@@ -476,7 +476,7 @@ async function runLocal(values) {
     scapeArtifact = (catalog.artifacts || []).find((item) => item.id === "auto-scape");
     expect(editArtifact.id === "auto-edit" && editArtifact.version === "0.5.1", "AutoEdit artifact is auto-edit 0.5.1", { id: editArtifact.id, version: editArtifact.version });
     expect(scapeArtifact && scapeArtifact.version === "0.1.0", "AutoScape artifact baseline is auto-scape 0.1.0", { id: scapeArtifact?.id, version: scapeArtifact?.version });
-    expect(explorerArtifact.id === "auto-explorer" && explorerArtifact.version === "0.8.0", "AutoExplorer artifact is auto-explorer 0.8.0", { id: explorerArtifact.id, version: explorerArtifact.version });
+    expect(explorerArtifact.id === "auto-explorer" && explorerArtifact.version === "0.1.0", "AutoExplorer artifact is auto-explorer 0.1.0", { id: explorerArtifact.id, version: explorerArtifact.version });
     expect(statSync(autoEditZip).size === editArtifact.bytes && sha256(readFileSync(autoEditZip)) === editArtifact.sha256, "AutoEdit ZIP matches artifact bytes/sha256");
     expect(statSync(autoScapeZip).size === scapeArtifact.bytes && sha256(readFileSync(autoScapeZip)) === scapeArtifact.sha256, "AutoScape ZIP matches baseline artifact bytes/sha256");
     expect(statSync(explorerZip).size === explorerArtifact.bytes && sha256(readFileSync(explorerZip)) === explorerArtifact.sha256, "AutoExplorer ZIP matches artifact bytes/sha256");
@@ -543,8 +543,8 @@ async function runBaseline(values) {
     const previousIndex = JSON.parse(previousPayload.toString("utf8"));
     const nextIndex = JSON.parse(nextPayload.toString("utf8"));
     expect(isDeepStrictEqual(candidate, nextIndex), "new signed snapshot payload equals the reviewed candidate");
-    expect(reviewedArtifact.id === "auto-explorer" && reviewedArtifact.version === "0.8.0",
-      "reviewed release is AutoExplorer 0.8.0", { id: reviewedArtifact.id, version: reviewedArtifact.version });
+    expect(reviewedArtifact.id === "auto-explorer" && reviewedArtifact.version === "0.1.0",
+      "reviewed release is AutoExplorer 0.1.0", { id: reviewedArtifact.id, version: reviewedArtifact.version });
     assertReviewedReleaseTransition({ previousIndex, candidate, nextIndex, reviewedArtifact });
     expect(true, "trusted baseline retained in candidate and new snapshot; only reviewed AutoExplorer added");
     expect(nextIndex.sequence > previousIndex.sequence, "new stable sequence is higher than the trusted baseline",
@@ -578,7 +578,7 @@ async function runBaseline(values) {
       changed.artifacts.find((item) => item.id === "auto-scape").sha256 = "a".repeat(64);
       assertReviewedReleaseTransition({ previousIndex, candidate: changed, nextIndex, reviewedArtifact });
     });
-    for (const [field, value] of [["entrypoint", "payload/other.exe"], ["url", "https://github.com/auto-stack/auto-explorer/releases/download/v0.8.0/other.zip"]]) {
+    for (const [field, value] of [["entrypoint", "payload/other.exe"], ["url", "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.0/other.zip"]]) {
       reject(`reviewed AutoExplorer ${field} change disagrees with approved artifact.json`, new RegExp(`reviewed artifact record differs from approved artifact\\.json in candidate: changed fields: \\[${field}\\]`, "u"), () => {
         const changed = structuredClone(candidate);
         changed.artifacts.find((item) => item.id === "auto-explorer")[field] = value;
@@ -596,7 +596,7 @@ async function runBaseline(values) {
       const extra = { ...candidate, artifacts: [...structuredClone(candidate.artifacts), rogue] };
       assertReviewedReleaseTransition({ previousIndex, candidate: extra, nextIndex: extra, reviewedArtifact });
     });
-    reject("reviewed AutoExplorer digest disagrees with approved attachment", /reviewed new release artifact changed: auto-explorer@0\.8\.0/u, () => {
+    reject("reviewed AutoExplorer digest disagrees with approved attachment", /reviewed new release artifact changed: auto-explorer@0\.1\.0/u, () => {
       const changed = structuredClone(candidate);
       changed.artifacts.find((item) => item.id === "auto-explorer").sha256 = "d".repeat(64);
       assertReviewedReleaseTransition({ previousIndex, candidate: changed, nextIndex: { ...nextIndex, artifacts: structuredClone(changed.artifacts) }, reviewedArtifact });
