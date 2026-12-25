@@ -11,6 +11,10 @@ Auto 生态的官方软件目录与签名制品索引工程。各产品仓通过
 
 AutoMan 客户端在同层 [auto-man 仓](../auto-man/README.md)实现。Auto 语言及官网导航在同层 [auto-lang 仓](../auto-lang/README.md)维护。
 
+## AutoExplorer 发行计划
+
+[AutoPacs PLAN-007](docs/plans/007-auto-explorer-release.md) 跟踪 Windows x64 独立制品、三应用共存、正式签发和官网安装验收。目标命令为 `auto install auto-explorer`，目前尚未上架。
+
 ## 准备索引生成器
 
 索引生成器是 `indexer/` 下的两模块 Auto 工程。将其中的 `.at` 源码复制到检出外的准备目录，在该目录用具备包级 A2R 的 AutoMan 构建。

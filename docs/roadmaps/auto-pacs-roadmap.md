@@ -29,11 +29,18 @@
 
 **并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包；真实 AutoEdit 已由 PLAN-006 完成公开发行和 CLI/官网联验。
 
+<a id="explorer-release"></a>
+## AutoExplorer 首次发行（2026-12-25 立项）
+
+[AutoPacs PLAN-007](../plans/007-auto-explorer-release.md) · `drafting` · Windows x64 用户级 ZIP。沿用 005 的组包工具和 006 的发布流程，目标是在普通用户环境从正式渠道执行 `auto install auto-explorer`，再从启动器打开文件管理器。产品侧见 [Explorer 发行入口](https://github.com/auto-stack/auto-explorer/blob/main/docs/ROADMAP.md#autopacs-release)。
+
+先验证独立构建、文件复制目标和 AutoGet 缺席时的行为，再用真实 ZIP 验证与 AutoScape、AutoEdit 同根共存。获授权后发布 GitHub 附件、签名索引和同批官网。只有公开命令可安装且安装后的文件操作通过，才标记可用。
+
 ## 后续阶段 · 产品逐个准入
 
 | 产品或能力 | 依赖与验收 |
 |---|---|
-| Explorer、Jade | 分别完成文件服务独立运行、编辑器保存与重开，复用 005 和 006 的流程，成熟一项发布一项。 |
+| Jade | 完成编辑器保存与重开，复用 005 和 006 的流程。 |
 | AutoInput | 增加独立的系统安装包展示与附件核验，网页标注管理员权限。机器注册与原用户启用可回读后再开放托管安装。 |
 | Auto Store | 产品已登记。所有者补远端后核准仓库。依赖 [Store 首期与发行路线](../../../auto-store/docs/roadmaps/auto-store-roadmap.md)、兼容宿主及真实 Release，验收先装 AutoMan 再装 Store。 |
 | 更新与回滚 | 配合 [AutoMan M2–M4](../../../auto-man/docs/roadmaps/auto-install-roadmap.md) 提供两版固定制品与差分信息，实测运行中的 Store 可退出切换或失败回退。AutoMan 自身引导及桌面注册归 M3。 |
