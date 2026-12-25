@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-007
-status: drafting
+status: executing
 feature_name: AutoExplorer 首次发行与 AutoPacs 三应用共存验收
 author: [Codex]
 created_at: 2026-12-25
@@ -141,6 +141,10 @@ auto-explorer
 ## 9. 复审记录
 
 - 2026-12-25 · stage: new · AutoPacs PLAN-007 r1 · outcome: pass · next: work，T-01。用户确认按 AutoEdit 流程立项，目标命令为 `auto install auto-explorer`。仅核对现行源码、文档与线上 stable 基线。任务尚未启动，未组包、签发或上架。
+- 2026-12-25 · stage: work · AutoPacs PLAN-007 r1 · outcome: in_progress · next: T-01。由 AutoPacs 专用工作树 `D:/autostack/.wt/pacs-007/auto-pacs`（分支 `codex/plan-007-auto-explorer-release`，基线 `1a84901`）执行；Explorer 实现位于同组 `D:/autostack/.wt/pacs-007/auto-explorer`（分支 `codex/plan-007-autopacs-release`，基线 `62ed98b`）。先核查冻结基线、构建器与可用工具，再复现 `EXPLORER-007-WIN-TEST02`。尚未组包、签发或上架。
+- 2026-12-25 · stage: work · PLAN-007 r1 · outcome: in_progress（T-01 调查有结论，构建仍不可复现）· worktree/branch 如上。原料：AutoExplorer `62ed98b4`；AutoMan `ebd8e242`（本树为解锁 AutoLang 路径依赖提交 `f93f86a` 的 `Cargo.lock` 单行 chrono 解析；无源码改动）；AutoLang `c75c773f` 加本计划分支提交 `2fa7105e`；AutoUI `f0efb690` 加本计划分支提交 `d39749e`；AutoGet `0b49579e`。在同组分别从提交构建了 `auto.exe`（97,384,960 B，SHA-256 `f5aec25f…`，构建于 AutoLang 兼容修复前，只能用于诊断）与 `auto-ui-tool.exe`（180,970,496 B，SHA-256 `ed935bc8…`，含后述 AutoUI/AutoLang 修复）。**尚无 `tools/portable/build_portable.py`，也无成功产物。**
+- 2026-12-25 · stage: work · PLAN-007 r1 · outcome: in_progress（T-01 `test_02` 根因与修正）· 以旧 `auto-ui-tool` SHA-256 `cb40a6d4…` 和本次固定工具分别复现：原 `test_02` 失败而磁盘留下 `dst_dir/created_dir`。逐前缀证据 `plan-artifacts/plan-007/auto-pacs/t01/test02-probe.log` 显示：在显式 `NavTo(src)` 之后 8 tick 的 `ItemCtx:0` 仍选中旧根目录的 `created_dir`，`CtxCopy` 因而复制它；当时 `current_path` 已是 `src_dir`，`d_total=4` 仍是根目录快照。事件时间线进一步证明：`CommitNew` 先 `fs_mkdir.wait` 再 `NavTo(root)`，脚本在它 settle 前发出显式 `NavTo(src)`；包会话把后者的重叠状态合并判为 `Conflict`，留下“新路径 + 旧列表”，后续动作据此选错源。这不是选盘或包内容问题，也不是“重命名逻辑选错文件”；脚本在异步复制/改名完成前就发送下一步，放大了产品在重叠过渡时的旧列表暴露。修正：Explorer 提交 `e51e416` 仅把同一脚本的前述等待拉开（NavTo 67、ItemCtx 97、CtxCopy 98、NavTo dst 128、CtxPaste 158、重命名 188–190、NavTo move 220、ItemCtx/CtxCut 250/251、NavTo created 281、CtxPaste 311），源/目标/逐字节与重开断言均不变；实跑 `test_02` **1/1 pass，32.428 s**（`test02-spacing30-actual.log`，使用含修复的固定工具）；未跑完整套件。原始反例、64-tick 对照和修正证据分别在 `test02-*.log`。这还不能替代产品对并发过渡的性能/安全修复结论；T-02 需在正常与受阻导航下复验旧列表不再可被操作。
+- 2026-12-25 · stage: work · PLAN-007 r1 · outcome: in_progress（T-01 构建入口阻塞）· 当前 `auto build -r rust --lenient` 首阻在 AutoUI 方言解析：`when: .ts_strs[...]` / 视图条件的索引表达式未经支持。AutoUI 提交 `d39749e` 在 actions/view 两个条件解析器保留 `[` `]`，新增回归用例；`cargo test -p auto-ui-dialect --lib` **90/90 pass**。随后 Rust UI 前端生成成功，后端门拒绝 `downloads.at: type str is not part of this source profile`：Auto 语言源面允许局部 `str` 但漏了返回/字段位；AutoLang 提交 `2fa7105` 在活动 autoparser 与镜像 cst 投影两处一致放行 Auto 的 `str`，新增 web emitter 用例（`accepts_legacy_auto_text_result_with_keyword_safe_json_field`）；`cargo test -p ace-a2x-rust --lib` **19/19 pass**。后端又拒绝 `.task`（保留调度关键字）；Explorer `b842921` 改为 `result["task"]`。重跑后前端和后端源码都生成，自动进入 Rust crate 编译，**仍有 126 个 codegen 编译错误**（E0308 103、E0605 17、E0277 3、E0618 2、E0599 1；主要 `ts_nums` 的整数数组被生成代码当 `serde_json::Value`、字符串当整数强转；`build-rust-parserfix.log`）。因此 T-01 的“选定版本可重建”未成立，不能进入 T-02 组包。另：`auto build` 会在 Explorer 树 `deps/{downloadsfp,stylekit,themes}` 建 junction；已按 guard 指引用无 `/s` 的 `cmd rmdir` 逐链接移除，随后清掉空 `deps/` 与生成 `rust-workspace/`，组内 tracked 树 clean。下次构建必须先在树外/产物准备阶段以真实副本替代，不可在 worktree 留下链接。未创建产品标签、未上传 Release、未正式签发或部署。
 
 ## 10. 待澄清事项
 
