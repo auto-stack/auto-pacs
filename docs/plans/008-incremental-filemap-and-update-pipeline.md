@@ -1,6 +1,6 @@
 # PLAN-008：增量 Filemap 与自动更新管线
 
-- **状态**：已立项（Stage 2 v1.2 落地 `.filemap.json`，Stage 3 v2.0 规划二进制差分）
+- **状态**：Stage 2 (v1.2 `.filemap.json`) 与 Stage 3 (v2.0 `.zstpatch`) 已实现
 - **日期**：2026-12-25
 - **关联计划**：
   - [AutoMan 011：版本化原子更新、回滚与文件级增量更新](../../../auto-man/docs/plans/011-versioned-update-and-incremental.md)

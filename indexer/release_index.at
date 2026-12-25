@@ -1,5 +1,22 @@
 use std.json.JsonValue
 use std.json.parse_strict
+use std.text.starts_with
+use std.text.ends_with
+
+fn url_dir(url Str) Str {
+    var lastSlash = -1
+    var i = 0
+    for i < url.len() {
+        if url.char_at(i).to_codepoint() == 47 {
+            lastSlash = i
+        }
+        i = i + 1
+    }
+    if lastSlash <= 0 {
+        return ""
+    }
+    return url.slice(0, lastSlash + 1)
+}
 
 fn require_text(value str, field str) {
     if value.len() == 0 {
@@ -102,6 +119,47 @@ fn validate_release(record JsonValue, approved JsonValue) Str {
         }
         if fm_sha.len() != 64 {
             fail(`invalid filemap_sha256 length for ${id}`)
+        }
+    }
+    if record.has_key("patches") {
+        let patches = record.get("patches") ?? parse_strict("null")
+        if !patches.is_array() {
+            fail(`patches must be an array for ${id}`)
+        }
+        let dir_prefix = url_dir(record.get_str("url"))
+        var p_index = 0
+        for p_index < patches.len() {
+            let p = patches.at(p_index)
+            if !p.is_object() {
+                fail(`patch entry must be an object for ${id}`)
+            }
+            require_text(p.get_str("from_version"), "from_version")
+            if p.get_str("from_sha256").len() != 64 {
+                fail(`invalid patch from_sha256 length for ${id}`)
+            }
+            let target_path = p.get_str("target_path")
+            require_text(target_path, "target_path")
+            if !starts_with(target_path.to(Str), "payload/".to(Str)) {
+                fail(`invalid patch target_path for ${id}`)
+            }
+            if p.get_str("target_sha256").len() != 64 {
+                fail(`invalid patch target_sha256 length for ${id}`)
+            }
+            if p.get_i64("target_bytes") <= 0 {
+                fail(`invalid patch target_bytes for ${id}`)
+            }
+            let patch_url = p.get_str("url")
+            require_text(patch_url, "patch url")
+            if !starts_with(patch_url.to(Str), dir_prefix.clone()) || !ends_with(patch_url.to(Str), ".zstpatch".to(Str)) {
+                fail(`invalid patch url for ${id}`)
+            }
+            if p.get_i64("bytes") <= 0 {
+                fail(`invalid patch bytes for ${id}`)
+            }
+            if p.get_str("sha256").len() != 64 {
+                fail(`invalid patch sha256 length for ${id}`)
+            }
+            p_index = p_index + 1
         }
     }
     return `${id} ${version} ${os} ${arch}`

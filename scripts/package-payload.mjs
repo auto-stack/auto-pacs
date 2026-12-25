@@ -192,6 +192,141 @@ function createZipArchive(entries) {
   return createZipArchiveWithMap(entries).buffer;
 }
 
+function extractZipEntryBytes(zipPath, targetEntryName) {
+  const buffer = readFileSync(zipPath);
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65558); i -= 1) {
+    if (buffer.readUInt32LE(i) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd < 0) throw new Error(`cannot read ZIP archive ${zipPath}: EOCD not found`);
+  const count = buffer.readUInt16LE(eocd + 10);
+  let offset = buffer.readUInt32LE(eocd + 16);
+  for (let i = 0; i < count; i += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      throw new Error(`invalid central directory header in ${zipPath}`);
+    }
+    const method = buffer.readUInt16LE(offset + 10);
+    const headerCrc = buffer.readUInt32LE(offset + 16);
+    const compSize = buffer.readUInt32LE(offset + 20);
+    const uncompSize = buffer.readUInt32LE(offset + 24);
+    const nameLen = buffer.readUInt16LE(offset + 28);
+    const extraLen = buffer.readUInt16LE(offset + 30);
+    const commentLen = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.subarray(offset + 46, offset + 46 + nameLen).toString("utf8");
+    offset += 46 + nameLen + extraLen + commentLen;
+    if (name !== targetEntryName) continue;
+    const localNameLen = buffer.readUInt16LE(localOffset + 26);
+    const localExtraLen = buffer.readUInt16LE(localOffset + 28);
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+    const compressed = buffer.subarray(dataStart, dataStart + compSize);
+    const data = method === 8 ? inflateRawSync(compressed) : method === 0 ? Buffer.from(compressed) : null;
+    if (!data) throw new Error(`unsupported ZIP compression method ${method} for ${name}`);
+    if (data.byteLength !== uncompSize || crc32(data) !== headerCrc) {
+      throw new Error(`ZIP integrity mismatch while reading ${name} from ${zipPath}`);
+    }
+    return data;
+  }
+  throw new Error(`entry ${targetEntryName} not found in ${zipPath}`);
+}
+
+function resolveZstdExe() {
+  return existsSync("/usr/bin/zstd") ? "/usr/bin/zstd" : "zstd";
+}
+
+function buildBinaryPatchIfSmaller({
+  patchFromDir,
+  plan,
+  inputFull,
+  filemapEntries,
+  stageRoot,
+  stageOut,
+  zipName,
+}) {
+  const oldDir = resolve(patchFromDir);
+  const oldArtPath = join(oldDir, "artifact.json");
+  if (!existsSync(oldArtPath)) {
+    throw new Error(`patch-from-dir: missing artifact.json in ${oldDir}`);
+  }
+  const oldArt = JSON.parse(readFileSync(oldArtPath, "utf8"));
+  if (oldArt.id !== plan.id || oldArt.os !== plan.os || oldArt.arch !== plan.arch) {
+    throw new Error(`patch-from-dir: artifact identity mismatch (${oldArt.id} ${oldArt.os}/${oldArt.arch})`);
+  }
+  if (oldArt.version === plan.version) {
+    return null;
+  }
+  const oldZipName = String(oldArt.url).slice(String(oldArt.url).lastIndexOf("/") + 1);
+  const oldZipPath = join(oldDir, oldZipName);
+  if (!existsSync(oldZipPath)) {
+    throw new Error(`patch-from-dir: missing previous ZIP ${oldZipPath}`);
+  }
+  const oldEntryBytes = extractZipEntryBytes(oldZipPath, String(oldArt.entrypoint));
+  const oldEntrySha = sha256Buffer(oldEntryBytes);
+
+  const newEntryRel = String(plan.entrypoint).slice(8);
+  const newEntryFull = join(inputFull, ...newEntryRel.split("/"));
+  const newEntryBytes = readFileSync(newEntryFull);
+  const newEntrySha = sha256Buffer(newEntryBytes);
+  const fmEntry = filemapEntries.find((e) => e.path === plan.entrypoint);
+  const newCompressedSize = fmEntry ? fmEntry.compressed_size : deflateRawSync(newEntryBytes, { level: 6 }).length;
+
+  const oldBinPath = join(stageRoot, "patch-old.bin");
+  const patchFileName = `${zipName.replace(/\.zip$/u, "")}-from-${oldArt.version}.zstpatch`;
+  const patchOutPath = join(stageOut, patchFileName);
+  const verifyOutPath = join(stageRoot, "patch-restored.bin");
+  writeFileSync(oldBinPath, oldEntryBytes);
+
+  const zstdExe = resolveZstdExe();
+  const enc = spawnSync(
+    zstdExe,
+    [`--patch-from=${oldBinPath}`, "-19", "--long=27", newEntryFull, "-o", patchOutPath, "--force", "--quiet"],
+    { encoding: "utf8" },
+  );
+  if (enc.error || enc.status !== 0) {
+    if (existsSync(patchOutPath)) rmSync(patchOutPath, { force: true });
+    throw new Error(`zstd patch encode failed: ${enc.error?.message || enc.stderr || enc.status}`);
+  }
+
+  // Round-trip verify reconstructed bytes match the new entrypoint strictly.
+  const dec = spawnSync(
+    zstdExe,
+    ["-d", `--patch-from=${oldBinPath}`, patchOutPath, "-o", verifyOutPath, "--force", "--quiet"],
+    { encoding: "utf8" },
+  );
+  if (dec.error || dec.status !== 0) {
+    rmSync(patchOutPath, { force: true });
+    throw new Error(`zstd patch round-trip verify failed: ${dec.error?.message || dec.stderr || dec.status}`);
+  }
+  const restored = readFileSync(verifyOutPath);
+  if (restored.byteLength !== newEntryBytes.byteLength || sha256Buffer(restored) !== newEntrySha) {
+    rmSync(patchOutPath, { force: true });
+    throw new Error("zstd patch round-trip checksum mismatch");
+  }
+
+  const patchBuf = readFileSync(patchOutPath);
+  if (patchBuf.byteLength >= newCompressedSize) {
+    rmSync(patchOutPath, { force: true });
+    return null;
+  }
+  const baseDirUrl = String(plan.url).slice(0, String(plan.url).lastIndexOf("/") + 1);
+  return {
+    filename: patchFileName,
+    record: {
+      from_version: String(oldArt.version),
+      from_sha256: oldEntrySha,
+      target_path: String(plan.entrypoint),
+      target_sha256: newEntrySha,
+      target_bytes: newEntryBytes.byteLength,
+      url: `${baseDirUrl}${patchFileName}`,
+      bytes: patchBuf.byteLength,
+      sha256: sha256Buffer(patchBuf),
+    },
+  };
+}
+
 function readAndVerifyZip(zipPath) {
   const buffer = readFileSync(zipPath);
   let eocd = -1;
@@ -298,6 +433,14 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
       throw new Error("artifact filemap_url and filemap_sha256 must appear together");
     }
     const expectFilemap = hasFilemapUrl && hasFilemapSha;
+    const baseDirUrl = String(art.url).slice(0, String(art.url).lastIndexOf("/") + 1);
+    const patchList = Array.isArray(art.patches) ? art.patches : [];
+    const patchNames = patchList.map((p) => {
+      if (!p || typeof p.url !== "string" || !p.url.startsWith(baseDirUrl) || !p.url.endsWith(".zstpatch")) {
+        throw new Error(`invalid patch url in artifact.json: ${p?.url}`);
+      }
+      return p.url.slice(baseDirUrl.length);
+    });
 
     const names = readdirSync(bundleDir);
     for (const name of names) {
@@ -305,9 +448,13 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
         throw new Error(`unexpected subdirectory in output: ${join(bundleDir, name)}`);
       }
     }
-    const required = expectFilemap
-      ? [zipName, shaName, filemapName, "artifact.json"]
-      : [zipName, shaName, "artifact.json"];
+    const required = [
+      zipName,
+      shaName,
+      ...(expectFilemap ? [filemapName] : []),
+      ...patchNames,
+      "artifact.json",
+    ];
     for (const reqName of required) {
       if (!names.includes(reqName)) {
         throw new Error(`missing expected output file: ${reqName}`);
@@ -315,9 +462,7 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
     }
     if (names.length !== required.length) {
       throw new Error(
-        expectFilemap
-          ? `output directory must contain exactly the archive, .zip.sha256, .zip.filemap.json and artifact.json (found ${names.length} entries)`
-          : `output directory must contain exactly the archive, .zip.sha256 and artifact.json (found ${names.length} entries)`,
+        `output directory must contain exactly ${required.join(", ")} (found ${names.length} entries)`,
       );
     }
 
@@ -373,6 +518,14 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
         if (inflated.byteLength !== uncompLen || crc32(inflated) !== e.crc32 || sha256Buffer(inflated) !== e.sha256) {
           throw new Error(`filemap integrity mismatch for ${e.path}`);
         }
+      }
+    }
+    for (let i = 0; i < patchList.length; i += 1) {
+      const p = patchList[i];
+      const patchName = patchNames[i];
+      const pDigest = digestFile(join(bundleDir, patchName));
+      if (Number(p.bytes) !== pDigest.bytes || p.sha256 !== pDigest.sha256) {
+        throw new Error(`outer patch bytes or SHA-256 mismatch for ${patchName}`);
       }
     }
   } catch (error) {
@@ -466,6 +619,7 @@ export function packagePayload({
   repository,
   outputDir,
   emitFilemap = false,
+  patchFromDir,
   products = join(repoRoot, "catalog", "products.json"),
   approvals = join(repoRoot, "catalog", "approved-repositories.json"),
   packager = process.env.PACS_PACKAGER,
@@ -592,6 +746,22 @@ export function packagePayload({
       writeFileSync(join(stageOut, `${zipName}.filemap.json`), fmBuf);
       zipStats.filemap_sha256 = filemapSha256;
     }
+    let patchRecord = null;
+    if (patchFromDir) {
+      const builtPatch = buildBinaryPatchIfSmaller({
+        patchFromDir,
+        plan,
+        inputFull,
+        filemapEntries,
+        stageRoot,
+        stageOut,
+        zipName,
+      });
+      if (builtPatch) {
+        patchRecord = builtPatch;
+        zipStats.patches = [builtPatch.record];
+      }
+    }
     const statsPath = join(stageRoot, "zip-stats.json");
     writeFileSync(statsPath, JSON.stringify(zipStats), "utf8");
     const artStagePath = join(stageOut, "artifact.json");
@@ -632,6 +802,7 @@ export function packagePayload({
       output_dir: outputFull,
       zip: zipName,
       ...(emitFilemap ? { filemap: `${zipName}.filemap.json`, filemap_sha256: filemapSha256 } : {}),
+      ...(patchRecord ? { patches: [patchRecord.record] } : {}),
       os: plan.os,
       arch: plan.arch,
       sha256: zipDigest.sha256,
@@ -660,6 +831,7 @@ function main() {
       repository: { type: "string" },
       "output-dir": { type: "string" },
       "emit-filemap": { type: "boolean", default: false },
+      "patch-from-dir": { type: "string" },
       "verify-only": { type: "boolean", default: false },
       products: { type: "string" },
       approvals: { type: "string" },
@@ -694,6 +866,7 @@ function main() {
         repository: values.repository,
         outputDir: values["output-dir"],
         emitFilemap: values["emit-filemap"],
+        patchFromDir: values["patch-from-dir"],
         products: values.products,
         approvals: values.approvals,
         packager: values.packager,

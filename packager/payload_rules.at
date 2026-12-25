@@ -748,6 +748,89 @@ pub fn prepare_bundle(metaText Str, prodText Str, apprText Str, filesText Str) S
     return `{"manifest":${manifestText},"plan":${planText}}`
 }
 
+fn url_dir(url Str) Str {
+    var lastSlash = -1
+    var i = 0
+    for i < url.len() {
+        if url.char_at(i).to_codepoint() == 47 {
+            lastSlash = i
+        }
+        i = i + 1
+    }
+    if lastSlash <= 0 {
+        return ""
+    }
+    return url.slice(0, lastSlash + 1)
+}
+
+fn validate_patches(patches JsonValue, zipUrl Str) Str {
+    if !patches.is_array() {
+        fail("patches must be a JSON array")
+    }
+    let dirPrefix = url_dir(zipUrl)
+    if dirPrefix.len() == 0 {
+        fail("invalid artifact url for patches")
+    }
+    var out = ""
+    var i = 0
+    for i < patches.len() {
+        let p = patches.at(i)
+        if !p.is_object() {
+            fail("patch entry must be a JSON object")
+        }
+        let fromVer = req_str(p, "from_version".to(Str))
+        if !valid_semver(fromVer.clone()) {
+            fail(`invalid patch from_version: ${fromVer}`)
+        }
+        let fromSha = req_str(p, "from_sha256".to(Str))
+        if !is_hex_lower(fromSha.clone(), 64) {
+            fail("patch from_sha256 must be 64 lowercase hex characters")
+        }
+        let targetPath = req_str(p, "target_path".to(Str))
+        if !valid_rel_path(targetPath.clone()) || !starts_with(targetPath.clone(), "payload/".to(Str)) || targetPath.len() <= 8 {
+            fail(`invalid patch target_path: ${targetPath}`)
+        }
+        let targetSha = req_str(p, "target_sha256".to(Str))
+        if !is_hex_lower(targetSha.clone(), 64) {
+            fail("patch target_sha256 must be 64 lowercase hex characters")
+        }
+        let targetBytes = req_i64(p, "target_bytes".to(Str))
+        if targetBytes < 1i64 || targetBytes > max_unpacked_bytes() {
+            fail("patch target_bytes out of range")
+        }
+        let patchUrl = req_str(p, "url".to(Str))
+        if !starts_with(patchUrl.clone(), dirPrefix.clone()) || !ends_with(patchUrl.clone(), ".zstpatch".to(Str)) {
+            fail(`invalid patch url: ${patchUrl}`)
+        }
+        let patchFile = patchUrl.slice(dirPrefix.len(), patchUrl.len())
+        if contains(patchFile.clone(), "/".to(Str)) || !valid_segment(patchFile) {
+            fail(`invalid patch filename in url: ${patchUrl}`)
+        }
+        let patchBytes = req_i64(p, "bytes".to(Str))
+        if patchBytes < 1i64 || patchBytes > max_zip_bytes() {
+            fail("patch bytes out of range")
+        }
+        let patchSha = req_str(p, "sha256".to(Str))
+        if !is_hex_lower(patchSha.clone(), 64) {
+            fail("patch sha256 must be 64 lowercase hex characters")
+        }
+        if i > 0 {
+            out = out + ","
+        }
+        let qfv = json_str(fromVer)
+        let qfs = json_str(fromSha)
+        let qtp = json_str(targetPath)
+        let qts = json_str(targetSha)
+        let qtb = from_i64(targetBytes)
+        let qpu = json_str(patchUrl)
+        let qpb = from_i64(patchBytes)
+        let qps = json_str(patchSha)
+        out = out + `{"from_version":${qfv},"from_sha256":${qfs},"target_path":${qtp},"target_sha256":${qts},"target_bytes":${qtb},"url":${qpu},"bytes":${qpb},"sha256":${qps}}`
+        i = i + 1
+    }
+    return `[${out}]`
+}
+
 pub fn build_record(planText Str, statsText Str) Str {
     let plan = parse_strict(planText)
     let stats = parse_strict(statsText)
@@ -802,6 +885,13 @@ pub fn build_record(planText Str, statsText Str) Str {
         let qfmUrl = json_str(fmUrl)
         let qfmSha = json_str(fmSha)
         extraJson = extraJson + `,"filemap_url":${qfmUrl},"filemap_sha256":${qfmSha}`
+    }
+    if stats.has_key("patches".to(Str)) {
+        let rawPatches = stats.get("patches".to(Str)).clone() ?? parse_strict("null")
+        let patchesJson = validate_patches(rawPatches, url.clone())
+        if patchesJson != "[]" {
+            extraJson = extraJson + `,"patches":${patchesJson}`
+        }
     }
 
     let qid = json_str(id)
@@ -902,6 +992,10 @@ pub fn check_outer(metaText Str, prodText Str, apprText Str, artText Str) Str {
         if !is_hex_lower(fmSha, 64) {
             fail("artifact filemap_sha256 must be 64 lowercase hex characters")
         }
+    }
+    if art.has_key("patches".to(Str)) {
+        let rawPatches = art.get("patches".to(Str)).clone() ?? parse_strict("null")
+        let _ = validate_patches(rawPatches, exp.get_str("url"))
     }
     return "{}"
 }
