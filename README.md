@@ -60,6 +60,26 @@ $env:PACS_TEST_ROOT = 'D:/autostack/plan-artifacts/payload-test-tmp'
 node --test test/index-signature.test.mjs test/publish-index.test.mjs test/windows-payload.test.mjs
 ```
 
+## Linux x64 / arm64 跨平台打包
+
+AutoPacs 索引与打包器同样支持 `linux/x86_64` 与 `linux/aarch64`（元数据显式指定 `"os": "linux"` 与 `"arch": "x86_64" | "aarch64"`，入口为无 `.exe` 后缀的可执行文件，`runtime_requirements` 为 `[]`）。同一 `(id, version)` 可同时发布 `windows/x86_64`、`linux/x86_64` 与 `linux/aarch64` 制品记录。
+
+在 Linux 主机（支持 `node` 或 `bun`）上准备 A2R 工具并打包/复核：
+
+```bash
+bun scripts/prepare-payload-tools.mjs --out /tmp/autopacs-prep
+export PACS_PAYLOAD_PREP=/tmp/autopacs-prep
+export PACS_PACKAGER="$PACS_PAYLOAD_PREP/build-packager/pacs-packager"
+export PACS_INDEXER="$PACS_PAYLOAD_PREP/build-indexer/pacs-indexer"
+
+bun scripts/package-payload.mjs --input-dir "$INPUT_DIR" --metadata "$METADATA" --output-dir "$OUT_DIR"
+bun scripts/package-payload.mjs --verify-only --metadata "$METADATA" --output-dir "$OUT_DIR"
+
+bun test test/index-signature.test.mjs test/release-baseline.test.mjs test/publish-index.test.mjs test/website-reconciliation.test.mjs test/linux-payload.test.mjs
+```
+
+输出目录恰含 `<id>-<version>-linux-<arch>-<提交前12位>.zip`、同名 `.zip.sha256` 与 `artifact.json`。
+
 ## 发布和读回
 
 `candidate.json` 按 [索引 v1 合同](docs/specs/software/official-release-index.md)提供发布记录。Auto 生成器校验记录，发布工具从每个 GitHub Release 附件实际下载并核对长度与 SHA-256。签名使用传入的 Ed25519 密钥。候选封装通过验签后替换同目录的入口文件。

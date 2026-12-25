@@ -84,3 +84,35 @@ test("failed download and conflicting sequence retain the last signed snapshot",
   await rejects(() => publishIndex({ ...context, fetchAsset: async () => new Response(null, { status: 404 }) }), /HTTP 404/u);
   deepEqual(await readFile(context.output), snapshot);
 });
+
+test("A2R indexer accepts coexisting windows/x86_64, linux/x86_64, and linux/aarch64 and rejects windows/aarch64", async (t) => {
+  const { context, index, save } = await preparedCase(t);
+  const base = structuredClone(index.artifacts[0]);
+  const linuxX64 = {
+    ...structuredClone(base),
+    os: "linux",
+    arch: "x86_64",
+    url: "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0-fixture/auto-scape-linux-x86_64.zip",
+    entrypoint: "payload/auto-scape",
+    runtime_requirements: [],
+  };
+  const linuxArm64 = {
+    ...structuredClone(base),
+    os: "linux",
+    arch: "aarch64",
+    url: "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0-fixture/auto-scape-linux-aarch64.zip",
+    entrypoint: "payload/auto-scape",
+    runtime_requirements: [],
+  };
+  index.artifacts = [base, linuxX64, linuxArm64];
+  await save();
+  const receipt = await publishIndex(context);
+  equal(receipt.assets.length, 3);
+
+  const unsupported = { ...structuredClone(base), os: "windows", arch: "aarch64" };
+  index.sequence = 2;
+  index.artifacts = [base, unsupported];
+  context.fetchAsset = async () => { throw new Error("unexpected download"); };
+  await save();
+  await rejects(() => publishIndex(context), /unsupported artifact target/u);
+});

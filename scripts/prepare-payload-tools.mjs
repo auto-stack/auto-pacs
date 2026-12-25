@@ -1,13 +1,16 @@
 // Explicit pre-test preparation stage. Never called from test bodies.
-// Builds A2R packager and indexer executables plus two runtime-independent sample EXEs.
+// Builds A2R packager and indexer executables plus two runtime-independent sample binaries.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveAutoExecutable } from "../test/support/tooling.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const exeExt = process.platform === "win32" ? ".exe" : "";
+const autoExe = process.env.PACS_AUTO_EXE ?? process.env.PACS_CORE_BIN ?? resolveAutoExecutable();
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: "utf8", ...options });
@@ -24,13 +27,16 @@ function buildA2R(sourceDir, outDir, exeName) {
   }
   const proofPath = join(outDir, "a2r-proof.json");
   const env = { ...process.env, AUTO_RUST_ENGINE: "ace", AUTO_ACE_RUST_PROOF: proofPath };
-  const transcript = run("auto", ["trans", "--path", "main.at", "rust"], { cwd: outDir, env });
+  const transcript = run(autoExe, ["trans", "--path", "main.at", "rust"], { cwd: outDir, env });
   const proof = JSON.parse(readFileSync(proofPath, "utf8"));
   if (proof.engine !== "a2r" || proof.a2r_dispatches !== 1 || proof.legacy_dispatches !== 0) {
     throw new Error(`unexpected A2R proof for ${exeName}: ${JSON.stringify(proof)}`);
   }
   const exe = join(outDir, exeName);
-  run("rustc", ["--edition=2021", "-Awarnings", "-C", "link-args=/STACK:16777216", join(outDir, "rust/src/main.rs"), "-o", exe], { cwd: outDir });
+  const rustcArgs = ["--edition=2021", "-Awarnings"];
+  if (process.platform === "win32") rustcArgs.push("-C", "link-args=/STACK:16777216");
+  rustcArgs.push(join(outDir, "rust/src/main.rs"), "-o", exe);
+  run("rustc", rustcArgs, { cwd: outDir });
   return { exe, proof, transcript: transcript.split(/\r?\n/u).slice(-3).join("\n") };
 }
 
@@ -46,7 +52,7 @@ function sha256File(path) {
 
 const samples = [
   {
-    file: "AuroraNote.exe",
+    file: `AuroraNote${exeExt}`,
     source: `fn main() {
     let exe = std::env::current_exe().unwrap();
     let dir = exe.parent().unwrap();
@@ -56,7 +62,7 @@ const samples = [
 `,
   },
   {
-    file: "QuartzPad.exe",
+    file: `QuartzPad${exeExt}`,
     source: `fn main() {
     let exe = std::env::current_exe().unwrap();
     let dir = exe.parent().unwrap();
@@ -77,14 +83,14 @@ if (outDir.startsWith(repoRoot + "\\") || outDir.startsWith(repoRoot + "/") || o
 }
 mkdirSync(outDir, { recursive: true });
 
-const packager = buildA2R(join(repoRoot, "packager"), join(outDir, "build-packager"), "pacs-packager.exe");
-const indexer = buildA2R(join(repoRoot, "indexer"), join(outDir, "build-indexer"), "pacs-indexer.exe");
-const coreBin = process.env.PACS_CORE_BIN ?? "D:/autostack/auto-man/target/debug/deps/auto.exe";
+const packager = buildA2R(join(repoRoot, "packager"), join(outDir, "build-packager"), `pacs-packager${exeExt}`);
+const indexer = buildA2R(join(repoRoot, "indexer"), join(outDir, "build-indexer"), `pacs-indexer${exeExt}`);
+const coreBin = process.env.PACS_CORE_BIN ?? autoExe;
 if (!existsSync(coreBin)) throw new Error(`AutoMan Core executable not found: ${coreBin}`);
 const samplesDir = join(outDir, "samples");
 mkdirSync(samplesDir, { recursive: true });
 const samplePaths = samples.map((sample) => buildSample(
-  join(samplesDir, `${basename(sample.file, ".exe")}.rs`), sample.source, join(samplesDir, sample.file),
+  join(samplesDir, `${exeExt ? basename(sample.file, exeExt) : sample.file}.rs`), sample.source, join(samplesDir, sample.file),
 ));
 
 const receipt = {
@@ -92,7 +98,7 @@ const receipt = {
   prepared_at: new Date().toISOString(),
   repo_root: repoRoot,
   git_revision: run("git", ["rev-parse", "HEAD"], { cwd: repoRoot }),
-  auto_version: run("auto", ["--version"]),
+  auto_version: run(autoExe, ["--version"]),
   rustc_version: run("rustc", ["--version"]),
   packager: { path: packager.exe, sha256: sha256File(packager.exe), proof: packager.proof },
   indexer: { path: indexer.exe, sha256: sha256File(indexer.exe), proof: indexer.proof },

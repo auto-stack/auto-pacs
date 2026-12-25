@@ -155,11 +155,7 @@ __CATALOG_ROWS__
                                     }
                                 }
                                 tbody {
-                                    tr {
-                                        td { text "v__DETAIL_VERSION__" }
-                                        td { text "__DETAIL_TARGET__" }
-                                        td { link (href: "__DETAIL_RELEASE_URL__", text: "GitHub Release ↗") }
-                                    }
+__DETAIL_RELEASE_ROWS__
                                 }
                             }
                             style: "pacs-panel pacs-releases"

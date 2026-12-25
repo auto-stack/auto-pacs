@@ -30,7 +30,12 @@ export const RECONCILED_ARTIFACT_FIELDS = [
 ];
 
 const packageIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
-const targetName = new Map([["windows\u0000x86_64", "Windows x64"]]);
+const targetOrder = ["windows\u0000x86_64", "linux\u0000x86_64", "linux\u0000aarch64"];
+const targetName = new Map([
+  ["windows\u0000x86_64", "Windows x64"],
+  ["linux\u0000x86_64", "Linux x64"],
+  ["linux\u0000aarch64", "Linux arm64"],
+]);
 
 export function formatTarget(artifact) {
   const name = targetName.get(`${artifact.os}\u0000${artifact.arch}`);
@@ -263,34 +268,68 @@ function compareArtifact(indexArtifact, candidateArtifact) {
 }
 
 function buildProducts(artifacts) {
-  const latest = new Map();
+  const latestPerTarget = new Map();
   for (const artifact of artifacts) {
     const parsed = parseSemverVersion(artifact.version);
-    const previous = latest.get(artifact.id);
+    const key = JSON.stringify([artifact.id, artifact.os, artifact.arch]);
+    const previous = latestPerTarget.get(key);
     if (!previous || compareSemver(parsed, previous.version) > 0) {
-      latest.set(artifact.id, { artifact, version: parsed });
+      latestPerTarget.set(key, { artifact, version: parsed });
     }
   }
-  return [...latest.values()]
-    .sort((left, right) => (left.artifact.id < right.artifact.id ? -1 : 1))
-    .map(({ artifact }) => ({
-      id: artifact.id,
-      title: artifact.title,
-      summary: artifact.summary,
-      version: artifact.version,
-      os: artifact.os,
-      arch: artifact.arch,
-      target: formatTarget(artifact),
-      source_commit: artifact.source_commit,
-      url: artifact.url,
-      release_url: artifact.release_url,
-      repository_url: artifact.repository_url,
-      bytes: artifact.bytes,
-      sha256: artifact.sha256,
-      runtime_requirements: artifact.runtime_requirements,
-      detailPath: `/packages/${artifact.id}/`,
-      installCommand: `auto install ${artifact.id}`,
-    }));
+  const byId = new Map();
+  for (const entry of latestPerTarget.values()) {
+    const list = byId.get(entry.artifact.id) ?? [];
+    list.push(entry);
+    byId.set(entry.artifact.id, list);
+  }
+  const targetRank = (artifact) => {
+    const idx = targetOrder.indexOf(`${artifact.os}\u0000${artifact.arch}`);
+    return idx >= 0 ? idx : targetOrder.length;
+  };
+  return [...byId.entries()]
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
+    .map(([, entries]) => {
+      entries.sort((left, right) => targetRank(left.artifact) - targetRank(right.artifact));
+      const primaryEntry = entries.reduce((best, item) => {
+        const cmp = compareSemver(item.version, best.version);
+        if (cmp > 0) return item;
+        if (cmp === 0 && targetRank(item.artifact) < targetRank(best.artifact)) return item;
+        return best;
+      });
+      const artifact = primaryEntry.artifact;
+      const targets = entries.map((entry) => ({
+        os: entry.artifact.os,
+        arch: entry.artifact.arch,
+        target: formatTarget(entry.artifact),
+        version: entry.artifact.version,
+        url: entry.artifact.url,
+        release_url: entry.artifact.release_url,
+        bytes: entry.artifact.bytes,
+        sha256: entry.artifact.sha256,
+        source_commit: entry.artifact.source_commit,
+        runtime_requirements: entry.artifact.runtime_requirements,
+      }));
+      return {
+        id: artifact.id,
+        title: artifact.title,
+        summary: artifact.summary,
+        version: artifact.version,
+        os: artifact.os,
+        arch: artifact.arch,
+        target: targets.length === 1 ? targets[0].target : targets.map((t) => t.target).join(" · "),
+        targets,
+        source_commit: artifact.source_commit,
+        url: artifact.url,
+        release_url: artifact.release_url,
+        repository_url: artifact.repository_url,
+        bytes: artifact.bytes,
+        sha256: artifact.sha256,
+        runtime_requirements: artifact.runtime_requirements,
+        detailPath: `/packages/${artifact.id}/`,
+        installCommand: `auto install ${artifact.id}`,
+      };
+    });
 }
 
 export function verifyAndReconcileIndex(rawBytes, { publicKeyPem, trust, candidate, now = Date.now() }) {
@@ -426,9 +465,36 @@ function renderRuntimeRequirements(runtimeRequirements) {
 }
 
 function renderPlatformOptions(products) {
-  const targets = [...new Set(products.map((product) => product.target))].sort();
+  const targets = [...new Set(products.flatMap((product) => product.targets.map((t) => t.target)))].sort();
   return targets
     .map((target) => `                        option (value: ${atString(target)}) { text ${atString(target)} }`)
+    .join("\n");
+}
+
+function renderReleaseRows(detail) {
+  if (detail.targets.length === 1) {
+    const t = detail.targets[0];
+    return [
+      "                                    tr {",
+      `                                        td { text ${atString(`v${t.version}`)} }`,
+      `                                        td { text ${atString(t.target)} }`,
+      `                                        td { link (href: ${atString(t.release_url)}, text: "GitHub Release ↗") }`,
+      "                                    }",
+    ].join("\n");
+  }
+  return detail.targets
+    .map((t) =>
+      [
+        "                                    tr {",
+        `                                        td { text ${atString(`v${t.version}`)} }`,
+        `                                        td { text ${atString(t.target)} }`,
+        "                                        td {",
+        `                                            link (href: ${atString(t.url)}, text: "Download ZIP ↗")`,
+        `                                            link (href: ${atString(t.release_url)}, text: "GitHub Release ↗")`,
+        "                                        }",
+        "                                    }",
+      ].join("\n"),
+    )
     .join("\n");
 }
 
@@ -459,6 +525,7 @@ export function renderWebsiteApp(verified, template, { detailId } = {}) {
     DETAIL_REPOSITORY_URL: atContent(detail.repository_url),
     DETAIL_RELEASE_URL: atContent(detail.release_url),
     DETAIL_ASSET_URL: atContent(detail.url),
+    DETAIL_RELEASE_ROWS: renderReleaseRows(detail),
     DETAIL_RUNTIME: renderRuntimeRequirements(detail.runtime_requirements),
   };
 

@@ -157,12 +157,16 @@ test("V-01 selects the same IDs and default versions as AutoMan CLI for 1, 2, 5,
     for (const product of verified.products) {
       const entry = cli.entries.find((item) => item.id === product.id);
       ok(entry, `CLI catalog has ${product.id}`);
-      equal(entry.mapping?.version, product.version, `CLI default version for ${product.id}`);
       equal(entry.title, product.title);
       equal(entry.summary, product.summary);
-      equal(entry.availability, "supported");
-      equal(entry.mapping?.platform?.os, product.os);
-      equal(entry.mapping?.platform?.arch, product.arch);
+      if (process.platform === "win32" && process.arch === "x64") {
+        equal(entry.availability, "supported");
+        equal(entry.mapping?.version, product.version, `CLI default version for ${product.id}`);
+        equal(entry.mapping?.platform?.os, product.os);
+        equal(entry.mapping?.platform?.arch, product.arch);
+      } else {
+        equal(entry.availability, "unsupported");
+      }
     }
   }
 });
@@ -172,7 +176,12 @@ test("V-01 frozen official single-product snapshot still yields exactly AutoScap
   const cli = await runCliCatalog(raw);
   equal(cli.entries.length, 1);
   equal(cli.entries[0].id, "auto-scape");
-  equal(cli.entries[0].mapping.version, "0.1.0");
+  if (process.platform === "win32" && process.arch === "x64") {
+    equal(cli.entries[0].availability, "supported");
+    equal(cli.entries[0].mapping.version, "0.1.0");
+  } else {
+    equal(cli.entries[0].availability, "unsupported");
+  }
 });
 
 test("current official seq3 candidate reconciles AutoExplorer, AutoEdit and AutoScape", () => {
@@ -405,6 +414,58 @@ test("V-02 rejects missing, duplicate, historical-field, sequence, expiry, signa
 
   // The unaffected control remains valid after every rejection case.
   equal(verifyAndReconcileIndex(raw, canonical).products.length, 2);
+});
+
+test("V-01 multi-platform (windows/x86_64 + linux/x86_64 + linux/aarch64) reconciles website and AutoMan CLI on host target", async () => {
+  const winBase = structuredClone(frozenSingleOfficialCandidate.artifacts[0]);
+  const linuxX64 = {
+    ...structuredClone(winBase),
+    os: "linux",
+    arch: "x86_64",
+    url: "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0/auto-scape-0.1.0-linux-x86_64-0169b30b9444.zip",
+    entrypoint: "payload/auto-scape",
+    runtime_requirements: [],
+  };
+  const linuxArm64 = {
+    ...structuredClone(winBase),
+    os: "linux",
+    arch: "aarch64",
+    url: "https://github.com/auto-stack/auto-scape/releases/download/v0.1.0/auto-scape-0.1.0-linux-aarch64-0169b30b9444.zip",
+    entrypoint: "payload/auto-scape",
+    runtime_requirements: [],
+  };
+  const candidate = {
+    schema: "auto-pacs-index/1",
+    channel: "stable",
+    sequence: 4,
+    expires_at: fixtureExpiresAt,
+    artifacts: [winBase, linuxX64, linuxArm64],
+  };
+  const raw = signCandidate(candidate);
+  const verified = verifyAndReconcileIndex(raw, anchorsFor(candidate));
+  equal(verified.artifacts.length, 3);
+  equal(verified.products.length, 1);
+  const product = verified.products[0];
+  equal(product.target, "Windows x64 · Linux x64 · Linux arm64");
+  equal(product.targets.length, 3);
+  deepEqual(product.targets.map((t) => t.target), ["Windows x64", "Linux x64", "Linux arm64"]);
+
+  const rendered = renderWebsiteApp(verified, template, { detailId: "auto-scape" });
+  for (const label of ["Windows x64", "Linux x64", "Linux arm64"]) {
+    equal(rendered.includes(`option (value: "${label}")`), true, `platform option ${label}`);
+  }
+  equal(rendered.includes(linuxArm64.url), true, "release table includes Linux arm64 ZIP URL");
+  equal(rendered.includes(linuxX64.url), true, "release table includes Linux x64 ZIP URL");
+
+  const cli = await runCliCatalog(raw);
+  equal(cli.entries.length, 1);
+  const entry = cli.entries[0];
+  equal(entry.id, "auto-scape");
+  equal(entry.availability, "supported");
+  const expectedOs = process.platform === "win32" ? "windows" : "linux";
+  const expectedArch = process.arch === "arm64" ? "aarch64" : "x86_64";
+  equal(entry.mapping?.platform?.os, expectedOs);
+  equal(entry.mapping?.platform?.arch, expectedArch);
 });
 
 test("V-04 per-page reconciliation reports artifact and product counts separately", async () => {

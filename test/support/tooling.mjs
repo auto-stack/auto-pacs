@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+const exeExt = process.platform === "win32" ? ".exe" : "";
 
 function newestExisting(candidates) {
   const existing = candidates.filter((file) => existsSync(file));
@@ -18,8 +19,8 @@ export function resolveAutoExecutable() {
     join(repoRoot, "..", "..", "..", "auto-man"),
   ].filter(Boolean);
   const candidates = roots.flatMap((root) => [
-    join(root, "target", "debug", "auto.exe"),
-    join(root, "target", "debug", "deps", "auto.exe"),
+    join(root, "target", "debug", `auto${exeExt}`),
+    join(root, "target", "debug", "deps", `auto${exeExt}`),
   ]);
   return newestExisting(candidates) ?? "auto";
 }
@@ -34,7 +35,7 @@ export function autoUiRoot() {
     .find(
       (root) =>
         existsSync(join(root, "node_modules", "playwright", "package.json")) ||
-        existsSync(join(root, "target", "debug", "auto-ui-tool.exe")),
+        existsSync(join(root, "target", "debug", `auto-ui-tool${exeExt}`)),
     );
 }
 
@@ -44,8 +45,8 @@ export function resolveAutoUiTool() {
   const root = autoUiRoot();
   if (!root) return undefined;
   const candidates = [
-    join(root, "target", "debug", "auto-ui-tool.exe"),
-    join(root, "target", "debug", "deps", "auto-ui-tool.exe"),
+    join(root, "target", "debug", `auto-ui-tool${exeExt}`),
+    join(root, "target", "debug", "deps", `auto-ui-tool${exeExt}`),
   ];
   return newestExisting(candidates);
 }

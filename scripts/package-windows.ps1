@@ -134,7 +134,10 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
         }
         Invoke-Packager @('check-outer', $MetaPath, $ProdPath, $ApprPath, $artPath) 'check-outer'
         $meta = (Read-Utf8 $MetaPath 'metadata') | ConvertFrom-Json -Depth 50
-        $zipName = "$($meta.id)-$($meta.version)-windows-x86_64-$($meta.source_commit.Substring(0, 12)).zip"
+        $art = (Read-Utf8 $artPath 'artifact.json') | ConvertFrom-Json -Depth 50
+        $targetOs = if ($art.os) { [string]$art.os } elseif ($meta.os) { [string]$meta.os } else { 'windows' }
+        $targetArch = if ($art.arch) { [string]$art.arch } elseif ($meta.arch) { [string]$meta.arch } else { 'x86_64' }
+        $zipName = "$($meta.id)-$($meta.version)-$targetOs-$targetArch-$($meta.source_commit.Substring(0, 12)).zip"
         $shaName = "$zipName.sha256"
         $entries = @(Get-ChildItem -LiteralPath $BundleDir -Force)
         foreach ($entry in $entries) {
@@ -148,7 +151,6 @@ function Assert-BundleValid([string]$BundleDir, [string]$MetaPath, [string]$Prod
 
         $zipPath = Join-Path $BundleDir $zipName
         $digest = Get-FileDigest $zipPath
-        $art = (Read-Utf8 $artPath 'artifact.json') | ConvertFrom-Json -Depth 50
         if ([int64]$art.bytes -ne [int64]$digest.bytes) {
             throw "outer artifact bytes mismatch for ${zipName}: artifact declares $($art.bytes), archive has $($digest.bytes)"
         }

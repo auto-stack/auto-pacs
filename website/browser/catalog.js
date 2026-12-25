@@ -9,10 +9,11 @@ function enableFilters(catalog) {
   const entries = rows.map((row) => {
     const href = row.querySelector("a").getAttribute("href") ?? "";
     const packageId = href.split("/").filter(Boolean).at(-1) ?? "";
-    const target = row.querySelector(".pacs-package-platform").textContent.trim();
-    return { row, target, text: `${row.textContent} ${packageId}`.toLowerCase() };
+    const targetText = row.querySelector(".pacs-package-platform").textContent.trim();
+    const rowTargets = targetText.split(" · ").map((item) => item.trim()).filter(Boolean);
+    return { row, targets: rowTargets, text: `${row.textContent} ${packageId}`.toLowerCase() };
   });
-  const targets = new Set(entries.map((entry) => entry.target));
+  const targets = new Set(entries.flatMap((entry) => entry.targets));
   const currentUrl = new URL(window.location.href);
   query.value = currentUrl.searchParams.get("q") ?? "";
   const requestedPlatform = currentUrl.searchParams.get("platform");
@@ -24,7 +25,7 @@ function enableFilters(catalog) {
     let visible = 0;
     for (const entry of entries) {
       const match = words.every((word) => entry.text.includes(word))
-        && (!platform.value || platform.value === entry.target);
+        && (!platform.value || entry.targets.includes(platform.value));
       entry.row.hidden = !match;
       if (match) visible += 1;
     }

@@ -415,6 +415,16 @@ fn normalize_file(item JsonValue) JsonValue {
     return parse_strict(`{"path":${qp},"bytes":${bs},"sha256":${qh}}`)
 }
 
+fn supported_target(os Str, arch Str) bool {
+    if os == "windows" && arch == "x86_64" {
+        return true
+    }
+    if os == "linux" && (arch == "x86_64" || arch == "aarch64") {
+        return true
+    }
+    return false
+}
+
 pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let meta = parse_strict(metaText)
     let prod = parse_strict(prodText)
@@ -507,6 +517,17 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     if !valid_tag(tag.clone()) {
         fail(`invalid release tag: ${tag}`)
     }
+    var targetOs = "windows".to(Str)
+    if meta.has_key("os".to(Str)) {
+        targetOs = req_str(meta, "os".to(Str))
+    }
+    var targetArch = "x86_64".to(Str)
+    if meta.has_key("arch".to(Str)) {
+        targetArch = req_str(meta, "arch".to(Str))
+    }
+    if !supported_target(targetOs.clone(), targetArch.clone()) {
+        fail(`unsupported artifact target: ${targetOs}/${targetArch}`)
+    }
     let entry = req_str(meta, "entrypoint".to(Str))
     if contains(entry.clone(), "\\".to(Str)) || starts_with(entry.clone(), "/".to(Str)) {
         fail(`entrypoint must be a relative path with forward slashes: ${entry}`)
@@ -519,8 +540,14 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     }
     let epParts = split(entry.clone(), "/".to(Str))
     let lastPart = epParts.get(epParts.len() - 1).clone()
-    if lastPart.len() <= 4 || !ends_with(lower_ascii(lastPart), ".exe".to(Str)) {
-        fail(`entrypoint must point to an .exe file: ${entry}`)
+    if targetOs == "windows" {
+        if lastPart.len() <= 4 || !ends_with(lower_ascii(lastPart), ".exe".to(Str)) {
+            fail(`entrypoint must point to an .exe file: ${entry}`)
+        }
+    } else {
+        if ends_with(lower_ascii(lastPart), ".exe".to(Str)) {
+            fail(`linux entrypoint must not point to an .exe file: ${entry}`)
+        }
     }
     if lower_ascii(entry.clone()) == manifest_rel() {
         fail("entrypoint collides with release manifest path")
@@ -532,8 +559,12 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     for i < runtimes.len() {
         let r = runtimes.at(i)
         let rid = req_str(r, "id".to(Str))
-        if rid != "windows-webview2" && rid != "windows-vc-runtime-x64" {
-            fail(`unsupported runtime_requirements id: ${rid}`)
+        if targetOs == "windows" {
+            if rid != "windows-webview2" && rid != "windows-vc-runtime-x64" {
+                fail(`unsupported runtime_requirements id: ${rid}`)
+            }
+        } else {
+            fail(`unsupported runtime_requirements id for linux: ${rid}`)
         }
         let rname = req_str(r, "name".to(Str))
         if rname.len() == 0 {
@@ -558,7 +589,7 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let manifestPath = "payload/resources/release-manifest.json"
     let payloadEntry = `payload/${entry}`
     let shortCommit = commit.slice(0, 12)
-    let zipName = `${id}-${version}-windows-x86_64-${shortCommit}.zip`
+    let zipName = `${id}-${version}-${targetOs}-${targetArch}-${shortCommit}.zip`
     let releaseUrl = `${repo}/releases/tag/${tag}`
     let url = `${repo}/releases/download/${tag}/${zipName}`
 
@@ -566,6 +597,8 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let qtitle = json_str(title.clone())
     let qsummary = json_str(summary.clone())
     let qversion = json_str(version.clone())
+    let qos = json_str(targetOs.clone())
+    let qarch = json_str(targetArch.clone())
     let qrepo = json_str(repo.clone())
     let qrelurl = json_str(releaseUrl.clone())
     let qurl = json_str(url.clone())
@@ -574,7 +607,7 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
     let qentry = json_str(payloadEntry.clone())
     let qzip = json_str(zipName.clone())
 
-    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qversion},"os":"windows","arch":"x86_64","repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":[${rtJson}],"zip_name":${qzip}}`
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qversion},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":[${rtJson}],"zip_name":${qzip}}`
 }
 
 pub fn prepare_bundle(metaText Str, prodText Str, apprText Str, filesText Str) Str {
@@ -686,6 +719,8 @@ pub fn build_record(planText Str, statsText Str) Str {
     let title = req_str(plan, "title".to(Str))
     let summary = req_str(plan, "summary".to(Str))
     let version = req_str(plan, "version".to(Str))
+    let targetOs = req_str(plan, "os".to(Str))
+    let targetArch = req_str(plan, "arch".to(Str))
     let repo = req_str(plan, "repository_url".to(Str))
     let relurl = req_str(plan, "release_url".to(Str))
     let url = req_str(plan, "url".to(Str))
@@ -698,6 +733,8 @@ pub fn build_record(planText Str, statsText Str) Str {
     let qtitle = json_str(title)
     let qsummary = json_str(summary)
     let qver = json_str(version)
+    let qos = json_str(targetOs)
+    let qarch = json_str(targetArch)
     let qrepo = json_str(repo)
     let qrelurl = json_str(relurl)
     let qurl = json_str(url)
@@ -706,7 +743,7 @@ pub fn build_record(planText Str, statsText Str) Str {
     let qentry = json_str(entry)
     let qsha = json_str(sha)
     let bs = from_i64(b)
-    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qver},"os":"windows","arch":"x86_64","repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"bytes":${bs},"sha256":${qsha},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":${rtJson}}`
+    return `{"id":${qid},"title":${qtitle},"summary":${qsummary},"version":${qver},"os":${qos},"arch":${qarch},"repository_url":${qrepo},"release_url":${qrelurl},"url":${qurl},"source_commit":${qcommit},"bytes":${bs},"sha256":${qsha},"archive":"zip","manifest_path":${qman},"entrypoint":${qentry},"runtime_requirements":${rtJson}}`
 }
 
 fn check_eq_field(exp JsonValue, art JsonValue, key Str) {

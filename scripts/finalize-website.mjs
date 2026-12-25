@@ -230,6 +230,20 @@ export async function reconcileRenderedDist(distDir, indexBytes, trustOptions) {
         throw new Error(`detail page ${product.id} is missing reconciled ${label}: ${value}`);
       }
     }
+    if (product.targets && product.targets.length > 1) {
+      for (const t of product.targets) {
+        for (const [label, value] of [
+          ["target", t.target],
+          ["version", t.version],
+          ["url", t.url],
+          ["release_url", t.release_url],
+        ]) {
+          if (!bundleIncludes(detailBundle, value)) {
+            throw new Error(`detail page ${product.id} is missing reconciled multi-target ${label}: ${value}`);
+          }
+        }
+      }
+    }
     if (!detailBundle.includes("/v1/stable/index.json")) {
       throw new Error(`detail page ${product.id} is missing the signed index path`);
     }
@@ -264,6 +278,7 @@ export async function reconcileRenderedDist(distDir, indexBytes, trustOptions) {
       title: product.title,
       version: product.version,
       target: product.target,
+      targets: product.targets,
       source_commit: product.source_commit,
       install_command: product.installCommand,
       url: product.url,

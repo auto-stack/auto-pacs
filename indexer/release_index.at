@@ -15,6 +15,16 @@ fn release_identity(record JsonValue) Str {
     return `${id} ${version} ${os} ${arch}`
 }
 
+fn supported_target(os str, arch str) bool {
+    if os == "windows" && arch == "x86_64" {
+        return true
+    }
+    if os == "linux" && (arch == "x86_64" || arch == "aarch64") {
+        return true
+    }
+    return false
+}
+
 fn validate_release(record JsonValue, approved JsonValue) Str {
     if !record.is_object() {
         fail("artifact must be an object")
@@ -31,7 +41,7 @@ fn validate_release(record JsonValue, approved JsonValue) Str {
     if repository != approved.get_str(id) {
         fail(`unapproved repository: ${id}`)
     }
-    if os != "windows" || arch != "x86_64" || record.get_str("archive") != "zip" {
+    if !supported_target(os, arch) || record.get_str("archive") != "zip" {
         fail("unsupported artifact target or format")
     }
     require_text(record.get_str("title"), "title")
