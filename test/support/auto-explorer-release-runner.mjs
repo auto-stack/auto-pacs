@@ -647,7 +647,7 @@ async function runPublished(values) {
   const evidenceRoot = resolve(values.evidence);
   const runDir = join(evidenceRoot, `published-${new Date().toISOString().replace(/[:.]/gu, "-")}-${process.pid}`);
   mkdirSync(runDir, { recursive: true });
-  const record = { schema: "auto-edit-pilot/published/1", started_at: new Date().toISOString(), inputs: {}, checks: [], commands: [], launches: [] };
+  const record = { schema: "auto-explorer-release/published/1", started_at: new Date().toISOString(), inputs: {}, checks: [], commands: [], launches: [] };
   const logLines = [];
   const log = (line) => { process.stdout.write(line + "\n"); logLines.push(line); };
   let failed = false;
@@ -688,9 +688,10 @@ async function runPublished(values) {
     const livePayload = verifyIndex(liveEnvelope, new Map([[keyId, publicKey]]));
     const liveIndex = JSON.parse(livePayload.toString("utf8"));
     expect(isDeepStrictEqual(candidate, liveIndex), "live signed stable index equals the official reviewed candidate");
-    expect(liveIndex.sequence >= 2 && liveIndex.artifacts.some((a) => a.id === "auto-edit" && a.version === "0.5.1")
-      && liveIndex.artifacts.some((a) => a.id === "auto-scape" && a.version === "0.1.0"),
-      "live signed stable index publishes both expected products", liveIndex.artifacts.map((a) => `${a.id}@${a.version}`));
+    expect(liveIndex.sequence >= 3 && liveIndex.artifacts.some((a) => a.id === "auto-edit" && a.version === "0.5.1")
+      && liveIndex.artifacts.some((a) => a.id === "auto-scape" && a.version === "0.1.0")
+      && liveIndex.artifacts.some((a) => a.id === "auto-explorer" && a.version === "0.1.0"),
+      "live signed stable index publishes all three expected products", liveIndex.artifacts.map((a) => `${a.id}@${a.version}`));
     record.live = { sequence: liveIndex.sequence, key_id: liveEnvelope.key_id, payload_sha256: sha256(livePayload),
       stable_sha256: sha256(liveStable.bytes), artifacts: liveIndex.artifacts.map((a) => ({ id: a.id, version: a.version, url: a.url, sha256: a.sha256 })) };
 
@@ -699,7 +700,7 @@ async function runPublished(values) {
     expect(preview.status === 200 && preview.bytes.length > 0, "legacy preview entry remains anonymously readable", preview.bytes.length);
     record.preview = { status: preview.status, bytes: preview.bytes.length, sha256: sha256(preview.bytes) };
     const siteBase = values["site-base-url"].replace(/\/$/u, "");
-    for (const [pathname, marker] of [["/", "data-pacs-page=\"catalog\""], ["/packages/auto-edit/", "data-pacs-package-id=\"auto-edit\""], ["/packages/auto-scape/", "data-pacs-package-id=\"auto-scape\""]]) {
+    for (const [pathname, marker] of [["/", "data-pacs-page=\"catalog\""], ["/packages/auto-edit/", "data-pacs-package-id=\"auto-edit\""], ["/packages/auto-scape/", "data-pacs-package-id=\"auto-scape\""], ["/packages/auto-explorer/", "data-pacs-package-id=\"auto-explorer\""]]) {
       const page = await fetchBuffer(siteBase + pathname);
       expect(page.status === 200 && page.bytes.toString("utf8").includes(marker), `live site page ${pathname} is reachable and bound`, page.bytes.length);
     }
@@ -733,8 +734,8 @@ async function runPublished(values) {
     function jsonCore(args, label) { return parseJson(runCore(args, label).stdout, label); }
     const cat = jsonCore(["install", "catalog"], "published-catalog");
     const ids = (cat.entries || []).map((e) => e.id).sort();
-    expect(JSON.stringify(ids) === JSON.stringify(["auto-edit", "auto-scape"]), "published catalog lists both real products", ids);
-    for (const id of ["auto-edit", "auto-scape"]) {
+    expect(JSON.stringify(ids) === JSON.stringify(["auto-edit", "auto-explorer", "auto-scape"]), "published catalog lists all three real products", ids);
+    for (const id of ["auto-edit", "auto-scape", "auto-explorer"]) {
       const expected = liveIndex.artifacts.find((a) => a.id === id);
       const entry = cat.entries.find((e) => e.id === id);
       expect(entry.actions.includes("install"), `published catalog offers install for ${id}`, entry.actions);
@@ -746,7 +747,7 @@ async function runPublished(values) {
       const got = (inv.entries || []).find((e) => e.package_id === id);
       expect(got && got.provider === "auto-pacs" && got.version === expected.version && got.ownership === "managed", `published inventory ${id}@${expected.version}`, got);
       const appDir = join(sb.localappdata, "auto", "apps", id);
-      const exe = join(appDir, id === "auto-edit" ? "auto-edit.exe" : "auto-scape.exe");
+      const exe = join(appDir, `${id}.exe`);
       const launcher = join(sb.localappdata, "auto", "bin", `${id}.exe`);
       const receiptPath = join(appDir, ".auto-install.json");
       const manifestPath = join(appDir, "resources", "release-manifest.json");
@@ -757,22 +758,42 @@ async function runPublished(values) {
       expect(manifest.app === id && manifest.version === expected.version, `published installed manifest ${id}@${expected.version}`, { app: manifest.app, version: manifest.version });
     }
     const invBoth = jsonCore(["install", "inventory"], "published-inventory-both");
-    expect(JSON.stringify((invBoth.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-scape", "0.1.0"]]),
-      "published inventory reads both exact versions in a fresh process", invBoth.entries);
-    for (const id of ["auto-edit", "auto-scape"]) {
+    expect(JSON.stringify((invBoth.entries || []).map((e) => [e.package_id, e.version]).sort()) === JSON.stringify([["auto-edit", "0.5.1"], ["auto-explorer", "0.1.0"], ["auto-scape", "0.1.0"]]),
+      "published inventory reads all three exact versions in a fresh process", invBoth.entries);
+    for (const id of ["auto-edit", "auto-scape", "auto-explorer"]) {
       const launcher = join(sb.localappdata, "auto", "bin", `${id}.exe`);
       const outPath = join(runDir, `launch-${id}.stdout.log`); const errPath = join(runDir, `launch-${id}.stderr.log`);
       const outFd = openSync(outPath, "w"); const errFd = openSync(errPath, "w");
       const env = envFor();
-      if (id === "auto-edit") { env.AUTO_BENCH = "1"; env.AUTO_FRAME_BENCH = "0"; } else { env.WEBVIEW2_USER_DATA_FOLDER = join(sb.dir, "webview2-profile"); }
+      if (id === "auto-edit") { env.AUTO_BENCH = "1"; env.AUTO_FRAME_BENCH = "0"; }
+      else if (id === "auto-explorer") {
+        const explorerHome = join(sb.dir, "explorer-home");
+        mkdirSync(join(explorerHome, "AppData", "Local"), { recursive: true });
+        mkdirSync(join(explorerHome, "AppData", "Roaming"), { recursive: true });
+        env.USERPROFILE = explorerHome; env.HOME = explorerHome; env.APPDATA = join(explorerHome, "AppData", "Roaming");
+        env.WGPU_BACKEND = "vulkan"; env.AUTO_EXPLORER_ROOT = explorerHome; env.AUTO_VM_TITLE = "AutoExplorer published pilot";
+      } else { env.WEBVIEW2_USER_DATA_FOLDER = join(sb.dir, "webview2-profile"); }
       env.AUTOUI_MCP_PORT = String(await freePort());
       const child = spawn(launcher, [], { cwd: sb.outsideCwd, env, stdio: ["ignore", outFd, errFd], windowsHide: true });
       closeSync(outFd); closeSync(errFd);
-      let ready = false; let why = ""; const deadline = Date.now() + 20_000;
+      let ready = false; let why = ""; const deadline = Date.now() + (id === "auto-explorer" ? 30_000 : 20_000);
       try {
         while (Date.now() < deadline) {
           if (child.exitCode !== null) break;
           if (id === "auto-edit") { const txt = readText(outPath); if (txt.includes("Running with Iced backend") && txt.includes("BENCH bench_ws_loaded")) { ready = true; why = "cold-start markers"; break; } }
+          else if (id === "auto-explorer") {
+            try {
+              const response = await fetch(`http://127.0.0.1:${env.AUTOUI_MCP_PORT}/mcp`, {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "autoui_state", arguments: {} } }),
+                signal: AbortSignal.timeout(1500),
+              });
+              const body = await response.json();
+              const text = (body.result?.content || []).map((item) => item.text || "").join("\n");
+              if (text.includes("booted: true")) { ready = true; why = "native MCP state booted=true"; break; }
+            } catch { /* server not ready */ }
+            await sleep(500); continue;
+          }
           else { await sleep(4_000); if (child.exitCode === null) { ready = true; why = "process alive 4s"; } break; }
           await sleep(250);
         }
