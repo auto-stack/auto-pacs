@@ -1,6 +1,10 @@
 # PLAN-007 AutoExplorer 首次发行与 AutoPacs 三应用共存验收 · 独立终审（T-09）
 
-> `review_scope: final` · `verdict: needs_fix` · `reviewed_commit: 2c308894cb0938ec4629fdf10baa17d2be003eb3`
+> **当前有效结论（F-01 修复后再审 r2，2026-12-25）**：`review_scope: final` · `verdict: pass` · `reviewed_commit: 59abcdfef664202aa56198863ab988591c1aefd1`。F-01 已关闭，AC-01～AC-06 通过，T-10 可进入 merge；详见文末「修复后再审（r2，当前有效结论）」。
+>
+> **首次终审历史结论（已被上列 r2 pass 取代）**：`review_scope: final` · `verdict: needs_fix` · `reviewed_commit: 2c308894cb0938ec4629fdf10baa17d2be003eb3`。当时 F-01 阻断 AC-03 / V-04 / T-05。以下至文末「修复后再审」前为首轮历史正文。
+
+首次终审历史元数据（不适用于 r2）：
 
 - `plan_id`: PLAN-007；`plan_revision`: 1；审查日期：2026-12-25。
 - 审查者：独立子代理 `reviewer-007`，由 lead 委派；未参与本计划实现，以独立上下文在同一工作树复审。未使用、签发或打印正式私钥；未打标签、上传 Release、更新产品/目录数据、部署或修改任何树外证据。
@@ -65,3 +69,37 @@
 
 - 文档增量仅有本 Review；Plan 保持 `status: executing`，不因本次复审修改 Plan、任务勾选、实现或证据。本 Review 将单独 docs-only 提交到同一分支，`reviewed_commit` 仍固定为 `2c308894cb0938ec4629fdf10baa17d2be003eb3`。
 - **结论**：Verification outcome **needs_fix**。已发布 `v0.1.0` 的版本/源提交/tag/Release/ZIP 摘要、旧记录保留、seq3 签名与公开站点/安装证据均成立；但 F-01 的冻结提交回归失败阻断 final pass。预期下一步：修复测试隔离/期望、在新提交重跑并取得新证据，退回独立复审；在 AC-03/AC-06 闭合前不进入 merge T-10。
+
+---
+
+## 修复后再审（r2，当前有效结论）
+
+### 结论与冻结基线
+
+- `plan_id`: PLAN-007；`plan_revision`: 1；`review_scope`: **final**；`verdict`: **pass**；`reviewed_commit`: **`59abcdfef664202aa56198863ab988591c1aefd1`**（tree `f341e6351cd2dfb6097d090f11d24b044f84786b`）；审查日期：2026-12-25。
+- 审查者：同一独立子代理 `reviewer-007`，由 lead 委派；未参与本计划实现，第二轮只读复核 F-01 修复并更新本 Review。未使用、签发或打印正式私钥；未修改实现、测试、产品/目录数据、Plan 或树外证据，未部署、打标签或上传 Release。
+- 工作树 / 分支：`D:/autostack/.wt/pacs-007/auto-pacs` / `codex/plan-007-auto-explorer-release`，写入前 clean。新候选 `59abcdf…` 的父为修复提交 `70473d7c958ca5047e28a876449a01106debbbfa`，后者位于首轮 docs-only Review `b0fac0c…` 之上；被首轮审查的 `2c308894cb0938ec4629fdf10baa17d2be003eb3` 已确认是其祖先。
+- 增量仅含：`70473d7` 修改 `test/release-baseline.test.mjs` 和 `test/website-reconciliation.test.mjs`（14 insertions / 6 deletions）；`59abcdf` 在 [PLAN-007 §9](../plans/007-auto-explorer-release.md) 追加一条 F-01 修复/待复审记录；本 Review 文件在 `b0fac0c` 首次加入。`2c30889..HEAD` 对 `catalog`、`indexer`、`scripts`、`website` 无改动，且无产品源码/正式签发/Release/deployment 改动。Plan r1 的 §1–§7 语义及规范增量（空）不变。
+- 首轮对最终发行身份和公开状态的独立结论继续有效且未被修复触碰：产品源 `cd90b282…`、annotated tag `v0.1.0`、公开 Release `497003628`、ZIP 22,081,493 B / SHA-256 `17f48e5b…`、seq3 签名索引/payload、旧两项逐字段保留、三包站点及已安装验收记录。本轮没有再下载全部资产、重跑 native GUI 或重新部署；这是测试修复复审，首轮已完成的公开读回和记录检查仍是本轮证据的一部分。
+
+### F-01 关闭与独立重验
+
+| 项目 | 本轮核对 |
+|---|---|
+| 旧失败点 | [`test/release-baseline.test.mjs:105-118`](../../test/release-baseline.test.mjs#L105-L118) 现在断言当前官方候选为 seq3，并新增 AutoExplorer 0.1.0、windows/x86_64、22,081,493 B 和 SHA-256 `17f48e5b…` 断言；同时保留冻结 seq1 baseline 保留检查、AutoEdit 逐字段深等和 3 个制品断言。[`test/website-reconciliation.test.mjs:178-186`](../../test/website-reconciliation.test.mjs#L178-L186) 现在断言 seq3、3 artifacts、3 products，并分别核对 AutoEdit 0.5.1、AutoExplorer 0.1.0、AutoScape 0.1.0 |
+| 是否弱化既有检查 | 检查 `70473d7` 的实际 diff：仅更新这两项 “current official” 正例的期望并增加 AutoExplorer 身份断言，原有冻结旧快照、旧记录保留、删旧/改元数据/换摘要/偷加包/基线漂移/不递增等负例和其他回归全部保留，无跳过或删除 |
+| 独立重跑 | 在冻结 HEAD 执行 `PACS_AUTO_EXE=D:/autostack/auto-man/target/debug/deps/auto.exe node --test --test-reporter=tap test/release-baseline.test.mjs test/website-reconciliation.test.mjs`：**exit 0，tests 18 / pass 18 / fail 0 / cancelled 0 / skipped 0 / todo 0**，TAP `duration_ms 898.3976`。此前两个 `3 !== 2` 失败均消失，其余 16 项仍通过 |
+| 提交方记录 | 树外 `D:/autostack/plan-artifacts/plan-007/auto-pacs/t09-f01/node-targeted.tap` 存在，尾部同样为 18/18、0 fail/skip、`duration_ms 691.598`，与本次运行一致（耗时差异不改变结果） |
+| 任务/验收 | **F-01 关闭**；AC-03 / V-04 / T-05 的当前门禁恢复成立，AC-06 可通过。无新增阻断 finding。Plan §9 的新 work 回执仅说明待独立复审，未替审查者宣称 pass |
+
+### 残余风险与未测边界（非阻断）
+
+- **R-01（低，维护性）**：两项 “current official candidate” 测试仍直接读取可变的 `catalog/stable-candidate.json` 并写死当前 seq3/三产品；以后新增下一正式序号时须同步更新，否则会再次变红。这是后续发行维护风险，不改变本轮冻结 seq3 上的 18/18 结果；首轮“可另建冻结的 seq2 fixture 以保留历史两产品场景”的改进可作为后续防回归加固，不要求重开 F-01 或重做已发布候选。
+- **物理右键仍未独立验证**：T-02/T-08 的行菜单由可见“更多操作”按钮触发同一 `PaneItemCtx` handler；实际 `on_context_menu` 到 iced `on_right_press` 的桥接只做了代码检查，真实物理右键手势仍是未测边界，真实菜单动作与文件结果成立。
+- **默认图形后端仍未验证**：原生 smoke 显式使用 `WGPU_BACKEND=vulkan`（T-02/T-08 均已披露），Vulkan 下已实起动并观察 MCP `booted=true`；普通用户不设环境变量时的默认 backend 启动留待真实桌面抽查和 release report 记录，本轮不宣称已覆盖。
+- **旧 0.8.0 候选仍被排除**：`t03/candidate-v1` 的 0.8.0 文件保留作历史证据，但公开没有 v0.8.0 tag/Release，正式 catalog 只有 0.1.0；不得使用旧候选。未创建第二个真实发行版本，未声称跨版本升级；本轮未重跑 T-04 Local、官网构建或完整 T-08 Published 驱动、未登录部署服务器。
+
+### 最终处置
+
+- **修复后再审结论：`pass`。** 已发布 0.1.0 的身份、旧记录保留、seq3 签名/站点/安装证据保持有效；F-01 已在 `70473d7` 实证修复，并在冻结候选 `59abcdf…` 上独立重跑至 18/18。无未关闭阻断项，可进入 merge T-10；其归档、Plan 状态和报告由 merge 责任人按 AC-07 执行。
+- 本次是 docs-only Review 更新，仅改变本文件；`reviewed_commit` 固定为 `59abcdfef664202aa56198863ab988591c1aefd1`，不应把本提交当作实现修复。
