@@ -16,7 +16,7 @@
 |---|---|
 | 工作树 / 分支 | `D:/autostack/.wt/pacs-007/auto-pacs` / `codex/plan-007-auto-explorer-release` |
 | 基线 / 候选 | 与 `origin/main` 的 merge-base 为 `1a849017be88a4b765ac1044baff3f43ff9cc5bc`；写入前 `HEAD` 和 `git rev-parse HEAD` 均为 `2c308894cb0938ec4629fdf10baa17d2be003eb3`（tree `fa0af844ae1f3db325f9cb7ce249c8be6d7a49c7`），其父为 `e257351f05b9cdf3f3f564219400babd5354c4cd`；写入前 `git status --porcelain` 为空 |
-| Plan 与规范 | [PLAN-007 r1](../plans/007-auto-explorer-release.md)。相对立项提交仅变更状态/勾选和 §9 执行记录（另含候选提交对 `current_step` 的更新）；§1–§7 的验收语义未变。`supersedes_spec_components: []`、`new_spec_components: []`、`touched_goals: []`；无 `docs/specs` 或 legacy `specs.json` 改动 |
+| Plan 与规范 | [PLAN-007 r1](../plans/archived/007-auto-explorer-release.md)。相对立项提交仅变更状态/勾选和 §9 执行记录（另含候选提交对 `current_step` 的更新）；§1–§7 的验收语义未变。`supersedes_spec_components: []`、`new_spec_components: []`、`touched_goals: []`；无 `docs/specs` 或 legacy `specs.json` 改动 |
 | 受审差异 | `1a84901..2c30889` 共 5 个文件：两份 catalog 数据、`test/auto-explorer-release.ps1`、`test/support/auto-explorer-release-runner.mjs`、本 Plan。`e257351..2c30889` 只改 Plan §9/勾选与 Published 模式 runner |
 | 依赖与工具 | 本轮 Node `v25.2.1`、PowerShell `7.6.11`；Core `D:/autostack/auto-man/target/debug/deps/auto.exe`，SHA-256 `1939d70350c157e1a786e1b56347061dc2eab056f1a01eb1b958799a8be82582`。索引器在 `D:/autostack/plan-artifacts/plan-007/auto-pacs/t03/prep/build-indexer/pacs-indexer.exe` |
 | 最终产品身份 | 产品工作树 `D:/autostack/.wt/pacs-007/auto-explorer` 的 `HEAD` 为 `cd90b282695e5cea5d544540b4aa812414375a75`，clean；`pac.at` 版本 `0.1.0`。远端 annotated tag `v0.1.0` 对象 `70321fad309f545edc3aa2b58b90617cde72f94e`，peeled commit 正是 `cd90b282…`；GitHub Release `497003628` 已发布（非 draft/prerelease），两个资产 uploaded：ZIP 22,081,493 B / `sha256:17f48e5b1cc19914de35900cd4350da4a5dbdc256b49b09e763b30ddcd44293e`，`.zip.sha256` 65 B |
@@ -79,7 +79,7 @@
 - `plan_id`: PLAN-007；`plan_revision`: 1；`review_scope`: **final**；`verdict`: **pass**；`reviewed_commit`: **`59abcdfef664202aa56198863ab988591c1aefd1`**（tree `f341e6351cd2dfb6097d090f11d24b044f84786b`）；审查日期：2026-12-25。
 - 审查者：同一独立子代理 `reviewer-007`，由 lead 委派；未参与本计划实现，第二轮只读复核 F-01 修复并更新本 Review。未使用、签发或打印正式私钥；未修改实现、测试、产品/目录数据、Plan 或树外证据，未部署、打标签或上传 Release。
 - 工作树 / 分支：`D:/autostack/.wt/pacs-007/auto-pacs` / `codex/plan-007-auto-explorer-release`，写入前 clean。新候选 `59abcdf…` 的父为修复提交 `70473d7c958ca5047e28a876449a01106debbbfa`，后者位于首轮 docs-only Review `b0fac0c…` 之上；被首轮审查的 `2c308894cb0938ec4629fdf10baa17d2be003eb3` 已确认是其祖先。
-- 增量仅含：`70473d7` 修改 `test/release-baseline.test.mjs` 和 `test/website-reconciliation.test.mjs`（14 insertions / 6 deletions）；`59abcdf` 在 [PLAN-007 §9](../plans/007-auto-explorer-release.md) 追加一条 F-01 修复/待复审记录；本 Review 文件在 `b0fac0c` 首次加入。`2c30889..HEAD` 对 `catalog`、`indexer`、`scripts`、`website` 无改动，且无产品源码/正式签发/Release/deployment 改动。Plan r1 的 §1–§7 语义及规范增量（空）不变。
+- 增量仅含：`70473d7` 修改 `test/release-baseline.test.mjs` 和 `test/website-reconciliation.test.mjs`（14 insertions / 6 deletions）；`59abcdf` 在 [PLAN-007 §9](../plans/archived/007-auto-explorer-release.md) 追加一条 F-01 修复/待复审记录；本 Review 文件在 `b0fac0c` 首次加入。`2c30889..HEAD` 对 `catalog`、`indexer`、`scripts`、`website` 无改动，且无产品源码/正式签发/Release/deployment 改动。Plan r1 的 §1–§7 语义及规范增量（空）不变。
 - 首轮对最终发行身份和公开状态的独立结论继续有效且未被修复触碰：产品源 `cd90b282…`、annotated tag `v0.1.0`、公开 Release `497003628`、ZIP 22,081,493 B / SHA-256 `17f48e5b…`、seq3 签名索引/payload、旧两项逐字段保留、三包站点及已安装验收记录。本轮没有再下载全部资产、重跑 native GUI 或重新部署；这是测试修复复审，首轮已完成的公开读回和记录检查仍是本轮证据的一部分。
 
 ### F-01 关闭与独立重验

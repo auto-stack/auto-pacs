@@ -18,7 +18,7 @@ touched_goals: []
 
 ## 0. 变更摘要
 
-沿用 [AutoEdit 发行试点](archived/006-auto-edit-pilot.md) 的便携构建、用户级 ZIP、GitHub Release、签名索引和官网发布流程，让 Windows x64 用户从正式渠道执行 `auto install auto-explorer` 并实际管理文件。当前仅立项，Explorer 尚未进入正式索引。
+沿用 [AutoEdit 发行试点](../archived/006-auto-edit-pilot.md) 的便携构建、用户级 ZIP、GitHub Release、签名索引和官网发布流程，让 Windows x64 用户从正式渠道执行 `auto install auto-explorer` 并实际管理文件。当前仅立项，Explorer 尚未进入正式索引。
 
 ## 1. 目标
 
@@ -34,9 +34,9 @@ auto-explorer
 
 ## 2. 架构方案
 
-1. **产品交付**　Explorer 负责人交出可追溯、独立运行的 Windows x64 目录。AutoPacs 用 [005 公共打包器](archived/005-windows-payload-kit.md)生成唯一 ZIP、摘要和制品记录，在隔离环境完成三应用共存及失败保护演练。
-2. **正式发行**　获授权的发布者把同一 ZIP 发到产品仓 Release，回读后合入完整候选，按 [001 索引合同](../specs/software/official-release-index.md)签发更高序号快照。用 [004 官网流程](archived/004-multi-app-web-catalog.md)构建并切换同批网站。
-3. **用户验收**　用 [002 的真实 Core](archived/002-signed-artifact-cli.md) 从公开 stable 安装，启动已安装的程序并验证文件操作。公开读回、普通用户安装和独立复审均须有证据。
+1. **产品交付**　Explorer 负责人交出可追溯、独立运行的 Windows x64 目录。AutoPacs 用 [005 公共打包器](../archived/005-windows-payload-kit.md)生成唯一 ZIP、摘要和制品记录，在隔离环境完成三应用共存及失败保护演练。
+2. **正式发行**　获授权的发布者把同一 ZIP 发到产品仓 Release，回读后合入完整候选，按 [001 索引合同](../../specs/software/official-release-index.md)签发更高序号快照。用 [004 官网流程](../archived/004-multi-app-web-catalog.md)构建并切换同批网站。
+3. **用户验收**　用 [002 的真实 Core](../archived/002-signed-artifact-cli.md) 从公开 stable 安装，启动已安装的程序并验证文件操作。公开读回、普通用户安装和独立复审均须有证据。
 
 ## 3. 技术栈
 
@@ -44,8 +44,8 @@ Windows x64 用户级 `user-zip`，AutoLang / AutoUI 与实际应用运行时，
 
 ## 4. 需求分析与背景调查
 
-- 主计划归 AutoPacs。[产品准入路线](../roadmaps/auto-pacs-roadmap.md#explorer-release)、[多应用设计](../design/official-artifact-distribution.md#multi-app)、[006 交付报告](../reports/006-auto-edit-pilot.md)、[Windows 载荷规范](../specs/software/windows-payload.md)、[官网合同](../specs/web-catalog.md)和[部署说明](../deployment.md)为依据。产品侧见 [Explorer 路线](https://github.com/auto-stack/auto-explorer/blob/main/docs/ROADMAP.md#autopacs-release)。Explorer 自身的 PLAN-007 是已归档的下载集成，与本计划分仓编号。
-- 立项基线为 AutoPacs `1b72bc2`、Explorer `00ab09e`、AutoMan `ab21959`。2026-12-25 用仓内公钥及 `scripts/index-signature.mjs` 验签[线上 stable](https://pacs.auto-lang.cn/v1/stable/index.json)，序号 2，2027-01-22 06:30 UTC 到期，和本地候选一致。含 AutoScape 0.1.0 与 AutoEdit 0.5.1。[登记表](../../catalog/products.json)已有 Explorer，但[批准仓库](../../catalog/approved-repositories.json)和[正式候选](../../catalog/stable-candidate.json)尚无该项。执行时重新读回，不能假定下一个序号一定是 3。
+- 主计划归 AutoPacs。[产品准入路线](../../roadmaps/auto-pacs-roadmap.md#explorer-release)、[多应用设计](../../design/official-artifact-distribution.md#multi-app)、[006 交付报告](../../reports/006-auto-edit-pilot.md)、[Windows 载荷规范](../../specs/software/windows-payload.md)、[官网合同](../../specs/web-catalog.md)和[部署说明](../../deployment.md)为依据。产品侧见 [Explorer 路线](https://github.com/auto-stack/auto-explorer/blob/main/docs/ROADMAP.md#autopacs-release)。Explorer 自身的 PLAN-007 是已归档的下载集成，与本计划分仓编号。
+- 立项基线为 AutoPacs `1b72bc2`、Explorer `00ab09e`、AutoMan `ab21959`。2026-12-25 用仓内公钥及 `scripts/index-signature.mjs` 验签[线上 stable](https://pacs.auto-lang.cn/v1/stable/index.json)，序号 2，2027-01-22 06:30 UTC 到期，和本地候选一致。含 AutoScape 0.1.0 与 AutoEdit 0.5.1。[登记表](../../../catalog/products.json)已有 Explorer，但[批准仓库](../../../catalog/approved-repositories.json)和[正式候选](../../../catalog/stable-candidate.json)尚无该项。执行时重新读回，不能假定下一个序号一定是 3。
 - [Explorer 清单](https://github.com/auto-stack/auto-explorer/blob/main/pac.at) 的工程名为 `file-manager`，桌面 ID 为 `027-file-manager`，两者保持不变。清单版本 `0.1.0` 仅供参考。仓内没有和 AutoEdit 等价的便携构建脚本。006 的构建依赖过尚未合入上游的工具修复，T-01 必须证明选定版本可重新构建。
 - [Explorer 下载集成报告 §4](https://github.com/auto-stack/auto-explorer/blob/main/docs/reports/plan-007.md) 记录 Windows `test_02` 连续 10 次复制目标错误，且旧版工具无法启动现行代码。[双面板套件预热问题](https://github.com/auto-stack/auto-explorer/blob/main/docs/reports/plan-016.md)及[大目录元数据和性能限制](https://github.com/auto-stack/auto-explorer/blob/main/docs/reports/plan-014.md)须在候选说明中分别列出影响、证据与处置。
 - 本次授权限编写、提交和推送计划及跨仓入口、同步 AutoOS 组合指针。**未授权创建产品标签、上传 Release、正式签发或部署。** 官网正式入口、生产候选和批准清单在立项时保持原样。正式发行由产品负责人确认版本、来源和范围后交受权发布者实施。
@@ -60,21 +60,21 @@ Windows x64 用户级 `user-zip`，AutoLang / AutoUI 与实际应用运行时，
 
 ### 5.2 组包与隔离安装
 
-- 按 [005 §3.2](../specs/software/windows-payload.md) 填写外置元数据。固定 `id=auto-explorer`、`title=AutoExplorer`、`repository_url=https://github.com/auto-stack/auto-explorer`、已确认的 SemVer 和 `v<version>`、完整 `source_commit`、简介、`entrypoint=auto-explorer.exe` 及实测运行时要求。输入不加 `payload/` 前缀。输出目录必须全新。
+- 按 [005 §3.2](../../specs/software/windows-payload.md) 填写外置元数据。固定 `id=auto-explorer`、`title=AutoExplorer`、`repository_url=https://github.com/auto-stack/auto-explorer`、已确认的 SemVer 和 `v<version>`、完整 `source_commit`、简介、`entrypoint=auto-explorer.exe` 及实测运行时要求。输入不加 `payload/` 前缀。输出目录必须全新。
 - 封存 `auto-explorer-<version>-windows-x86_64-<前12位提交>.zip`、同名 `.zip.sha256` 和 `artifact.json`。比对 `payload/resources/release-manifest.json`、逐文件字节与摘要、实际入口和 ZIP 长度。后续安装和上传使用已验证的原始字节，重建即重验。
-- 006 的 [PowerShell 入口](../../test/auto-edit-pilot.ps1)与 [Node 驱动](../../test/support/auto-edit-pilot-runner.mjs)在三个模式中都含 AutoEdit 或双包假设。新增 `test/auto-explorer-release.ps1` 及 `test/support/auto-explorer-release-runner.mjs`，复用通用检查，保留 006 既有断言。隔离测试使用固定的双包历史输入、独立测试签名和新 profile。公开模式仅使用预置的正式 `pacs-trust.json` 和网络下载。
+- 006 的 [PowerShell 入口](../../../test/auto-edit-pilot.ps1)与 [Node 驱动](../../../test/support/auto-edit-pilot-runner.mjs)在三个模式中都含 AutoEdit 或双包假设。新增 `test/auto-explorer-release.ps1` 及 `test/support/auto-explorer-release-runner.mjs`，复用通用检查，保留 006 既有断言。隔离测试使用固定的双包历史输入、独立测试签名和新 profile。公开模式仅使用预置的正式 `pacs-trust.json` 和网络下载。
 
 ### 5.3 从候选到公开可安装
 
-1. 冻结已验签的上一份 stable 信封、预览快照和完整记录。隔离演练只改副本。对候选和新签名载荷均调用 [assertReviewedReleaseTransition](../../scripts/release-baseline.mjs)，验证旧记录按 ID、版本、OS、架构逐字段不变。再检查唯一新增项与审核过的 `artifact.json` 全字段一致，候选与新载荷语义一致。历史测试使用固定输入，避免复现 006 首轮复审的可变基线问题。
+1. 冻结已验签的上一份 stable 信封、预览快照和完整记录。隔离演练只改副本。对候选和新签名载荷均调用 [assertReviewedReleaseTransition](../../../scripts/release-baseline.mjs)，验证旧记录按 ID、版本、OS、架构逐字段不变。再检查唯一新增项与审核过的 `artifact.json` 全字段一致，候选与新载荷语义一致。历史测试使用固定输入，避免复现 006 首轮复审的可变基线问题。
 2. **发布授权后**，确认受权仓库、版本、标签指向的完整构建提交和冻结 ZIP 摘要。在 `auto-stack/auto-explorer` 创建对应标签与 GitHub Release，上传 ZIP 和摘要文件，匿名回下载比对原始字节与哈希。同版已有不同制品时停止，禁止覆盖或移动已发行标签。
-3. 在 `catalog/approved-repositories.json` 核准产品仓，把单项记录合入当时完整的 `catalog/stable-candidate.json`。增加序号、设定有效期。按 [发布和读回](../../README.md#发布和读回)使用 `scripts/publish-index.mjs publish`。输出位置先放入已验签的原信封，保留上一版本比较。正式签发材料由受权发布环境保管，仓库和日志只存公开身份及结果。
+3. 在 `catalog/approved-repositories.json` 核准产品仓，把单项记录合入当时完整的 `catalog/stable-candidate.json`。增加序号、设定有效期。按 [发布和读回](../../../README.md#发布和读回)使用 `scripts/publish-index.mjs publish`。输出位置先放入已验签的原信封，保留上一版本比较。正式签发材料由受权发布环境保管，仓库和日志只存公开身份及结果。
 4. 以 `scripts/build-website.ps1 -IndexFile $signed -PreviewIndexFile $preview -ArtifactRoot $scratch` 构建同批页面，核对 `reconciliation.json`、首页、全部详情与预览字节。切换前复验线上基线。若已有并发更新，停止并基于新集合重新对账和签发。通过后按部署说明用 `scripts/deploy-website.ps1 -DistDir $dist` 切换。
 5. 切换前失败保留旧站和旧索引，记录已公开附件的实际状态。公开后失败停止宣布可用，保留证据，由受权发布者用更高序号签发修正集合并同步重建页面。既有已接受的序号不得回退。没有已验证的公开安装结果时，本计划保持未完成。
 
 ### 规范增量
 
-沿用 [v1 索引](../specs/software/official-release-index.md)、[公共载荷](../specs/software/windows-payload.md)、[官网](../specs/web-catalog.md)与 [AutoMan 安装合同](https://github.com/auto-stack/auto-man/blob/ab21959abd065eac597d798bf482007734f76ced/docs/specs/software/install-provider.md)。仅新增产品记录、发行适配和验证证据，本计划无协议或规范增量。需要改变公共合同的发现单独交责任仓评估。
+沿用 [v1 索引](../../specs/software/official-release-index.md)、[公共载荷](../../specs/software/windows-payload.md)、[官网](../../specs/web-catalog.md)与 [AutoMan 安装合同](https://github.com/auto-stack/auto-man/blob/ab21959abd065eac597d798bf482007734f76ced/docs/specs/software/install-provider.md)。仅新增产品记录、发行适配和验证证据，本计划无协议或规范增量。需要改变公共合同的发现单独交责任仓评估。
 
 ### 设计与路线回写
 
@@ -125,7 +125,7 @@ auto-explorer
 
 ## 8. 执行步骤
 
-按 [AutoPacs 工作约定](../../AGENTS.md) 在主检出登记进度。实施、复审与合入顺序使用 `D:/autostack/.wt/pacs-007/auto-pacs`，分支 `codex/plan-007-auto-explorer-release`。产品源码改动归独立的 `D:/autostack/auto-explorer`，按其应用流程交付。构建输入用确定提交的干净独立检出，不编辑 AutoOS 子模块。证据放在树外的 `D:/autostack/plan-artifacts/plan-007/auto-pacs/`，与 Explorer 的同号计划隔离。不创建文件系统链接。若有原生任务跟踪器，按 T 编号登记阶段、依赖和证据。
+按 [AutoPacs 工作约定](../../../AGENTS.md) 在主检出登记进度。实施、复审与合入顺序使用 `D:/autostack/.wt/pacs-007/auto-pacs`，分支 `codex/plan-007-auto-explorer-release`。产品源码改动归独立的 `D:/autostack/auto-explorer`，按其应用流程交付。构建输入用确定提交的干净独立检出，不编辑 AutoOS 子模块。证据放在树外的 `D:/autostack/plan-artifacts/plan-007/auto-pacs/`，与 Explorer 的同号计划隔离。不创建文件系统链接。若有原生任务跟踪器，按 T 编号登记阶段、依赖和证据。
 
 - [x] T-01 `owner_stage: work` 无前置。冻结 §4 的基线、版本选择与工具身份，调查独立构建入口和 test_02，给出可复现步骤与责任仓（V-01 / AC-01）。
 - [x] T-02 `owner_stage: work` 依赖 T-01。完成 §5.1 的独立便携构建，解决错误选取源文件的风险并在成品实测（V-01 / AC-01）。
