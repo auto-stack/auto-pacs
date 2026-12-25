@@ -518,7 +518,7 @@ async function runBaseline(values) {
   const evidenceRoot = resolve(values.evidence);
   const runDir = join(evidenceRoot, `baseline-${new Date().toISOString().replace(/[:.]/gu, "-")}-${process.pid}`);
   mkdirSync(runDir, { recursive: true });
-  const record = { schema: "auto-edit-pilot/baseline/1", started_at: new Date().toISOString(), inputs: {}, checks: [] };
+  const record = { schema: "auto-explorer-release/baseline/1", started_at: new Date().toISOString(), inputs: {}, checks: [] };
   const logLines = [];
   const log = (line) => { process.stdout.write(line + "\n"); logLines.push(line); };
   let failed = false;
@@ -543,10 +543,10 @@ async function runBaseline(values) {
     const previousIndex = JSON.parse(previousPayload.toString("utf8"));
     const nextIndex = JSON.parse(nextPayload.toString("utf8"));
     expect(isDeepStrictEqual(candidate, nextIndex), "new signed snapshot payload equals the reviewed candidate");
-    expect(reviewedArtifact.id === "auto-edit" && reviewedArtifact.version === "0.5.1",
-      "reviewed release is AutoEdit 0.5.1", { id: reviewedArtifact.id, version: reviewedArtifact.version });
+    expect(reviewedArtifact.id === "auto-explorer" && reviewedArtifact.version === "0.8.0",
+      "reviewed release is AutoExplorer 0.8.0", { id: reviewedArtifact.id, version: reviewedArtifact.version });
     assertReviewedReleaseTransition({ previousIndex, candidate, nextIndex, reviewedArtifact });
-    expect(true, "trusted baseline retained in candidate and new snapshot; only reviewed AutoEdit added");
+    expect(true, "trusted baseline retained in candidate and new snapshot; only reviewed AutoExplorer added");
     expect(nextIndex.sequence > previousIndex.sequence, "new stable sequence is higher than the trusted baseline",
       `${previousIndex.sequence} -> ${nextIndex.sequence}`);
     record.result = {
