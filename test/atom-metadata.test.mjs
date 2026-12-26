@@ -44,6 +44,7 @@ test("loadAppPacAtom reads pac.at files from real sibling Auto apps", () => {
     { app: "auto-jade", id: "auto-jade", icon: "book-open", category: "editor", title_zh: "玉简编辑" },
     { app: "auto-store", id: "auto-store", icon: "package", category: "system", title_zh: "Auto Store · 软件中心" },
     { app: "auto-todo", id: "auto-todo", icon: "list-checks", category: "productivity", title_zh: "AutoTodo · 专业事务与项目" },
+    { app: "auto-reader", id: "auto-reader", icon: "book-open-text", category: "reading", title_zh: "AutoReader · 电子书与古籍阅读器" },
   ];
   for (const exp of expectations) {
     const pacPath = resolve(repoRoot, "..", exp.app, "pac.at");
