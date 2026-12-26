@@ -1,6 +1,6 @@
 ---
 plan_id: PLAN-008
-status: in_progress
+status: archived
 feature_name: AutoShell (ash) 首次发行准备与 AutoPacs 四应用共存演练
 author: [Antigravity]
 created_at: 2026-12-26
@@ -20,7 +20,7 @@ touched_goals: []
 
 沿用 [AutoExplorer 发行](../archived/007-auto-explorer-release.md) 的用户级 ZIP、公共打包器、隔离共存演练、基线差集复核、GitHub Release、签名索引与官网发布流程，准备将 Windows x64 `ash`（AutoShell `0.5.2`）发布至 `auto-pacs` 正式渠道。
 
-**授权边界**：本轮仅执行本地预发布准备与隔离演练（T-01 至 T-05）。在用户审查证据并明确授权前，**不得**推送/打 `v0.5.2` tag、上传 GitHub Release、修改仓内正式 `catalog/approved-repositories.json` 与 `catalog/stable-candidate.json`、使用生产密钥 `official-20261223` 签发，或部署 `https://pacs.auto-lang.cn/`。
+**发行结果**：已获用户确认并完成 T-01 至 T-08 全部发行与验收步骤（`v0.5.2` GitHub Release、正式 `official-20261223` seq 4 签发、`https://pacs.auto-lang.cn/` 原子部署及公开端到端验收通过）。
 
 ## 1. 目标
 
@@ -90,4 +90,5 @@ ash --version
 - **T-08 公开端到端验收与回归**：
   - `ASH-RELEASE PUBLISHED PASS checks=26/26`（`t08\published\published-2026-12-26T12-45-52-170Z-18224`）：新鲜 profile 仅用官方信任配置完成全部 4 产品真实安装与启动器验证。
   - `auto-pacs` Node 回归套件（5 个测试文件，含 seq 4 断言）：**41 passed; 0 failed**。
-  - 报告见 [008-ash-release.md](../reports/008-ash-release.md)。
+  - 报告见 [008-ash-release.md](../../reports/008-ash-release.md)。
+  - 独立终审（`Plan 008 Final Reviewer`）：技术发行、安全扫描、全部哈希一致性、Baseline `18/18`、Published `26/26`、Node `41/41` 全部通过；已按复审意见完成归档状态、§0 文案与相对路径修正。
