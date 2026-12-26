@@ -110,16 +110,30 @@ try {
     if ($BuildWebsite -or $Deploy) {
         $siteRoot = Join-Path $ScratchDir "site"
         Write-Host "[4/5] Building AutoPacs catalog website..."
-        & pwsh -NoProfile -File scripts/build-website.ps1 `
+        $buildOut = & pwsh -NoProfile -File scripts/build-website.ps1 `
             -IndexFile $signedIndex `
             -PreviewIndexFile $livePreview `
             -Candidate $mergedCandidate `
             -ArtifactRoot $siteRoot
         if ($LASTEXITCODE -ne 0) { throw "build-website.ps1 failed ($LASTEXITCODE)" }
+        $buildOut | ForEach-Object { Write-Host $_ }
 
         if ($Deploy) {
-            $distDir = Join-Path $siteRoot "dist"
-            Write-Host "[5/5] Atomically deploying website and verifying public readback..."
+            $distDir = $null
+            foreach ($line in $buildOut) {
+                if ($line.ToString() -match "^AutoPacs distribution:\s*(.+)$") {
+                    $distDir = $Matches[1].Trim()
+                }
+            }
+            if (-not $distDir) {
+                $fallback = Join-Path $siteRoot "dist"
+                if (Test-Path -LiteralPath $fallback) {
+                    $distDir = $fallback
+                } else {
+                    throw "Could not determine built dist directory from build-website.ps1 output"
+                }
+            }
+            Write-Host "[5/5] Atomically deploying website ($distDir) and verifying public readback..."
             & pwsh -NoProfile -File scripts/deploy-website.ps1 -DistDir $distDir
             if ($LASTEXITCODE -ne 0) { throw "deploy-website.ps1 failed ($LASTEXITCODE)" }
 

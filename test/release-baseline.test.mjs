@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq4 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer and ash", async () => {
+test("current official seq5 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash and dual-platform AutoTodo", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 4);
+  equal(current.sequence, 5);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -120,5 +120,13 @@ test("current official seq4 candidate preserves the immutable seq1 baseline plus
   equal(ash?.arch, "x86_64");
   equal(ash?.bytes, 11569077);
   equal(ash?.sha256, "fb77c0dda1e17e1d6f7797b61c75f5d0fed7a753d8544ce7e64e09efc35e6eaa");
-  equal(current.artifacts.length, 4);
+  const todoLinux = current.artifacts.find((record) => record.id === "auto-todo" && record.os === "linux" && record.arch === "aarch64");
+  equal(todoLinux?.version, "2.1.1");
+  equal(todoLinux?.bytes, 8723047);
+  equal(todoLinux?.sha256, "64f937c05e7c94405119d0dcac1f6b2a6ab626a754226985ddcf57be3ba55e21");
+  const todoWin = current.artifacts.find((record) => record.id === "auto-todo" && record.os === "windows" && record.arch === "x86_64");
+  equal(todoWin?.version, "2.1.1");
+  equal(todoWin?.bytes, 8444824);
+  equal(todoWin?.sha256, "7fab8c1434dfe2ca486ed3a8154df6d995bbe72a0856b8a108b16a52139d40b2");
+  equal(current.artifacts.length, 6);
 });

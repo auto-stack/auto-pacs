@@ -1,8 +1,8 @@
 # AutoPacs 官方制品发布与目录站点路线
 
-2026-12-24 · 第 2 版 · [设计](../design/official-artifact-distribution.md#multi-app) · [产品登记](../../catalog/products.json)
+2026-12-26 · 第 3 版 · [设计](../design/official-artifact-distribution.md#multi-app) · [产品登记](../../catalog/products.json)
 
-**已交付**　AutoScape 0.1.0 与 AutoEdit 0.5.1 的 Windows x64 制品、稳定签名索引（sequence 2，`official-20261223`）、安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
+**已交付**　AutoScape 0.1.0、AutoEdit 0.5.1、AutoExplorer 0.1.0、AutoShell (ash) 0.5.2 与 AutoTodo 2.1.1（Windows x64 + Linux arm64）已上线稳定签名索引（sequence 5，`official-20261223`），安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
 
 ## M1 · 单产品基线
 
@@ -26,7 +26,7 @@
 | [006 AutoEdit 发行试点](../plans/archived/006-auto-edit-pilot.md) · **已交付并归档（2026-12-25）** | `auto-pacs` `main` `9c587eb`（reviewed `cce98b1`，F-01/F-02 修复 `80c7e30`）：AutoEdit 0.5.1 便携构建/005 组包、`auto-stack/auto-edit` Release v0.5.1、官方 seq2 签发、同批官网构建部署与公开回读；真实 GitHub ZIP 与 Core 同根安装/启动/失败保护均通过。 | V-01～V-05 / AC-01–AC-04 全部通过，最终独立终审 r2 `pass`；真实两包、官方 index seq2 与官网已上线。 |
 | [007 AutoExplorer 首次发行](../plans/archived/007-auto-explorer-release.md) · **已交付并归档（2026-12-25）** | `auto-pacs` 分支合入 `main`（reviewed candidate `59abcdf`）：AutoExplorer 0.1.0 源码 `cd90b282…`、`auto-stack/auto-explorer` tag/Release v0.1.0、官方 seq3 生产签名、官网与三应用同根安装/公开回读。 | V-01～V-06 / AC-01–AC-05 通过，独立终审 `pass`；官方 stable seq3 已上线，AutoExplorer 0.1.0 ZIP SHA-256 `17f48e5b…`。 |
 
-2026-12-25 正式发布并回读的最新稳定快照为序列 **3**（payload SHA-256 `934cd2a6…`），过期时间为 2027-01-22 06:30 UTC；到期前仍须按既有流程重新读回正式基线、续签并对账。序列 3 保留序列 2 的 AutoScape 0.1.0 与 AutoEdit 0.5.1，并新增 AutoExplorer 0.1.0；序列 2 与序列 1 均仍保留。
+2026-12-26 正式发布并回读的最新稳定快照为序列 **5**（`payload_sha256: d5f45304199cf04c77836ef7c5329b39918c1c869488fa60c1840234d137f9f9`），过期时间为 2027-01-22 06:30 UTC；官网活跃发布 `5887616bc73cf33bfec7fb2c7b480137e90fbd1e34611b962961a2996011270e`（`verified_files: 18`）。序列 4 新增 AutoShell (`ash`) 0.5.2（`windows/x86_64`，见 [008 Plan](../plans/archived/008-ash-release.md)），序列 5 新增 AutoTodo 2.1.1（`linux/aarch64` + `windows/x86_64` 双端齐发）；序列 1～4 历史制品均完整保留。
 
 **并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包；真实 AutoEdit 已由 PLAN-006 完成公开发行和 CLI/官网联验。
 
@@ -44,8 +44,8 @@ AutoExplorer 0.1.0 已完成独立构建、三应用同根共存、GitHub Releas
 | Jade | 完成编辑器保存与重开，复用 005 和 006 的流程。 |
 | AutoInput | 增加独立的系统安装包展示与附件核验，网页标注管理员权限。机器注册与原用户启用可回读后再开放托管安装。 |
 | Auto Store | **执行中（[PLAN-009](../plans/009-auto-store-release.md)）**：`catalog/approved-repositories.json` 已核准官方仓库；`auto-store` 已推送 `v0.1.0` 标签（`df654101…`），冻结 `linux/aarch64` 载荷包（`522,882 B`，`sha256: 4529f10e…`）并通过 `verify-only`、release 解包直启与 `seq3 -> seq4` 预演。待上传 Release 附件、补齐 Windows x64 `V-06` 并由 `official-20261223` 签发上线。 |
-| AutoTodo | **执行中（[PLAN-010](../plans/010-auto-todo-release.md)）**：已完成 `catalog/products.at`、`catalog/products.json`、`catalog/approved-repositories.json` 与 `catalog/icons/auto-todo.svg` 官方登记及 `auto-todo/pac.at` Atom 元数据校验；`auto-todo` v2.1.0（`ba822f9a…` / tag `v2.1.0`）后端 API 6/6、ACE 原生桌面 7/7、Vue 构建与实机浏览器 QA 全绿。待构建目标平台独立便携包、上传 GitHub Release 并由 `official-20261223` 签发上线。 |
-| 双端齐发编排 | **规划中（[PLAN-011](../plans/011-windows-spark-dual-platform-release-orchestration.md)）**：在方案 A（`collect-release.mjs` + `publish-from-release.ps1`）基础上，建立 Windows 单一控制面通过 `SSH/SCP` 远程驱动 Spark（`linux/aarch64`）与本地 Windows（`windows/x86_64`）在隔离 worktree 编译自检、拉回汇总、统一上传 GitHub Release 并一键签发部署，首批以 `auto-todo` 实战跑通。 |
+| AutoTodo | **已交付并归档（[PLAN-010](../plans/archived/010-auto-todo-release.md)）**：`auto-todo@2.1.1`（`3819d8f0…` / Release `v2.1.1`，8 附件）双端制品（`linux/aarch64` `8,723,047 B`、`windows/x86_64` `8,444,824 B`）已签发上线 `stable seq 5`，官网与双端 `auto install` + `--self-check` 验收均通过。 |
+| 双端齐发编排 | **已交付并归档（[PLAN-011](../plans/archived/011-windows-spark-dual-platform-release-orchestration.md)）**：Windows 单一控制面通过 `SSH/SCP` 远程驱动 Spark（`linux/aarch64`）与本地 Windows（`windows/x86_64`）隔离 worktree 构建自检、拉回核验、REST/CLI 统一上传 GitHub Release 并串联 Plan A 一键签发部署；已以 `auto-todo v2.1.1` 完成真实双端齐发闭环。 |
 | 更新与回滚 | 配合 [AutoMan M2–M4](../../../auto-man/docs/roadmaps/auto-install-roadmap.md) 与 [008 增量 Filemap 与自动更新管线](../plans/008-incremental-filemap-and-update-pipeline.md)推进。Linux x64/arm64 与 Atom 元数据规范已落地；Stage 2（v1.2）新增可选 `.filemap.json` 支撑 HTTP `Range` 文件级增量更新，Stage 3（v2.0）已落地 `zstd --patch-from` 字节级差分；真实应用演练见 [报告 008](../reports/008-linux-incremental-release-drill.md)（节省 99.88%），多应用共存与 AutoStore 运行中自更新演练见 [报告 009](../reports/009-store-self-update-drill.md)（节省 99.87%）。 |
 
-当前登记七个产品（六个用户级应用与一项系统安装器）。正式可安装数由有效签名快照决定。原 Auto Kanban 在 Autonix 的应用与后端联验仍归 S3。
+当前登记八个产品（七个用户级应用与一项系统安装器）。正式可安装数由有效签名快照决定（当前 `seq 5` 含 5 个产品、6 份制品）。原 Auto Kanban 在 Autonix 的应用与后端联验仍归 S3。

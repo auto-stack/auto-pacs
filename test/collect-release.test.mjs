@@ -16,7 +16,10 @@ import { testKey, testPublicKey } from "./support/fixture-key.mjs";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const productsAtPath = join(repoRoot, "catalog", "products.at");
 const approvalsPath = join(repoRoot, "catalog", "approved-repositories.json");
-const prodCandidatePath = join(repoRoot, "catalog", "stable-candidate.json");
+// Frozen real sequence-1 baseline (AutoScape only). Avoid reading the mutable
+// catalog/stable-candidate.json so publishing a new auto-todo version does not
+// collide with the test bundle built from the sibling auto-todo/pac.at.
+const prodCandidatePath = join(repoRoot, "test", "fixtures", "auto-edit-pilot", "seq1-auto-scape.candidate.json");
 const autoTodoPacPath = resolve(repoRoot, "..", "auto-todo", "pac.at");
 
 function resolvePacsTools() {

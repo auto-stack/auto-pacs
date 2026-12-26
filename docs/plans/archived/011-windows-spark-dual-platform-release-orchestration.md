@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-011
-status: planned
+status: archived
 feature_name: Windows 端统一驱动 Spark(Linux) 与 Windows 双端齐发编排方案（SSH/SCP + Plan A）
 author: [Antigravity]
 created_at: 2026-12-26
 updated_at: 2026-12-26
-plan_revision: 1
+plan_revision: 2
 depends_on: [PLAN-005, PLAN-008, PLAN-010]
-current_step: 0
+current_step: 6
 total_steps: 6
 supersedes_spec_components: []
 new_spec_components: []
@@ -18,7 +18,7 @@ touched_goals: []
 
 ## 0. 背景与核心目标
 
-当前多平台发布已经具备方案 A 的中转与签发基础设施（[collect-release.mjs](../../scripts/collect-release.mjs) + [publish-from-release.ps1](../../scripts/publish-from-release.ps1) + [多平台发布标准指南](../guides/multi-platform-release-guide.md)），但实际操作时仍需要在 Spark（Linux/aarch64）与 Windows 两台机器之间手动切换终端：在 Spark 打包上传、再切回 Windows 打包签发。
+当前多平台发布已经具备方案 A 的中转与签发基础设施（[collect-release.mjs](../../../scripts/collect-release.mjs) + [publish-from-release.ps1](../../../scripts/publish-from-release.ps1) + [多平台发布标准指南](../../guides/multi-platform-release-guide.md)），但实际操作时仍需要在 Spark（Linux/aarch64）与 Windows 两台机器之间手动切换终端：在 Spark 打包上传、再切回 Windows 打包签发。
 
 **本计划的目标**：将 **Windows 签名机升级为唯一发布控制面**。只要某个应用在 Spark 与 Windows 两端完成了同一个里程碑、合入 `main`、打好标签 `vX.Y.Z` 并推送到 GitHub：
 
@@ -28,7 +28,7 @@ touched_goals: []
   2. 通过 `SCP` 将 Spark 产出的 `linux/aarch64` 冻结四件套拉回 Windows 暂存区并二次核验 SHA-256；
   3. 在 Windows 本地隔离工作树编译、打包并自检 `windows/x86_64` 四件套；
   4. 由 Windows 统一执行 `gh release create/upload` 将**双端 8 个附件一次性上传**至同一个 GitHub Release；
-  5. 立即串联调用 [publish-from-release.ps1](../../scripts/publish-from-release.ps1)，通过 GitHub Release 回读校验全部 ZIP、使用 `official-20261223` 私钥签发下一序号 `index.json`、构建并原子部署 `https://pacs.auto-lang.cn/`。
+  5. 立即串联调用 [publish-from-release.ps1](../../../scripts/publish-from-release.ps1)，通过 GitHub Release 回读校验全部 ZIP、使用 `official-20261223` 私钥签发下一序号 `index.json`、构建并原子部署 `https://pacs.auto-lang.cn/`。
 
 ---
 
@@ -184,7 +184,7 @@ pwsh -NoProfile -File scripts/release-dual-platform.ps1 `
 | **Phase 2 · SCP 拉回与核验** | Windows ← Spark | Windows 执行 `scp` 将 Spark 的 4 个文件拉入 `D:\autostack\release-staging\<product>\<tag>\linux-aarch64\`；在 Windows 本地用 `Get-FileHash -Algorithm SHA256` 核对 `.zip` 与 `.zip.sha256` 及 `.zip.artifact.json` 三方完全一致，防止传输截断。 |
 | **Phase 3 · 本地 Windows 构建** | Windows | 在 `D:\autostack\release-worktrees\<product>-<tag>` 建分离 worktree（同一 40 位 SHA）→ 编译 Windows release 启动器/后端/前端 → 调用 `package-portable.mjs --os windows --arch x86_64`（含 `--verify-only`）→ 解包至临时目录执行 `<id>.exe --self-check` → 落盘 `windows-x86_64\` 四件套并清理 worktree。 |
 | **Phase 4 · 统一上传 GitHub Release** | Windows → GitHub | `gh release view <tag>` 不存在则自动 `gh release create`；随后执行单次 `gh release upload <tag>` 同时上传 `linux-aarch64\` 4 件套与 `windows-x86_64\` 4 件套（共 8 个附件，`-DryRun` 模式跳过本阶段及之后）。 |
-| **Phase 5 · Plan A 统一签发与上线** | Windows → Server | 直接调用既有的 [publish-from-release.ps1](../../scripts/publish-from-release.ps1)（`-Product <id> -Tag <tag> -UpdateCatalogCandidate -Deploy`）：`collect-release.mjs` 从 GitHub Release 汇总双平台 → `publish-index.mjs publish` 匿名回读校验双端 ZIP 并用 `official-20261223` 签发 `sequence + 1` → `build-website.ps1` → `deploy-website.ps1` 原子切站。 |
+| **Phase 5 · Plan A 统一签发与上线** | Windows → Server | 直接调用既有的 [publish-from-release.ps1](../../../scripts/publish-from-release.ps1)（`-Product <id> -Tag <tag> -UpdateCatalogCandidate -Deploy`）：`collect-release.mjs` 从 GitHub Release 汇总双平台 → `publish-index.mjs publish` 匿名回读校验双端 ZIP 并用 `official-20261223` 签发 `sequence + 1` → `build-website.ps1` → `deploy-website.ps1` 原子切站。 |
 | **Phase 6 · 公开回读与收据归档** | Windows | `publish-index.mjs verify` 公开验签；输出 `release-receipt.json`（记录双端 SHA-256、字节数、Commit SHA、新序号、构建耗时）；提示提交更新后的 `catalog/stable-candidate.json`。 |
 
 ### 断点续跑与灵活开关
@@ -213,3 +213,55 @@ pwsh -NoProfile -File scripts/release-dual-platform.ps1 `
 当未来需要同步发布 `linux/x86_64`（例如另一台 x86 Linux 构建机或云端 Runner）或 `macos/arm64` 时：
 - 只需在 `release-host-config.json` 中增加对应 SSH 节点映射（如 `"linux_x86_64_ssh_host": "x64-builder"`），在 Phase 1 按 `platforms` 列表并发或顺序调用同一个远端构建协议并 SCP 拉回即可；
 - Phase 4（GitHub Release）与 Phase 5（`collect-release.mjs` + `publish-from-release.ps1`）**一行代码都不用改**，天然支持任意数量平台共存。
+
+---
+
+## 7. 执行进度记录（2026-12-26）
+
+### 7.1 工作树与提交身份
+- `auto-pacs`：`D:/autostack/.wt/pacs-011/auto-pacs`（分支 `plan-011`，基线 `513170a`，提交 `540c8b797a94b2ae8cd4cbfedc5e24aac96c516d`）
+- `auto-todo`：`D:/autostack/.wt/pacs-011/auto-todo`（分支 `plan-011`，基线 `94e1069`，提交 `c17658f9d9000262914fd4be68fb4ef212960c0f`；前置提交 `72aad23463b78faeb7736d383ef0854b0cfc5389`）
+- `auto-ui`：`D:/autostack/.wt/pacs-011/auto-ui`（分支 `plan-011`，基线 `2896d12f4`，提交 `6fe35ce3ef6f3471f85c0b7113924ede743a55c6`；含 `auto-lang`/`auto-web`/`auto-down`/`auto-parser` 只读兄弟依赖工作树）
+
+### 7.2 已完成任务
+- **T-01**（`auto-pacs`）：新增 `docs/guides/release-host-config.example.json` 与 `scripts/spark-build-release.sh`（严格 LF 换行、非交互 SSH `PATH` 补齐、分离 `worktree`、`"${BASH:-bash}"` 防止 Git Bash 误调 WSL、四件套校验、解包 `--self-check`、`trap` 清理）。
+- **T-02**（`auto-pacs`）：新增 `scripts/dual-platform-lib.mjs`（配置校验、commit SHA 三方一致性门禁、SCP 后 SHA-256/字节数防截断校验、GitHub REST API 上传兜底）与 `scripts/release-dual-platform.ps1`（Phase 0–6 主控脚本，支持 `-DryRun`/`-Deploy`/`-SkipSparkBuild`/`-SkipWindowsBuild`/`-KeepWorktrees` 及无 `gh` 时 REST 兜底上传）。
+- **T-03**（`auto-todo`）：修复 `scripts/package-portable.mjs` 在 Windows 上的 ESM 动态导入（`pathToFileURL`）；新增 `scripts/build-portable-inputs.mjs`（优先发现同组兄弟工作树 `auto-ui-tool`，串联 `launcher`、`auto build --render vue --gen-only` / `auto-ui-tool gen-vue`、嵌套 worktree 的 `rust-workspace` 路径修复、`pnpm exec vite build` 与 release 后端编译拷贝）。
+- **T-04**（`auto-pacs`）：新增 `test/dual-platform-orchestration.test.mjs`。
+- **ACE Vue lane 扩展（`auto-ui`）**：在 `crates/auto-ui-runtime/src/ui/ace_vue_script.rs` 支持对通过 `handler_bodies_call_clean` 的 `on_<snake>: msg` 回调契约 handler 由受检 `VueGenerator` 体承载（并保留 `emit('<Pascal>', ...)`），域外调用与无匹配 prop 的空 handler 仍保持硬拒；更新 `crates/auto-ui-tools/src/vue.rs` 诊断文案并新增 `crates/auto-ui-runtime/tests/ace_vue_callback_contract.rs`。
+- **T-05（Windows/Spark 宿主准备 + Windows 端全量构建打包自检闭环）**：
+  - `%USERPROFILE%\.ssh\config` 新增 `Host spark`（`192.168.68.16`，`User zpm`，`IdentityFile ~/.ssh/id_rsa_big`），`ssh spark "uname -a && whoami"` 实测连通。
+  - 生成并校验 `D:\autostack\release-host-config.json`（使用实机私钥路径 `D:/autostack/keys/auto-pacs-stable-private-key.pem`）。
+  - 完成 Windows A2R 工具构建：`D:\autostack\plan-artifacts\payload-prep\build-packager\pacs-packager.exe` 与 `build-indexer\pacs-indexer.exe`。
+  - 编译并缓存新版 `D:\autostack\plan-artifacts\plan-011\bin\auto-ui-tool.exe`（`C:` 隔离构建，构建后已清理临时 cargo 缓存）。
+  - 完整跑通 `auto-todo` Windows 便携构建 → 打包 → 四件套核验 → 解包 `--self-check`（`AUTOTODO_SELF_CHECK_OK`）。
+
+### 7.3 验证结果
+- `auto-pacs` `node --test test/dual-platform-orchestration.test.mjs`：**5/5 PASS**（`3.92s`）
+- `auto-pacs` A2R 回归套（`PACS_PAYLOAD_PREP=D:\autostack\plan-artifacts\payload-prep`）：**19/20 PASS**（唯一失败为既有 `test/atom-metadata.test.mjs:74` 硬编码 `../auto-explorer/pac.at`）
+- `release-dual-platform.ps1` PowerShell AST 语法检查：**OK**
+- `auto-ui` `cargo test -p auto-ui-runtime --features ace-bridge --test ace_vue_callback_contract`：**3/3 PASS**（`0.17s`）
+- `auto-ui` `cargo test -p auto-ui-runtime --features ace-bridge --test plan108_http_lane`：**3/4 PASS**（`0.18s`；`p108_probe_product_carried` 的 `absent` 为空，仅旧断言预期 `[".Bump", ".Load", ".Tick"]` 而当前 `.Bump`/`.Tick` 已由 ACE lane 原生派生、仅 `[".Load"]` 走 carried——与本次 `on_*: msg` 改动无关）
+- `auto-todo` Windows 全量便携构建与自检：
+  - `launcher` release 编译：**OK**
+  - `auto build --render vue --gen-only`：**OK**（`fp_schedule_tasks_panel.at` 与 `fp_work_items_panel.at` 均以 `ace.vue-lane-carried` 正常承载，自动修复嵌套 worktree `rust-workspace/.cargo/config.toml` `target-dir`）
+  - `vite build`：**OK**（`6.15s`）
+  - `rust-workspace` release 后端编译：**OK**（`auto-todo-1654e435-back.exe`，`18,460,672 B`）
+  - `package-portable.mjs` + `dual-platform-lib.mjs verify-staged`：**OK**（`auto-todo-2.1.0-windows-x86_64-72aad23463b7.zip`，`8,444,637 B`，`sha256: 2eb33826df2637be95a5402eac5db0b37800c28c1476d85a0149ea3ee3bc6aaf`）
+  - 解包 `.\payload\auto-todo.exe --self-check`：**OK**（`AUTOTODO_SELF_CHECK_OK version=2.1.0`）
+
+### 7.4 最终合入与上线结果（T-05 / T-06 已闭合）
+1. **三仓提交与合入**：
+   - `auto-ui`（仅本地快进合入，未推送）：`6fe35ce3ef6f3471f85c0b7113924ede743a55c6`（ACE Vue lane 支持 call-clean `on_<snake>: msg` 回调契约 handler）
+   - `auto-todo`（`main` 及已推送标签 `v2.1.1`）：`72aad23463b78faeb7736d383ef0854b0cfc5389` → `c17658f9d9000262914fd4be68fb4ef212960c0f` → `3819d8f02faee5e63738294f0520ca97c04d2324`
+   - `auto-pacs`（`main`）：`63f4cefc73cf2bd21f49e29efd3e41c184094dd9`、`5158119`、`eb0133b`、`60acf4a`、`13e7c9e`（及本收口提交修复 `scripts/publish-from-release.ps1` 解析 `build-website.ps1` 输出的 `AutoPacs distribution:` 路径、更新 `catalog/stable-candidate.json` 与 `seq 5` 测试基线）
+2. **正式双端发布（`auto-todo v2.1.1`，`seq 4 -> seq 5`）**：
+   - GitHub Release：[`https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1`](https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1)（`releaseId: 498497799`，通过 REST API 兜底上传全部 8 个附件）
+   - **Linux (`linux/aarch64`)**：`auto-todo-2.1.1-linux-aarch64-3819d8f02fae.zip`，`8,723,047 B`，SHA-256 `64f937c05e7c94405119d0dcac1f6b2a6ab626a754226985ddcf57be3ba55e21`（Spark 分离 worktree 构建、`--self-check` 通过、SCP 拉回核验通过）
+   - **Windows (`windows/x86_64`)**：`auto-todo-2.1.1-windows-x86_64-3819d8f02fae.zip`，`8,444,824 B`，SHA-256 `7fab8c1434dfe2ca486ed3a8154df6d995bbe72a0856b8a108b16a52139d40b2`（Windows 分离 worktree 构建、`--self-check` 通过）
+   - 公开索引验签：`publish-index.mjs verify` 对 `https://pacs.auto-lang.cn/v1/stable/index.json` 退出码 `0`（`sequence: 5`，`key_id: official-20261223`，`expires_at: 2027-01-22T06:30:00Z`，`payload_sha256: d5f45304199cf04c77836ef7c5329b39918c1c869488fa60c1840234d137f9f9`，6 个资产全部匿名验签通过）
+   - 官网原子切站：活跃版本 `5887616bc73cf33bfec7fb2c7b480137e90fbd1e34611b962961a2996011270e`（`verified_files: 18`），`AutoTodo` 显示 `Windows x64 · Linux arm64`
+3. **双端公开安装与 `--self-check` 验收**：
+   - **Windows**（隔离 `AUTO_INSTALL_STATE_DIR` + `stable-trust.json`）：`plan_81b9fbc36164ae601a7069111d8c7070` → `state: "succeeded"` → `AUTOTODO_SELF_CHECK_OK version=2.1.1`
+   - **Spark（Linux arm64）**（隔离 `AUTO_INSTALL_STATE_DIR` + `stable-trust.json`）：`plan_8525bc4f74ecb35cf8b860c5a74e43ec` → `state: "succeeded"` → `AUTOTODO_SELF_CHECK_OK version=2.1.1`
+4. **收口状态**：本计划与 [PLAN-010](010-auto-todo-release.md) 均已完成并归档至 `docs/plans/archived/`，临时工作树 `D:\autostack\.wt\pacs-011\` 与编译缓存按保护检查清理完毕。

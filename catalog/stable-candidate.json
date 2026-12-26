@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 4,
+  "sequence": 5,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -84,6 +84,72 @@
       "manifest_path": "payload/resources/release-manifest.json",
       "entrypoint": "payload/ash.exe",
       "runtime_requirements": []
+    },
+    {
+      "id": "auto-todo",
+      "title": "AutoTodo",
+      "summary": "AutoTodo Pro - Professional task, project, and system-calendar workbench",
+      "version": "2.1.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-todo",
+      "release_url": "https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1",
+      "url": "https://github.com/auto-stack/auto-todo/releases/download/v2.1.1/auto-todo-2.1.1-linux-aarch64-3819d8f02fae.zip",
+      "source_commit": "3819d8f02faee5e63738294f0520ca97c04d2324",
+      "bytes": 8723047,
+      "sha256": "64f937c05e7c94405119d0dcac1f6b2a6ab626a754226985ddcf57be3ba55e21",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-todo",
+      "runtime_requirements": [],
+      "title_zh": "AutoTodo · 专业事务与项目",
+      "icon": "list-checks",
+      "category": "productivity",
+      "release_notes": "AutoTodo v2.1.0 Commercial GA：六视图专业工作台、系统级日历双向集成、软删除回收站与一键撤销恢复、实时番茄倒计时、空库场景模板、全局快捷键与多行备注",
+      "keywords": [
+        "todo",
+        "tasks",
+        "kanban",
+        "calendar",
+        "project",
+        "待办",
+        "项目管理"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-todo/releases/download/v2.1.1/auto-todo-2.1.1-linux-aarch64-3819d8f02fae.zip.filemap.json",
+      "filemap_sha256": "23942ca46b650387bc870f1b435e6205190e8fe334cbc0c33edf5dacc22c4ba8"
+    },
+    {
+      "id": "auto-todo",
+      "title": "AutoTodo",
+      "summary": "AutoTodo Pro - Professional task, project, and system-calendar workbench",
+      "version": "2.1.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-todo",
+      "release_url": "https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1",
+      "url": "https://github.com/auto-stack/auto-todo/releases/download/v2.1.1/auto-todo-2.1.1-windows-x86_64-3819d8f02fae.zip",
+      "source_commit": "3819d8f02faee5e63738294f0520ca97c04d2324",
+      "bytes": 8444824,
+      "sha256": "7fab8c1434dfe2ca486ed3a8154df6d995bbe72a0856b8a108b16a52139d40b2",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-todo.exe",
+      "runtime_requirements": [],
+      "title_zh": "AutoTodo · 专业事务与项目",
+      "icon": "list-checks",
+      "category": "productivity",
+      "release_notes": "AutoTodo v2.1.0 Commercial GA：六视图专业工作台、系统级日历双向集成、软删除回收站与一键撤销恢复、实时番茄倒计时、空库场景模板、全局快捷键与多行备注",
+      "keywords": [
+        "todo",
+        "tasks",
+        "kanban",
+        "calendar",
+        "project",
+        "待办",
+        "项目管理"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-todo/releases/download/v2.1.1/auto-todo-2.1.1-windows-x86_64-3819d8f02fae.zip.filemap.json",
+      "filemap_sha256": "16765910331a9f906d33bc7abffb73ab01c767726d33288d61a5f11b7866636b"
     }
   ]
 }

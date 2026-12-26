@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-010
-status: executing
+status: archived
 feature_name: AutoTodo v2.1.0 正式准入与 AutoPacs 发布路线
 author: [Antigravity]
 created_at: 2026-12-26
 updated_at: 2026-12-26
-plan_revision: 1
+plan_revision: 2
 depends_on: [PLAN-004, PLAN-005, PLAN-007, PLAN-008]
-current_step: 2
+current_step: 6
 total_steps: 6
 supersedes_spec_components: []
 new_spec_components: []
@@ -18,24 +18,24 @@ touched_goals: []
 
 ## 0. 变更摘要
 
-按用户授权启动 `auto-todo` **2.1.0**（Commercial GA）AutoPacs 官方准入路径（参考 [PLAN-007 AutoExplorer 首次发行](archived/007-auto-explorer-release.md) 与 [PLAN-009 Auto Store 上架](009-auto-store-release.md)）。本机已完成：
+按用户授权启动 `auto-todo` **2.1.0**（Commercial GA）AutoPacs 官方准入路径（参考 [PLAN-007 AutoExplorer 首次发行](007-auto-explorer-release.md) 与 [PLAN-009 Auto Store 上架](../009-auto-store-release.md)）。本机已完成：
 
 1. `auto-todo` v2.1.0 全量交付与双端验收（后端 API 6/6、Linux 原生桌面 ACE 7/7、真实浏览器全 6 视图实测 0 报错、`autoui-style` 审计全绿），已推送至 `main` `ba822f9ab626359a4642eb4db16ee4ab725a2ac1`（核心功能标签 `v2.1.0` 位于 `b3b71f8`）；
-2. `auto-todo/pac.at` 补齐符合 [Atom 包元数据规范](../specs/software/atom-package-metadata.md) 的 `pacs` 块（`id: "auto-todo"`、`category: "productivity"`、`icon: "list-checks"`、`release_notes` 与 `keywords`）；
+2. `auto-todo/pac.at` 补齐符合 [Atom 包元数据规范](../../specs/software/atom-package-metadata.md) 的 `pacs` 块（`id: "auto-todo"`、`category: "productivity"`、`icon: "list-checks"`、`release_notes` 与 `keywords`）；
 3. `auto-pacs` 完成官方目录登记与仓库核准：
-   - [catalog/products.at](../../catalog/products.at) 新增 `product "auto-todo"`；
-   - [catalog/products.json](../../catalog/products.json) 同步登记 `auto-todo`（`user-zip`）；
-   - [catalog/approved-repositories.json](../../catalog/approved-repositories.json) 核准 `https://github.com/auto-stack/auto-todo`；
-   - [catalog/icons/auto-todo.svg](../../catalog/icons/auto-todo.svg) 随附统一 24×24 矢量图标；
-   - [test/atom-metadata.test.mjs](../../test/atom-metadata.test.mjs) 新增 `auto-todo` 真仓 `pac.at` 校验用例。
+   - [catalog/products.at](../../../catalog/products.at) 新增 `product "auto-todo"`；
+   - [catalog/products.json](../../../catalog/products.json) 同步登记 `auto-todo`（`user-zip`）；
+   - [catalog/approved-repositories.json](../../../catalog/approved-repositories.json) 核准 `https://github.com/auto-stack/auto-todo`；
+   - [catalog/icons/auto-todo.svg](../../../catalog/icons/auto-todo.svg) 随附统一 24×24 矢量图标；
+   - [test/atom-metadata.test.mjs](../../../test/atom-metadata.test.mjs) 新增 `auto-todo` 真仓 `pac.at` 校验用例。
 
-**当前未改动** `catalog/stable-candidate.json`、`catalog/stable-trust.json`、`catalog/official-public-key.pem` 及线上 `pacs.auto-lang.cn`（须待独立便携运行包上传至 GitHub Release 且由签名密钥持有者正式签发后并入）。
+**最终交付**：随后按 [PLAN-011](011-windows-spark-dual-platform-release-orchestration.md) 走 Windows-Spark 双端齐发编排，以 **`2.1.1`**（源码提交 `3819d8f02faee5e63738294f0520ca97c04d2324`）正式发布 `linux/aarch64` 与 `windows/x86_64` 双端制品，并入线上 `stable` **`sequence: 5`**。
 
 ## 1. 冻结版本与制品身份
 
-- **官方仓库**：`https://github.com/auto-stack/auto-todo`（已加入 [approved-repositories.json](../../catalog/approved-repositories.json)）
-- **版本**：`2.1.0`（Commercial GA）
-- **源码提交（含 `pacs` 元数据）**：`ba822f9ab626359a4642eb4db16ee4ab725a2ac1`（功能冻结标签 `v2.1.0` 为 `b3b71f8`）
+- **官方仓库**：`https://github.com/auto-stack/auto-todo`（已加入 [approved-repositories.json](../../../catalog/approved-repositories.json)）
+- **准入基线版本**：`2.1.0`（Commercial GA，提交 `ba822f9ab626359a4642eb4db16ee4ab725a2ac1`，标签 `v2.1.0` 为 `b3b71f8`）
+- **正式上线版本**：`2.1.1`（双端齐发，提交 `3819d8f02faee5e63738294f0520ca97c04d2324`，GitHub Release [`v2.1.1`](https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1)，`releaseId: 498497799`，共 8 个附件）
 - **包身份与分类**：`id = "auto-todo"`、`title = "AutoTodo"`、`title_zh = "AutoTodo · 专业事务与项目"`、`category = "productivity"`、`icon = "list-checks"`、`delivery = "user-zip"`
 - **发布说明（`release_notes`）**：`AutoTodo v2.1.0 Commercial GA：六视图专业工作台、系统级日历双向集成、软删除回收站与一键撤销恢复、实时番茄倒计时、空库场景模板、全局快捷键与多行备注`
 
@@ -109,9 +109,14 @@ auto-todo --self-check
 auto-todo
 ```
 
-## 4. 退出与归档条件
+## 4. 退出与归档结果（2026-12-26 已闭合）
 
-1. `auto-stack/auto-todo` GitHub Release 已上传已复核的目标平台 ZIP、`.sha256` 与 `.filemap.json`；
-2. 公开 `https://pacs.auto-lang.cn/v1/stable/index.json` 已包含 `auto-todo@2.1.0` 且 `publish-index.mjs verify` 全绿；
-3. 真实用户端通过 `auto install auto-todo` 完成独立安装、启动、创建/重启持久化验收；
-4. 补写交付报告 `docs/reports/011-auto-todo-release.md`，将本计划归档至 `docs/plans/archived/` 并回写路线。
+1. `auto-stack/auto-todo` GitHub Release [`v2.1.1`](https://github.com/auto-stack/auto-todo/releases/tag/v2.1.1)（`releaseId: 498497799`）已上传双端完整 8 附件（源码提交 `3819d8f02faee5e63738294f0520ca97c04d2324`）：
+   - **`linux/aarch64`**：`auto-todo-2.1.1-linux-aarch64-3819d8f02fae.zip`，`8,723,047 B`，SHA-256 `64f937c05e7c94405119d0dcac1f6b2a6ab626a754226985ddcf57be3ba55e21`
+   - **`windows/x86_64`**：`auto-todo-2.1.1-windows-x86_64-3819d8f02fae.zip`，`8,444,824 B`，SHA-256 `7fab8c1434dfe2ca486ed3a8154df6d995bbe72a0856b8a108b16a52139d40b2`
+2. 公开 `https://pacs.auto-lang.cn/v1/stable/index.json` 已更新至 **`sequence: 5`**（`key_id: official-20261223`，`expires_at: 2027-01-22T06:30:00Z`，`payload_sha256: d5f45304199cf04c77836ef7c5329b39918c1c869488fa60c1840234d137f9f9`），`publish-index.mjs verify` 全 6 个资产匿名回读验签退出码 `0`；
+3. 官网已原子切站至 `5887616bc73cf33bfec7fb2c7b480137e90fbd1e34611b962961a2996011270e`（`verified_files: 18`），`AutoTodo` 展示 `Windows x64 · Linux arm64`；
+4. 真实用户端 `auto install` 隔离安装与 `--self-check` 双端通过：
+   - **Windows**：`plan_81b9fbc36164ae601a7069111d8c7070` → `state: "succeeded"` → `AUTOTODO_SELF_CHECK_OK version=2.1.1`
+   - **Spark（Linux arm64）**：`plan_8525bc4f74ecb35cf8b860c5a74e43ec` → `state: "succeeded"` → `AUTOTODO_SELF_CHECK_OK version=2.1.1`
+5. 本计划与 [PLAN-011](011-windows-spark-dual-platform-release-orchestration.md) 合并收口归档至 `docs/plans/archived/`，并回写路线图。
