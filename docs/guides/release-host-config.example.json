@@ -1,0 +1,35 @@
+{
+  "spark_ssh_host": "spark",
+  "spark_autostack_root": "/home/zpm/autostack",
+  "spark_prep_dir": "/home/zpm/autostack/plan-artifacts/payload-prep",
+  "spark_release_out_root": "/home/zpm/autostack/release-out",
+  "spark_worktree_root": "/home/zpm/autostack/release-work",
+  "windows_autostack_root": "D:/autostack",
+  "windows_prep_dir": "D:/autostack/plan-artifacts/payload-prep",
+  "windows_staging_root": "D:/autostack/release-staging",
+  "windows_worktree_root": "D:/autostack/release-worktrees",
+  "key_id": "official-20261223",
+  "private_key_path": "D:/autostack/keys/auto-pacs-stable-private-key.pem",
+  "public_key_path": "D:/autostack/auto-pacs/catalog/official-public-key.pem",
+  "default_platforms": ["linux-aarch64", "windows-x86_64"],
+  "platforms": {
+    "linux-aarch64": {
+      "os": "linux",
+      "arch": "aarch64",
+      "mode": "ssh",
+      "ssh_host": "spark",
+      "autostack_root": "/home/zpm/autostack",
+      "prep_dir": "/home/zpm/autostack/plan-artifacts/payload-prep",
+      "release_out_root": "/home/zpm/autostack/release-out",
+      "worktree_root": "/home/zpm/autostack/release-work"
+    },
+    "windows-x86_64": {
+      "os": "windows",
+      "arch": "x86_64",
+      "mode": "local",
+      "autostack_root": "D:/autostack",
+      "prep_dir": "D:/autostack/plan-artifacts/payload-prep",
+      "worktree_root": "D:/autostack/release-worktrees"
+    }
+  }
+}
