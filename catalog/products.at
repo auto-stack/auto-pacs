@@ -72,3 +72,15 @@ product "auto-store" {
     icon_file: "catalog/icons/auto-store.svg"
     keywords: ["store", "install", "商店", "软件中心"]
 }
+
+product "auto-todo" {
+    title: "AutoTodo"
+    title_zh: "AutoTodo · 专业事务与项目"
+    summary: "Professional task, project, and system-calendar workbench"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-todo"
+    category: "productivity"
+    icon: "list-checks"
+    icon_file: "catalog/icons/auto-todo.svg"
+    keywords: ["todo", "tasks", "kanban", "calendar", "project", "待办", "项目管理"]
+}
