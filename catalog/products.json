@@ -6,6 +6,7 @@
     { "id": "auto-explorer", "title": "AutoExplorer", "delivery": "user-zip" },
     { "id": "auto-jade", "title": "AutoJade", "delivery": "user-zip" },
     { "id": "auto-input", "title": "AutoInput", "delivery": "system-installer" },
-    { "id": "auto-store", "title": "Auto Store", "delivery": "user-zip" }
+    { "id": "auto-store", "title": "Auto Store", "delivery": "user-zip" },
+    { "id": "ash", "title": "AutoShell", "delivery": "user-zip" }
   ]
 }
