@@ -380,7 +380,7 @@ try {
                                 Push-Location $wtDir
                                 try {
                                     if (Test-Path -LiteralPath $buildInputsMjs) {
-                                        $buildInputsArgs = @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root)
+                                        $buildInputsArgs = @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root, "--skip-backend")
                                         if ($env:CARGO_TARGET_DIR -and (Test-Path -LiteralPath (Join-Path $wtDir "launcher/Cargo.toml"))) {
                                             $savedTarget = $env:CARGO_TARGET_DIR
                                             $env:CARGO_TARGET_DIR = $null
@@ -391,7 +391,22 @@ try {
                                             }
                                             $buildInputsArgs += "--skip-launcher"
                                         }
-                                        Invoke-Checked node $buildInputsArgs "build-portable-inputs.mjs failed"
+                                        Invoke-Checked node $buildInputsArgs "build-portable-inputs.mjs (gen/vue) failed"
+                                        $genCargoToml = Join-Path $wtDir "rust-workspace/Cargo.toml"
+                                        if (Test-Path -LiteralPath $genCargoToml) {
+                                            $winRootFwd = (Normalize-PathSlashes $cfg.windows_autostack_root).TrimEnd("/")
+                                            $origToml = [System.IO.File]::ReadAllText($genCargoToml)
+                                            $fixedToml = [Regex]::Replace($origToml, 'path\s*=\s*"[^"]*?[\\/]\.wt[\\/][^\\/]+[\\/](auto-[^"]+)"', {
+                                                param($m)
+                                                $relRest = Normalize-PathSlashes $m.Groups[1].Value
+                                                return "path = `"$winRootFwd/$relRest`""
+                                            })
+                                            if ($fixedToml -ne $origToml) {
+                                                [System.IO.File]::WriteAllText($genCargoToml, $fixedToml, [System.Text.UTF8Encoding]::new($false))
+                                                Write-Host "  Normalized .wt/<group>/auto-* dependency paths in rust-workspace/Cargo.toml -> $winRootFwd"
+                                            }
+                                        }
+                                        Invoke-Checked node @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root, "--skip-gen", "--skip-launcher", "--skip-vue") "build-portable-inputs.mjs (backend) failed"
                                     }
                                     Invoke-Checked node @($pkgPortableMjs, "--output-dir", $platDir, "--commit", $expectedCommit, "--tag", $Tag, "--os", $plat.os, "--arch", $plat.arch, "--packager", $winPackager, "--pacs-root", $pacsRoot) "package-portable.mjs failed"
                                 } finally {
@@ -524,7 +539,15 @@ try {
         } else {
             $pubArgs += "-BuildWebsite"
         }
-        Invoke-Checked pwsh $pubArgs "publish-from-release.ps1 failed"
+        $prevPhase5AutoUiTool = $env:AUTO_UI_TOOL_BIN
+        if ($cfg.PSObject.Properties["windows_auto_ui_tool"] -and $cfg.windows_auto_ui_tool) {
+            $env:AUTO_UI_TOOL_BIN = $cfg.windows_auto_ui_tool
+        }
+        try {
+            Invoke-Checked pwsh $pubArgs "publish-from-release.ps1 failed"
+        } finally {
+            $env:AUTO_UI_TOOL_BIN = $prevPhase5AutoUiTool
+        }
 
         $signedIndexPath = Join-Path $publishScratch "signed-index.json"
         if (Test-Path -LiteralPath $signedIndexPath) {
