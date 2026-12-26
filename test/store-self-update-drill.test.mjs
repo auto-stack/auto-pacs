@@ -28,6 +28,8 @@ const productsAtPath = join(repoRoot, "catalog", "products.at");
 const prodApprovalsPath = join(repoRoot, "catalog", "approved-repositories.json");
 const coreBin = resolve(workspaceRoot, "auto-man", "target", "debug", "auto");
 const realBridgeElf = resolve(workspaceRoot, "auto-store", "bridge", "target", "debug", "auto-store-bridge");
+const realLauncherElf = resolve(workspaceRoot, "auto-store", "bridge", "target", "debug", "auto-store");
+const realThemesAt = resolve(workspaceRoot, "auto-store", "vendor", "themes", "themes.at");
 const explorerPacAt = resolve(workspaceRoot, "auto-explorer", "pac.at");
 const hostArch = process.arch === "arm64" ? "aarch64" : process.arch === "x64" ? "x86_64" : process.arch;
 const KEY_ID = "self-update-drill-20261226";
@@ -45,6 +47,7 @@ function requireTools() {
   }
   if (!existsSync(coreBin)) throw new Error(`missing real auto CLI binary: ${coreBin}`);
   if (!existsSync(realBridgeElf)) throw new Error(`missing real auto-store-bridge ELF: ${realBridgeElf}`);
+  if (!existsSync(realLauncherElf)) throw new Error(`missing real auto-store launcher ELF: ${realLauncherElf}`);
   return { packagerExe, indexerExe };
 }
 
@@ -199,6 +202,7 @@ test("multi-app dual-platform release & live AutoStore self-update while running
     version: "0.1.0",
     arch: hostArch,
     bridge: realBridgeElf,
+    launcher: realLauncherElf,
     products: productsAtPath,
     approvals: drillApprovalsPath,
     packager: packagerExe,
@@ -212,6 +216,7 @@ test("multi-app dual-platform release & live AutoStore self-update while running
     version: "0.1.1",
     arch: hostArch,
     bridge: realBridgeElf,
+    launcher: realLauncherElf,
     patchFromDir: storeOutV1,
     products: productsAtPath,
     approvals: drillApprovalsPath,
@@ -389,10 +394,19 @@ test("multi-app dual-platform release & live AutoStore self-update while running
   const stdoutTail = taskU.outcome?.stdout_tail ?? "";
   ok(stdoutTail.includes("saved 99."), `expected saved 99.x% in stdout_tail: ${stdoutTail}`);
 
-  // Verify real 7.5 MiB ELF was locally reused (non-symlink) inside v0.1.1.
-  const reusedElf = join(sandbox.dataHome, "auto", "apps", "auto-store", "versions", "0.1.1", "auto-store-bridge");
-  equal(lstatSync(reusedElf).isSymbolicLink(), false);
-  equal(sha256(readFileSync(reusedElf)), sha256(readFileSync(realBridgeElf)));
+  // Verify both native ELFs and vendor/themes/themes.at were locally reused (non-symlink) inside v0.1.1.
+  const v2Dir = join(sandbox.dataHome, "auto", "apps", "auto-store", "versions", "0.1.1");
+  const reusedElf = join(v2Dir, "auto-store-bridge");
+  const reusedLauncher = join(v2Dir, "auto-store");
+  const reusedThemes = join(v2Dir, "vendor", "themes", "themes.at");
+  for (const [reused, orig] of [
+    [reusedElf, realBridgeElf],
+    [reusedLauncher, realLauncherElf],
+    [reusedThemes, realThemesAt],
+  ]) {
+    equal(lstatSync(reused).isSymbolicLink(), false);
+    equal(sha256(readFileSync(reused)), sha256(readFileSync(orig)));
+  }
 
   // Restarting auto-store now launches v0.1.1; .desktop tracks v0.1.1; auto-explorer stays intact.
   equal((await runSimple(storeLauncher, ["--version"], sandbox.outsideCwd)).stdout.trim(), "0.1.1");
@@ -411,6 +425,7 @@ test("multi-app dual-platform release & live AutoStore self-update while running
 
   const metrics = {
     target: `linux/${hostArch}`,
+    launcher_elf_bytes: readFileSync(realLauncherElf).byteLength,
     bridge_elf_bytes: readFileSync(realBridgeElf).byteLength,
     store_v1_zip_bytes: storePkg1.bytes,
     store_v2_zip_bytes: storePkg2.bytes,

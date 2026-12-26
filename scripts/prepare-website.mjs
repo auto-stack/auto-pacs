@@ -30,7 +30,7 @@ export const RECONCILED_ARTIFACT_FIELDS = [
   "runtime_requirements",
 ];
 
-export const OPTIONAL_RECONCILED_FIELDS = ["title_zh", "icon", "category", "keywords"];
+export const OPTIONAL_RECONCILED_FIELDS = ["title_zh", "icon", "category", "keywords", "release_notes"];
 
 const packageIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 const targetOrder = ["windows\u0000x86_64", "linux\u0000x86_64", "linux\u0000aarch64"];
@@ -329,6 +329,7 @@ function buildProducts(artifacts, productMetaMap = loadDefaultProductsMap()) {
         bytes: entry.artifact.bytes,
         sha256: entry.artifact.sha256,
         source_commit: entry.artifact.source_commit,
+        release_notes: entry.artifact.release_notes ?? "",
         runtime_requirements: entry.artifact.runtime_requirements,
       }));
       return {
@@ -339,6 +340,7 @@ function buildProducts(artifacts, productMetaMap = loadDefaultProductsMap()) {
         icon: artifact.icon ?? catalogMeta?.icon ?? "app-window",
         category: artifact.category ?? catalogMeta?.category ?? "",
         keywords: artifact.keywords ?? catalogMeta?.keywords ?? [],
+        release_notes: artifact.release_notes ?? "",
         version: artifact.version,
         os: artifact.os,
         arch: artifact.arch,

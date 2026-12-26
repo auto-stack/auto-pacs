@@ -702,3 +702,36 @@ test("V-04 compose preserves preview bytes and never overwrites a usable catalog
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("optional release_notes field reconciles strictly and propagates to products and targets", () => {
+  const candidate = fixtureCandidate({ count: 2 });
+  const targetArt = candidate.artifacts[0];
+  targetArt.release_notes = "新增增量更新与回滚能力";
+  const raw = signCandidate(candidate);
+  const verified = verifyAndReconcileIndex(raw, anchorsFor(candidate));
+
+  const product = verified.products.find((p) => p.id === targetArt.id);
+  ok(product);
+  const matchingTarget = product.targets.find(
+    (t) => t.os === targetArt.os && t.arch === targetArt.arch && t.version === targetArt.version,
+  );
+  ok(matchingTarget);
+  equal(matchingTarget.release_notes, "新增增量更新与回滚能力");
+  if (product.version === targetArt.version && product.os === targetArt.os && product.arch === targetArt.arch) {
+    equal(product.release_notes, "新增增量更新与回滚能力");
+  }
+
+  const mismatched = structuredClone(candidate);
+  mismatched.artifacts[0].release_notes = "篡改后的更新日志";
+  throws(
+    () => verifyAndReconcileIndex(raw, anchorsFor(mismatched)),
+    /field "release_notes" does not match release candidate/u,
+  );
+
+  const missing = structuredClone(candidate);
+  delete missing.artifacts[0].release_notes;
+  throws(
+    () => verifyAndReconcileIndex(raw, anchorsFor(missing)),
+    /optional field "release_notes" is missing from release candidate/u,
+  );
+});
