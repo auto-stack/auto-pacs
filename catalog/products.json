@@ -8,6 +8,7 @@
     { "id": "auto-input", "title": "AutoInput", "delivery": "system-installer" },
     { "id": "auto-store", "title": "Auto Store", "delivery": "user-zip" },
     { "id": "auto-todo", "title": "AutoTodo", "delivery": "user-zip" },
-    { "id": "ash", "title": "AutoShell", "delivery": "user-zip" }
+    { "id": "ash", "title": "AutoShell", "delivery": "user-zip" },
+    { "id": "auto-reader", "title": "AutoReader", "delivery": "user-zip" }
   ]
 }

@@ -4,5 +4,6 @@
   "auto-explorer": "https://github.com/auto-stack/auto-explorer",
   "auto-store": "https://github.com/auto-stack/auto-store",
   "auto-todo": "https://github.com/auto-stack/auto-todo",
-  "ash": "https://github.com/auto-stack/auto-shell"
+  "ash": "https://github.com/auto-stack/auto-shell",
+  "auto-reader": "https://github.com/auto-stack/auto-reader"
 }
