@@ -184,15 +184,16 @@ test("V-01 frozen official single-product snapshot still yields exactly AutoScap
   }
 });
 
-test("current official seq3 candidate reconciles AutoExplorer, AutoEdit and AutoScape", () => {
+test("current official seq4 candidate reconciles ash, AutoExplorer, AutoEdit and AutoScape", () => {
   const raw = signCandidate(officialCandidate);
   const verified = verifyAndReconcileIndex(raw, anchorsFor(officialCandidate));
-  equal(verified.index.sequence, 3);
-  equal(verified.artifacts.length, 3);
-  equal(verified.products.length, 3);
+  equal(verified.index.sequence, 4);
+  equal(verified.artifacts.length, 4);
+  equal(verified.products.length, 4);
   equal(verified.products.find((product) => product.id === "auto-edit")?.version, "0.5.1");
   equal(verified.products.find((product) => product.id === "auto-explorer")?.version, "0.1.0");
   equal(verified.products.find((product) => product.id === "auto-scape")?.version, "0.1.0");
+  equal(verified.products.find((product) => product.id === "ash")?.version, "0.5.2");
 });
 
 test("V-01 semver ordering follows Rust semver including prerelease and build metadata", () => {
