@@ -54,71 +54,58 @@ touched_goals: []
 
 > 当前主机不具备生产签名私钥 `official-20261223`，未安装 `gh` CLI，且 `auto-todo` 尚需对应目标平台（Windows x64 / Linux x64 / Linux arm64）的独立便携启动器封装。以下 4 步由拥有对应构建/发布权限的发布者按顺序执行：
 
-### 步骤 A · 构建独立便携运行目录并组包
+### 步骤 A · 各平台构建便携包并上传至同一 GitHub Release（零私钥）
 
-在目标平台检出 `auto-todo` 冻结提交（`ba822f9ab626359a4642eb4db16ee4ab725a2ac1`，建议补打对应 release tag 如 `v2.1.0` 或 `v2.1.1`），生成不依赖源码树与开发环境的独立运行目录（含便携入口可执行文件、合并后端、`vendor/themes`、`vendor/stylekit`、`vendor/calendarfp`、`pac.at`），并调用公共打包器组包与只读复核：
+在目标平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）检出 `auto-todo` 冻结提交，构建独立便携启动器（`launcher/`）与后端、Vue 静态产物，并调用统一打包脚本 `scripts/package-portable.mjs`（自动生成 `.zip` / `.zip.sha256` / `.zip.filemap.json` / `<zip>.artifact.json` 四件套并执行 `--verify-only`）：
 
 ```bash
-# Linux x86_64 / aarch64
-bun scripts/package-payload.mjs \
-  --input-dir "$INPUT_DIR" \
-  --pac ../auto-todo/pac.at \
-  --output-dir "$OUT_DIR" \
-  --emit-filemap \
-  --os linux --arch aarch64 \
-  --commit ba822f9ab626359a4642eb4db16ee4ab725a2ac1 \
-  --tag v2.1.0 \
-  --entrypoint auto-todo \
-  --products catalog/products.at \
-  --approvals catalog/approved-repositories.json \
-  --packager "$PACS_PACKAGER"
+# 1. 构建便携启动器、后端与静态前端
+cargo build --release --manifest-path launcher/Cargo.toml
+(cd gen/front/vue && pnpm exec vite build)
 
-bun scripts/package-payload.mjs --verify-only \
-  --pac ../auto-todo/pac.at \
-  --output-dir "$OUT_DIR" \
-  --os linux --arch aarch64 \
-  --commit ba822f9ab626359a4642eb4db16ee4ab725a2ac1 \
-  --tag v2.1.0 \
-  --entrypoint auto-todo \
-  --products catalog/products.at \
-  --approvals catalog/approved-repositories.json \
-  --packager "$PACS_PACKAGER"
+# 2. 打包并独立复核（自动输出 4 个平台唯一上传件）
+PACS_PACKAGER="$PACS_PACKAGER" bun scripts/package-portable.mjs \
+  --output-dir dist/v2.1.0-linux-aarch64 \
+  --commit "$(git rev-parse HEAD)" \
+  --tag v2.1.0
+
+# 3. 解包自检（零源码、零 Node 独立启动验证）
+# ./payload/auto-todo --self-check   # 预期输出 AUTOTODO_SELF_CHECK_OK
 ```
 
-*(Windows x64 同步使用 `scripts/package-windows.ps1` 并执行隔离根冷装与重启持久化验收。)*
-
-### 步骤 B · 上传冻结制品至 GitHub Release
-
-将验证通过的原始 `.zip`、`.zip.sha256` 与 `.zip.filemap.json` 上传至 `auto-stack/auto-todo` 对应 Release（勿修改文件名与字节）：
+将各平台生成的四件套上传至同一个 GitHub Release（`v2.1.0`，无需私钥）：
 
 ```bash
-gh release create v2.1.0 \
-  "$OUT_DIR"/auto-todo-2.1.0-*.zip \
-  "$OUT_DIR"/auto-todo-2.1.0-*.zip.sha256 \
-  "$OUT_DIR"/auto-todo-2.1.0-*.zip.filemap.json \
-  --repo auto-stack/auto-todo \
-  --title "AutoTodo v2.1.0 Commercial GA" \
-  --notes "AutoTodo v2.1.0 Commercial GA：六视图专业工作台、系统级日历双向集成、软删除回收站与一键撤销恢复、实时番茄倒计时、空库场景模板、全局快捷键与多行备注"
+gh release upload v2.1.0 \
+  dist/v2.1.0-*/auto-todo-2.1.0-*.zip \
+  dist/v2.1.0-*/auto-todo-2.1.0-*.zip.sha256 \
+  dist/v2.1.0-*/auto-todo-2.1.0-*.zip.filemap.json \
+  dist/v2.1.0-*/auto-todo-2.1.0-*.zip.artifact.json \
+  --repo auto-stack/auto-todo
 ```
 
-### 步骤 C · 合并 `catalog/stable-candidate.json` 与正式签发
+### 步骤 B · Windows 签名机一键汇总、校验、签发与部署（Plan A）
 
-1. 读取当前线上最新已验签 `https://pacs.auto-lang.cn/v1/stable/index.json`（保留既有全部历史制品逐字段不变）；
-2. 将 `sequence` 递增 +1，并把 `artifact.json` 记录追加至 `catalog/stable-candidate.json`；
-3. 在持有 `official-20261223` 私钥的受权环境执行 `scripts/publish-index.mjs publish`（自动匿名回读每个 GitHub Release 附件校验长度与 SHA-256）。
+在持有 `D:\autostack\keys\official-20261223.pem` 的 Windows 发布机运行单条汇总命令（自动从 GitHub Release 拉取所有平台的 `*.artifact.json`、合并至线上最新基线 `sequence + 1`、匿名回读校验全部 ZIP 字节与 SHA-256、Ed25519 签发、构建官网并原子部署）：
 
-### 步骤 D · 构建官网、原子部署与公开安装验证
+```powershell
+# 1. 先做只读预演确认多平台集合与 sequence 递增
+pwsh -NoProfile -File scripts/publish-from-release.ps1 `
+  -Product auto-todo -Tag v2.1.0 -DryRun
+
+# 2. 正式签发、更新 catalog/stable-candidate.json、部署官网并公开回读验签
+pwsh -NoProfile -File scripts/publish-from-release.ps1 `
+  -Product auto-todo -Tag v2.1.0 `
+  -Indexer D:\autostack\plan-artifacts\payload-prep\build-indexer\pacs-indexer.exe `
+  -PrivateKey D:\autostack\keys\official-20261223.pem `
+  -UpdateCatalogCandidate -Deploy
+```
+
+### 步骤 C · 真实用户端安装与自检验收
 
 ```bash
-# 1. 构建并部署官网目录（scripts/build-website.ps1 + scripts/deploy-website.ps1）
-# 2. 公开回读校验
-node scripts/publish-index.mjs verify \
-  --url https://pacs.auto-lang.cn/v1/stable/index.json \
-  --key-id official-20261223 \
-  --public-key catalog/official-public-key.pem
-
-# 3. 真实用户端安装与启动验收
 auto install auto-todo
+auto-todo --self-check
 auto-todo
 ```
 
