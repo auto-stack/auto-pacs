@@ -618,6 +618,17 @@ pub fn build_plan(metaText Str, prodText Str, apprText Str) Str {
         let qcat = json_str(cat)
         extraJson = extraJson + `,"category":${qcat}`
     }
+    if meta.has_key("release_notes".to(Str)) {
+        let rn = req_str(meta, "release_notes".to(Str))
+        if trim(rn.clone()).len() == 0 {
+            fail("release_notes must not be empty")
+        }
+        if rn.len_bytes() > 2000 {
+            fail("release_notes exceeds 2000 bytes")
+        }
+        let qrn = json_str(rn)
+        extraJson = extraJson + `,"release_notes":${qrn}`
+    }
     if meta.has_key("keywords".to(Str)) {
         let kws = req_arr(meta, "keywords".to(Str))
         var kwJson = ""
@@ -872,6 +883,10 @@ pub fn build_record(planText Str, statsText Str) Str {
         let qcat = json_str(req_str(plan, "category".to(Str)))
         extraJson = extraJson + `,"category":${qcat}`
     }
+    if plan.has_key("release_notes".to(Str)) {
+        let qrn = json_str(req_str(plan, "release_notes".to(Str)))
+        extraJson = extraJson + `,"release_notes":${qrn}`
+    }
     if plan.has_key("keywords".to(Str)) {
         let kwRaw = req_arr(plan, "keywords".to(Str)).to_json()
         extraJson = extraJson + `,"keywords":${kwRaw}`
@@ -967,6 +982,9 @@ pub fn check_outer(metaText Str, prodText Str, apprText Str, artText Str) Str {
     }
     if exp.has_key("category".to(Str)) || art.has_key("category".to(Str)) {
         check_eq_field(exp, art, "category".to(Str))
+    }
+    if exp.has_key("release_notes".to(Str)) || art.has_key("release_notes".to(Str)) {
+        check_eq_field(exp, art, "release_notes".to(Str))
     }
     if exp.has_key("keywords".to(Str)) || art.has_key("keywords".to(Str)) {
         let expKw = req_arr(exp, "keywords".to(Str))

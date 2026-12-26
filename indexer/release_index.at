@@ -93,6 +93,13 @@ fn validate_release(record JsonValue, approved JsonValue) Str {
     if record.has_key("category") {
         require_text(record.get_str("category"), "category")
     }
+    if record.has_key("release_notes") {
+        let rn = record.get_str("release_notes")
+        require_text(rn, "release_notes")
+        if rn.len_bytes() > 2000 {
+            fail(`release_notes exceeds 2000 bytes for ${id}`)
+        }
+    }
     if record.has_key("keywords") {
         let keywords = record.get("keywords") ?? parse_strict("null")
         if !keywords.is_array() {

@@ -87,6 +87,7 @@ test("end-to-end packaging from pac.at + products.at flows icon/title_zh/categor
     commit: "c".repeat(40),
     tag: "v0.1.0",
     entrypoint: "auto-explorer",
+    releaseNotes: "支持双栏文件浏览与快捷键操作",
     products: productsAtPath,
     approvals: approvalsPath,
     packager: packagerExe,
@@ -99,6 +100,7 @@ test("end-to-end packaging from pac.at + products.at flows icon/title_zh/categor
     commit: "c".repeat(40),
     tag: "v0.1.0",
     entrypoint: "auto-explorer",
+    releaseNotes: "支持双栏文件浏览与快捷键操作",
     products: productsAtPath,
     approvals: approvalsPath,
     packager: packagerExe,
@@ -110,6 +112,7 @@ test("end-to-end packaging from pac.at + products.at flows icon/title_zh/categor
   equal(artifact.icon, "folder");
   equal(artifact.title_zh, "文件管理器");
   equal(artifact.category, "system");
+  equal(artifact.release_notes, "支持双栏文件浏览与快捷键操作");
   deepEqual(artifact.keywords, ["files", "explorer", "文件管理器"]);
 
   const zipBytes = readFileSync(join(outDir, pkg.zip));

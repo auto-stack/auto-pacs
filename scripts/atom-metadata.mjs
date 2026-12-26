@@ -279,9 +279,18 @@ export function loadAppPacAtom(pacPath, overrides = {}) {
   const repository_url = overrides.repository_url ?? pacsBlock.repository;
   const icon = pacsBlock.icon ?? top.icon;
   const category = pacsBlock.category ?? top.category;
+  const release_notes = overrides.release_notes ?? pacsBlock.release_notes ?? top.release_notes;
   const keywords = validateKeywords(pacsBlock.keywords, `pac.at ${id} keywords`);
   if (icon !== undefined) validateSlug(icon, `pac.at ${id} icon`);
   if (category !== undefined) validateSlug(category, `pac.at ${id} category`);
+  if (release_notes !== undefined) {
+    if (typeof release_notes !== "string" || release_notes.trim().length === 0) {
+      throw new Error(`pac.at ${id} release_notes must be a non-empty string`);
+    }
+    if (Buffer.byteLength(release_notes, "utf8") > 2000) {
+      throw new Error(`pac.at ${id} release_notes exceeds 2000 bytes`);
+    }
+  }
 
   const meta = {
     id,
@@ -298,6 +307,7 @@ export function loadAppPacAtom(pacPath, overrides = {}) {
     ...(typeof title_zh === "string" && title_zh.trim().length > 0 ? { title_zh } : {}),
     ...(typeof icon === "string" ? { icon } : {}),
     ...(typeof category === "string" ? { category } : {}),
+    ...(typeof release_notes === "string" ? { release_notes } : {}),
     ...(keywords && keywords.length > 0 ? { keywords } : {}),
   };
   return meta;

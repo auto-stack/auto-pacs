@@ -568,6 +568,7 @@ export function verifyPayload({
   tag,
   entrypoint,
   repository,
+  releaseNotes,
   outputDir,
   emitFilemap = false,
   products = join(repoRoot, "catalog", "products.json"),
@@ -584,7 +585,7 @@ export function verifyPayload({
   const approvalsFull = resolve(approvals);
   const outputFull = resolve(outputDir);
   const metaText = pac
-    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository }))
+    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository, ...(releaseNotes !== undefined ? { release_notes: releaseNotes } : {}) }))
     : readFileSync(resolve(metadata), "utf8");
   const prodText = productsFull.endsWith(".at")
     ? JSON.stringify(loadProductsAtom(productsFull).v1Products)
@@ -617,6 +618,7 @@ export function packagePayload({
   tag,
   entrypoint,
   repository,
+  releaseNotes,
   outputDir,
   emitFilemap = false,
   patchFromDir,
@@ -658,7 +660,7 @@ export function packagePayload({
   }
 
   const metaText = pac
-    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository }))
+    ? JSON.stringify(loadAppPacAtom(pac, { os, arch, source_commit: commit, tag, entrypoint, repository_url: repository, ...(releaseNotes !== undefined ? { release_notes: releaseNotes } : {}) }))
     : readFileSync(metadataSourceFull, "utf8");
 
   const inputFiles = enumerateInputFiles(inputFull);
@@ -829,6 +831,7 @@ function main() {
       tag: { type: "string" },
       entrypoint: { type: "string" },
       repository: { type: "string" },
+      "release-notes": { type: "string" },
       "output-dir": { type: "string" },
       "emit-filemap": { type: "boolean", default: false },
       "patch-from-dir": { type: "string" },
@@ -848,6 +851,7 @@ function main() {
         tag: values.tag,
         entrypoint: values.entrypoint,
         repository: values.repository,
+        releaseNotes: values["release-notes"],
         outputDir: values["output-dir"],
         emitFilemap: values["emit-filemap"],
         products: values.products,
@@ -864,6 +868,7 @@ function main() {
         tag: values.tag,
         entrypoint: values.entrypoint,
         repository: values.repository,
+        releaseNotes: values["release-notes"],
         outputDir: values["output-dir"],
         emitFilemap: values["emit-filemap"],
         patchFromDir: values["patch-from-dir"],
