@@ -84,3 +84,15 @@ product "auto-todo" {
     icon_file: "catalog/icons/auto-todo.svg"
     keywords: ["todo", "tasks", "kanban", "calendar", "project", "待办", "项目管理"]
 }
+
+product "ash" {
+    title: "AutoShell"
+    title_zh: "AutoShell 终端"
+    summary: "Modern structured shell and AutoLang script runtime"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-shell"
+    category: "system"
+    icon: "terminal"
+    icon_file: "catalog/icons/ash.svg"
+    keywords: ["shell", "terminal", "ash", "终端", "命令行"]
+}

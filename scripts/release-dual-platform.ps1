@@ -361,21 +361,34 @@ try {
                         $pkgPortableMjs = Join-Path $wtDir "scripts/package-portable.mjs"
 
                         $env:PACS_PACKAGER = $winPackager
-                        if (Test-Path -LiteralPath $buildHookPs1) {
-                            Invoke-Checked pwsh @("-NoProfile", "-File", $buildHookPs1, "--tag", $Tag, "--commit", $expectedCommit, "--output-dir", $platDir, "--packager", $winPackager, "--pacs-root", $pacsRoot, "--os", $plat.os, "--arch", $plat.arch) "Product build-release.ps1 failed"
-                        } else {
-                            if (-not (Test-Path -LiteralPath $pkgPortableMjs)) {
-                                throw "Windows worktree missing scripts/build-release.ps1 and scripts/package-portable.mjs: $wtDir"
-                            }
-                            Push-Location $wtDir
-                            try {
-                                if (Test-Path -LiteralPath $buildInputsMjs) {
-                                    Invoke-Checked node @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root) "build-portable-inputs.mjs failed"
+                        $prevAutoUiTool = $env:AUTO_UI_TOOL_BIN
+                        $prevCargoTarget = $env:CARGO_TARGET_DIR
+                        if ($cfg.PSObject.Properties["windows_auto_ui_tool"] -and $cfg.windows_auto_ui_tool) {
+                            $env:AUTO_UI_TOOL_BIN = $cfg.windows_auto_ui_tool
+                        }
+                        if ($cfg.PSObject.Properties["windows_cargo_target_dir"] -and $cfg.windows_cargo_target_dir) {
+                            $env:CARGO_TARGET_DIR = $cfg.windows_cargo_target_dir
+                        }
+                        try {
+                            if (Test-Path -LiteralPath $buildHookPs1) {
+                                Invoke-Checked pwsh @("-NoProfile", "-File", $buildHookPs1, "--tag", $Tag, "--commit", $expectedCommit, "--output-dir", $platDir, "--packager", $winPackager, "--pacs-root", $pacsRoot, "--os", $plat.os, "--arch", $plat.arch) "Product build-release.ps1 failed"
+                            } else {
+                                if (-not (Test-Path -LiteralPath $pkgPortableMjs)) {
+                                    throw "Windows worktree missing scripts/build-release.ps1 and scripts/package-portable.mjs: $wtDir"
                                 }
-                                Invoke-Checked node @($pkgPortableMjs, "--output-dir", $platDir, "--commit", $expectedCommit, "--tag", $Tag, "--os", $plat.os, "--arch", $plat.arch, "--packager", $winPackager, "--pacs-root", $pacsRoot) "package-portable.mjs failed"
-                            } finally {
-                                Pop-Location
+                                Push-Location $wtDir
+                                try {
+                                    if (Test-Path -LiteralPath $buildInputsMjs) {
+                                        Invoke-Checked node @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root) "build-portable-inputs.mjs failed"
+                                    }
+                                    Invoke-Checked node @($pkgPortableMjs, "--output-dir", $platDir, "--commit", $expectedCommit, "--tag", $Tag, "--os", $plat.os, "--arch", $plat.arch, "--packager", $winPackager, "--pacs-root", $pacsRoot) "package-portable.mjs failed"
+                                } finally {
+                                    Pop-Location
+                                }
                             }
+                        } finally {
+                            $env:AUTO_UI_TOOL_BIN = $prevAutoUiTool
+                            $env:CARGO_TARGET_DIR = $prevCargoTarget
                         }
 
                         $verifiedRaw = & node $libPath verify-staged `

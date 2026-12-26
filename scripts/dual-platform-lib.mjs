@@ -129,6 +129,12 @@ export function loadAndValidateHostConfig(configInput, requestedPlatforms) {
     windows_prep_dir: raw.windows_prep_dir,
     windows_staging_root: raw.windows_staging_root,
     windows_worktree_root: raw.windows_worktree_root,
+    windows_auto_ui_tool: typeof raw.windows_auto_ui_tool === "string" && raw.windows_auto_ui_tool.trim()
+      ? raw.windows_auto_ui_tool.trim()
+      : null,
+    windows_cargo_target_dir: typeof raw.windows_cargo_target_dir === "string" && raw.windows_cargo_target_dir.trim()
+      ? raw.windows_cargo_target_dir.trim()
+      : null,
     spark_ssh_host: raw.spark_ssh_host ?? platformMap["linux-aarch64"]?.ssh_host ?? null,
     spark_autostack_root: raw.spark_autostack_root ?? platformMap["linux-aarch64"]?.autostack_root ?? null,
     spark_prep_dir: raw.spark_prep_dir ?? platformMap["linux-aarch64"]?.prep_dir ?? null,
