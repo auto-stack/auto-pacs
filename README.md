@@ -4,6 +4,7 @@ Auto 生态的官方软件目录与签名制品索引工程。各产品仓通过
 
 [产品登记表](catalog/products.json)已登记 AutoScape、AutoEdit、AutoExplorer、AutoJade、AutoInput、独立应用 [Auto Store](../auto-store/README.md) 和 [AutoTodo](../auto-todo/README.md)；统一的 Atom（`.at`）目录与图标资产见 [catalog/products.at](catalog/products.at) 与 [Atom 包元数据与统一图标规范](docs/specs/software/atom-package-metadata.md)。登记表用于产品身份和预定交付方式，实际可安装版本以[正式签名索引](https://pacs.auto-lang.cn/v1/stable/index.json)为准。新增产品的准入、制品和网页步骤见[多应用发行设计](docs/design/official-artifact-distribution.md#multi-app)。
 
+- [**多平台应用发布标准指南（方案 A · 所有新版本参考此文档）**](docs/guides/multi-platform-release-guide.md)
 - [分发设计](docs/design/official-artifact-distribution.md)
 - [交付路线和计划](docs/roadmaps/auto-pacs-roadmap.md)
 - [官网界面参考](docs/design/ui-reference/README.md)
