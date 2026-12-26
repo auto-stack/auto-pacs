@@ -1,145 +1,172 @@
 ---
 plan_id: PLAN-009
 status: executing
-feature_name: Auto Store v0.1.0 正式上架与 AutoPacs 四应用共存验收
+feature_name: Auto Store v0.1.1 正式上架与 AutoPacs 六应用共存验收
 author: [Antigravity]
 created_at: 2026-12-26
-updated_at: 2026-12-26
-plan_revision: 1
-depends_on: [PLAN-004, PLAN-005, PLAN-007, PLAN-008]
-current_step: 4
+updated_at: 2026-12-27
+plan_revision: 2
+depends_on: [PLAN-004, PLAN-005, PLAN-007, PLAN-008, PLAN-010, PLAN-011]
+current_step: 5
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: []
 touched_goals: []
 ---
 
-# PLAN-009 · Auto Store v0.1.0 正式上架与 AutoPacs 四应用共存验收
+# PLAN-009 · Auto Store v0.1.1 正式上架与 AutoPacs 六应用共存验收
 
 ## 0. 变更摘要
 
-按用户授权启动 `auto-store` **0.1.0** 正式上架路径（参考 [PLAN-007 AutoExplorer 首次发行](archived/007-auto-explorer-release.md)）。本机（Linux/aarch64）已完成：
+按用户确认将正式发行版本升至 **`0.1.1`**（原初始基线标签 `v0.1.0` `df654101dbe5248dc1607a284f9e1e066ad50688` 保持原样未改动），并基于当前线上 **`seq 5`**（6 份制品 / 5 个产品）完成双 Linux 平台（`linux/aarch64` + `linux/x86_64`）冻结载荷包构建与 Windows 交接准备。
 
-1. `auto-store` Release CI 修正（`.github/workflows/release.yml`）并推送至 `main` `df654101dbe5248dc1607a284f9e1e066ad50688`；
-2. 创建并推送附注标签 `v0.1.0`（tag object `1453592d4e6390b87bbb3edd9fd78d3ac18982f2`）；
-3. `catalog/approved-repositories.json` 核准 `auto-store` 官方仓库；
-4. 构建并独立复核冻结的 `linux/aarch64` 正式 PACS 载荷包与 `.filemap.json`；
-5. 完成 release 二进制解包直启验收（`packaged_launch.py`）以及 `seq3 -> seq4` 基线过渡、A2R `pacs-indexer` 与官网对账预演。
+本机（Linux/aarch64）已完成：
 
-**当前未改动** `catalog/stable-candidate.json`、`catalog/stable-trust.json`、`catalog/official-public-key.pem` 及线上 `pacs.auto-lang.cn`（必须等待 Release 附件在 GitHub 可匿名回读且由签名密钥持有者正式签发）。
+1. 将 `auto-store` 版本升至 `0.1.1`（`pac.at`、`bridge/Cargo.toml`、`bridge/Cargo.lock`、`tests/packaged_launch.py` 动态读取版本、`README.md`），通过 `cargo test`（33/33，零警告）、`cargo build` / `--release`、`x86_64-pc-windows-gnu` 交叉 `check`、`audit_autoui.py` 与 `first_install.py`（fixture 6/6、integration 5/5，V-06 在 Linux 跳过）；
+2. 提交并推送 `auto-store` `main` 至 **`1314fdb4a608d752463e0c63703707841e918023`**，创建并推送附注标签 **`v0.1.1`**（tag object **`2d2f68fb63aa831ecdeaaaefb7afe6b18d4cbcb1`**）；
+3. GitHub Actions `release.yml` 已在 `v0.1.1` 生成并挂载全部 6 个 CI 资产（`linux-aarch64` / `linux-x86_64` / `windows-x86_64` 及其 `.sha256`）；
+4. 构建并独立复核冻结的 **`linux/aarch64`**（本机 release 二进制）与 **`linux/x86_64`**（CI 官方二进制校验后组包）两套正式 PACS 载荷包与 `.filemap.json`；
+5. 完成 `linux/aarch64` release 解包直启验收（`packaged_launch.py`）以及 **`seq5 -> seq6`** 基线过渡、A2R `pacs-indexer` 与官网对账只读预演（6 产品 / 8 制品共存）；
+6. 修复 `test/release-drill.test.mjs` 对 `auto-store/pac.at` 版本写死为 `0.1.0` 的隐含假设（显式固定 `pacV1Path` 为 `0.1.0`、`pacV2Path` 为 `0.1.1`）。
+
+**当前未改动** `catalog/stable-candidate.json`、`catalog/stable-trust.json`、`catalog/official-public-key.pem` 及线上 `pacs.auto-lang.cn`（正式 Release 附件上传、Windows x64 打包/V-06 与 `official-20261223` 签发部署由 Windows 发布主机触发）。
 
 ## 1. 冻结版本与制品身份
 
 - **官方仓库**：`https://github.com/auto-stack/auto-store`（已加入 [approved-repositories.json](../../catalog/approved-repositories.json)）
-- **源码提交**：`df654101dbe5248dc1607a284f9e1e066ad50688`
-- **附注标签**：`v0.1.0`（tag object `1453592d4e6390b87bbb3edd9fd78d3ac18982f2`，已推送至 `origin`）
-- **Release 页面**：https://github.com/auto-stack/auto-store/releases/tag/v0.1.0
-- **本机冻结产物目录**（gitignored）：`/home/zpm/autostack/auto-store/dist/v0.1.0-linux-aarch64/`
+- **源码提交**：`1314fdb4a608d752463e0c63703707841e918023`
+- **附注标签**：`v0.1.1`（tag object `2d2f68fb63aa831ecdeaaaefb7afe6b18d4cbcb1`，已推送至 `origin`；初始基线标签 `v0.1.0` `df654101dbe5248dc1607a284f9e1e066ad50688` / tag object `1453592d4e6390b87bbb3edd9fd78d3ac18982f2` 保持原样）
+- **Release 页面**：https://github.com/auto-stack/auto-store/releases/tag/v0.1.1
+- **Release Notes**：内置 AutoOS 高清亮暗双色应用图标，优化顶栏、等高卡片与侧边栏底部布局；支持自动检查更新、增量差分升级、一键回滚、保数据卸载、分类筛选与实时下载进度
+
+### 1.1 `linux/aarch64` 冻结产物（gitignored）
+
+目录：`/home/zpm/autostack/auto-store/dist/v0.1.1-linux-aarch64/`
 
 | 文件 | 大小 | SHA-256 |
 |---|---:|---|
-| `auto-store-0.1.0-linux-aarch64-df654101dbe5.zip` | 522,882 B | `4529f10ec014f20b7150e12e2395bb911b9e6a5cf7d7f1a0077240cf8ef5acef` |
-| `auto-store-0.1.0-linux-aarch64-df654101dbe5.zip.filemap.json` | 2,524 B | `5bae5cec44af18f1f1c4e3016d2f93eebd1cc6dd27321f90ea838bda284dab9e` |
-| `auto-store-0.1.0-linux-aarch64-df654101dbe5.zip.sha256` | 65 B | `9e63c93f38d36936d44154db10e065d1d6c9328ed2003c850e36663378fca515` |
-| `artifact.json` | 1,203 B | `df256b1b4719a9d77a755edca39b8c3287c47325c51f2137da5be8be962368ab` |
+| `auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip` | 7,447,224 B | `d44d24fe1c3254fa489a9cfb781e33856fc6d77ff4545cb3ed81ae65821d7996` |
+| `auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip.filemap.json` | 8,996 B | `ec05b857932d3b97a183f6d98de7dd99d03872fa5dc2386ad27a2391a3700939` |
+| `auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip.sha256` | 65 B | `6e8888444df82827fdc8734360a6a64b8ebdfb7285b553d268a914deb7e928e4` |
+| `artifact.json` | 1,305 B | `ea319d70caf931ffd6018736a5d031889a6e779cb462952fc4123b206b2e1703` |
 
-内含 release 瘦身二进制：`auto-store`（**453K**）、`auto-store-bridge`（**517K**），以及 `pac.at`、`src/front/app.at`、`src/back/api.at`、`vendor/themes/` 与 `payload/resources/release-manifest.json`。
+内含本机 release 瘦身二进制：`auto-store`（**453K**）、`auto-store-bridge`（**517K**），以及 `pac.at`、`src/front/app.at`、`src/back/api.at`、`vendor/themes/`、`assets/icons/{light,dark}/` 与 `payload/resources/release-manifest.json`。
+
+### 1.2 `linux/x86_64` 冻结产物（gitignored）
+
+目录：`/home/zpm/autostack/auto-store/dist/v0.1.1-linux-x86_64/`（由 GitHub Actions `v0.1.1` 官方 CI 资产 `auto-store-ci-bins-v0.1.1-linux-x86_64.tar.gz` 校验 `.sha256` 后解包组包）
+
+| 文件 | 大小 | SHA-256 |
+|---|---:|---|
+| `auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip` | 7,449,748 B | `d1328ca792d1e81b24f9ed7d4afc165ebe5f5e602cd5e14b6d610ac2b8355146` |
+| `auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip.filemap.json` | 8,994 B | `1492e4cc4327221a839980741e6613d2f061debf084b5f62fb7fc7c49b3966cf` |
+| `auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip.sha256` | 65 B | `86c43d413798ee3167d2e74b83fc4b2407261bc596c34dcb1686c1829cfad026` |
+| `artifact.json` | 1,302 B | `82fa1d83f5d294e4dbd43babd2246ec247088134a8d44aa6db12f8da0bdfa590` |
+
+内含 CI release 瘦身二进制：`auto-store`（**432K**，ELF x86-64）、`auto-store-bridge`（**551K**，ELF x86-64），以及与 `linux/aarch64` 一致的 `pac.at`、`src/`、`vendor/themes/`、`assets/icons/{light,dark}/` 与 `payload/resources/release-manifest.json`。
 
 ## 2. 本机已验证证据
 
 | 检查项 | 结果 |
 |---|---|
-| `package-payload.mjs --verify-only` | `{"verified":true,"id":"auto-store","version":"0.1.0","os":"linux","arch":"aarch64","sha256":"4529f10ec014f20b7150e12e2395bb911b9e6a5cf7d7f1a0077240cf8ef5acef","bytes":522882}` |
-| `tests/packaged_launch.py`（release 双二进制） | `[PASS] packaged-launch: 7.380s`（解包零 symlink、`--version`/`--self-check` 通过、真实宿主+回环桥+AV 窗口 `ReloadAll=Ok`、0 凭据泄漏、0 残留会话目录） |
-| `seq3 -> seq4` 只读预演 | `assertReviewedReleaseTransition` 通过；真实 A2R `pacs-indexer` 返回 `value:0`；`verifyAndReconcileIndex` 对账 4 产品：`["auto-edit","auto-explorer","auto-scape","auto-store"]`，`title_zh` / `category` / `icon` / `release_notes` 全部正确保留 |
-| `auto-pacs` 10 个测试文件回归 | 见本次提交前验证结果（含新增 `approved-repositories.json` 后全套通过） |
+| `auto-store` 单测与交叉编译 | `cargo test` **33/33**（launcher 5 + bridge 28，0 warning）；`cargo build` / `--release` / `x86_64-pc-windows-gnu` check 均通过 |
+| `audit_autoui.py` | 0 dead recipe、0 zombie `dark_mode`、0 view `*_class` 字段 |
+| `first_install.py`（`release/auto-ui-tool`） | `fixture` **6/6 PASS**；`integration --allow-linux-v06-defer` **5/5 PASS**（`V-06-integration` 在 Linux `NOT_RUN`） |
+| `package-payload.mjs --verify-only`（`linux/aarch64`） | `{"verified":true,"id":"auto-store","version":"0.1.1","os":"linux","arch":"aarch64","sha256":"d44d24fe1c3254fa489a9cfb781e33856fc6d77ff4545cb3ed81ae65821d7996","bytes":7447224}` |
+| `tests/packaged_launch.py`（`linux/aarch64` release 双二进制） | `[PASS] packaged-launch: 7.435s`（解包零 symlink、`--version`/`--self-check` 返回 `0.1.1`/`ok 0.1.1`、真实宿主+回环桥+AV 窗口 `ReloadAll=Ok`、0 凭据泄漏、0 残留会话目录） |
+| `package-payload.mjs --verify-only`（`linux/x86_64`） | `{"verified":true,"id":"auto-store","version":"0.1.1","os":"linux","arch":"x86_64","sha256":"d1328ca792d1e81b24f9ed7d4afc165ebe5f5e602cd5e14b6d610ac2b8355146","bytes":7449748}` |
+| `seq5 -> seq6` 只读预演 | `assertBaselineRetained` / `assertTransition` 通过；真实 A2R `pacs-indexer` 返回 `0`；`verifyAndReconcileIndex` 对账 **6 产品 / 8 制品**：`["ash","auto-edit","auto-explorer","auto-scape","auto-store","auto-todo"]`，`auto-store@0.1.1` 的 `title_zh` / `icon` / `category` / `release_notes` 与 `["linux/x86_64","linux/aarch64"]` 目标全部正确保留 |
+| `auto-pacs` Linux 适用 12 个测试文件回归 | 见本次提交前验证结果（不含浏览器 `website-browser.test.mjs` 与 Windows `windows-payload.test.mjs`） |
 
-## 3. 剩余外部执行步骤（Runbook）
+## 3. Windows 发布主机交接 Runbook（`v0.1.1` · `seq5 -> seq6`）
 
-> 当前主机未安装 `gh` CLI，不具备生产私钥 `official-20261223`，也非 Windows x64 主机。以下 4 步由拥有对应权限/环境的发布者按顺序执行：
+> 本机未安装 `gh` CLI，不具备生产私钥 `official-20261223`，也非 Windows x64 主机。以下 4 步由 Windows 发布主机按顺序执行（可直接拉回 Spark 上的两个冻结目录，或按 [PLAN-011](archived/011-windows-spark-dual-platform-release-orchestration.md) 统一上传）：
 
-### 步骤 A · 上传 Linux/arm64 冻结包至 GitHub Release `v0.1.0`
+### 步骤 A · 上传双 Linux 冻结包至 GitHub Release `v0.1.1`
 
-确认 `.github/workflows/release.yml` 已在 `v0.1.0` 创建 Release（或手动创建），然后上传以下三个文件（勿改动文件名与字节）：
+从 Spark 拉回或直接在其上执行（勿改动文件名与字节）：
 
 ```bash
-cd /home/zpm/autostack/auto-store/dist/v0.1.0-linux-aarch64
-gh release upload v0.1.0 \
-  auto-store-0.1.0-linux-aarch64-df654101dbe5.zip \
-  auto-store-0.1.0-linux-aarch64-df654101dbe5.zip.sha256 \
-  auto-store-0.1.0-linux-aarch64-df654101dbe5.zip.filemap.json \
-  --repo auto-stack/auto-store
-```
+# linux/aarch64
+gh release upload v0.1.1 \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-aarch64/auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-aarch64/auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip.sha256 \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-aarch64/auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip.filemap.json \
+  --repo auto-stack/auto-store --clobber
 
-*(若需同时发布 `linux/x86_64`，在 x86_64 Linux 机器检出 tag `v0.1.0` 后执行 `cargo build --release --manifest-path bridge/Cargo.toml` + `scripts/package-linux.mjs --arch x86_64` 并上传对应三件套。)*
+# linux/x86_64
+gh release upload v0.1.1 \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-x86_64/auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-x86_64/auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip.sha256 \
+  /home/zpm/autostack/auto-store/dist/v0.1.1-linux-x86_64/auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip.filemap.json \
+  --repo auto-stack/auto-store --clobber
+```
 
 ### 步骤 B · Windows x64 构建、V-06 验证与上传
 
-在 Windows x64 主机检出 `auto-store` tag `v0.1.0`（提交 `df654101dbe5248dc1607a284f9e1e066ad50688`）：
+在 Windows x64 主机检出 `auto-store` tag `v0.1.1`（提交 `1314fdb4a608d752463e0c63703707841e918023`）：
 
 ```powershell
 cd auto-store
+git fetch origin --tags
+git checkout v0.1.1
 cargo test --manifest-path bridge/Cargo.toml
 cargo build --release --manifest-path bridge/Cargo.toml
 pwsh -NoProfile -File tests/first-install.ps1 -Mode Integration
 
 # 使用准备好的 pacs-packager 打包 Windows x64 便携包
 pwsh -NoProfile -File scripts/package-windows.ps1 `
-  -OutputDir dist\v0.1.0-windows-x86_64 `
-  -Commit df654101dbe5248dc1607a284f9e1e066ad50688 `
-  -Tag v0.1.0 `
+  -OutputDir dist\v0.1.1-windows-x86_64 `
+  -Commit 1314fdb4a608d752463e0c63703707841e918023 `
+  -Tag v0.1.1 `
   -Arch x86_64 `
   -Packager <path-to-pacs-packager.exe>
 
-# 上传 Windows 制品至同一 v0.1.0 Release
-gh release upload v0.1.0 `
-  dist\v0.1.0-windows-x86_64\*.zip `
-  dist\v0.1.0-windows-x86_64\*.zip.sha256 `
-  dist\v0.1.0-windows-x86_64\*.filemap.json `
-  --repo auto-stack/auto-store
+# 上传 Windows 制品至同一 v0.1.1 Release
+gh release upload v0.1.1 `
+  dist\v0.1.1-windows-x86_64\*.zip `
+  dist\v0.1.1-windows-x86_64\*.zip.sha256 `
+  dist\v0.1.1-windows-x86_64\*.filemap.json `
+  --repo auto-stack/auto-store --clobber
 ```
 
-### 步骤 C · 更新 `catalog/stable-candidate.json`（seq3 → seq4）与两处基线测试
+### 步骤 C · 更新 `catalog/stable-candidate.json`（`seq5 -> seq6`）与基线测试
 
-1. 保留现有 3 条 seq3 记录（`auto-scape@0.1.0`、`auto-edit@0.5.1`、`auto-explorer@0.1.0`）逐字段不变；
-2. 将 `sequence` 升为 `4`（如接近 2027-01-22 需同步延期 `expires_at`）；
-3. 追加已上传并确认匿名可下载的 `artifact.json` 记录（Linux/arm64 与 Windows/x64，及可选 Linux/x86_64）；
-4. 同步更新 [test/release-baseline.test.mjs](../../test/release-baseline.test.mjs) 与 [test/website-reconciliation.test.mjs](../../test/website-reconciliation.test.mjs) 中写死的 `seq3` / 3 产品断言为 `seq4`。
+1. 保留现有 6 条 seq5 记录（`auto-scape@0.1.0`、`auto-edit@0.5.1`、`auto-explorer@0.1.0`、`ash@0.5.2`、`auto-todo@2.1.1` `linux/aarch64` + `windows/x86_64`）逐字段不变；
+2. 将 `sequence` 升为 **`6`**（如接近 2027-01-22 需同步延期 `expires_at`）；
+3. 追加已上传并确认匿名可下载的 `auto-store@0.1.1` `artifact.json` 记录（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）；
+4. 同步更新 [test/release-baseline.test.mjs](../../test/release-baseline.test.mjs) 与 [test/website-reconciliation.test.mjs](../../test/website-reconciliation.test.mjs) 中写死的 `seq5` / 5 产品断言为 `seq6` / 6 产品。
 
 ### 步骤 D · 生产签名、构建官网、原子部署与公开回读
 
-在持有 `official-20261223` 私钥的受权发布环境执行：
-
-```bash
-# 1. 下载线上当前已验签 seq3 信封作为 previous output（用于递增与保留校验）
-curl -fsSL https://pacs.auto-lang.cn/v1/stable/index.json -o /tmp/seq4-index.json
-curl -fsSL https://pacs.auto-lang.cn/v1/preview/index.json -o /tmp/live-preview.json
-
-# 2. 生成并签发 seq4（会逐项下载 GitHub Release ZIP 校验字节与 SHA-256）
-node scripts/publish-index.mjs publish \
-  --indexer <pacs-indexer> \
-  --candidate catalog/stable-candidate.json \
-  --approvals catalog/approved-repositories.json \
-  --output /tmp/seq4-index.json \
-  --key-id official-20261223 \
-  --private-key <official-private-key.pem> \
-  --public-key catalog/official-public-key.pem
-```
+在持有 `official-20261223` 私钥的 Windows 受权发布环境执行：
 
 ```powershell
+# 1. 下载线上当前已验签 seq5 信封作为 previous output（用于递增与保留校验）
+curl.exe -fsSL https://pacs.auto-lang.cn/v1/stable/index.json -o seq6-index.json
+curl.exe -fsSL https://pacs.auto-lang.cn/v1/preview/index.json -o live-preview.json
+
+# 2. 生成并签发 seq6（逐项匿名下载 GitHub Release ZIP 校验字节与 SHA-256）
+node scripts/publish-index.mjs publish `
+  --indexer <pacs-indexer.exe> `
+  --candidate catalog/stable-candidate.json `
+  --approvals catalog/approved-repositories.json `
+  --output seq6-index.json `
+  --key-id official-20261223 `
+  --private-key <official-private-key.pem> `
+  --public-key catalog/official-public-key.pem
+
 # 3. 构建同批官网并原子部署
 pwsh -NoProfile -File scripts/build-website.ps1 `
-  -IndexFile C:\path\to\seq4-index.json `
+  -IndexFile C:\path\to\seq6-index.json `
   -PreviewIndexFile C:\path\to\live-preview.json `
   -ArtifactRoot <scratch-dir>
 pwsh -NoProfile -File scripts/deploy-website.ps1 -DistDir <dist-dir>
-```
 
-```bash
 # 4. 公开回读校验与用户端安装验证
-node scripts/publish-index.mjs verify \
-  --url https://pacs.auto-lang.cn/v1/stable/index.json \
-  --key-id official-20261223 \
+node scripts/publish-index.mjs verify `
+  --url https://pacs.auto-lang.cn/v1/stable/index.json `
+  --key-id official-20261223 `
   --public-key catalog/official-public-key.pem
 
 auto install auto-store
@@ -148,7 +175,7 @@ auto-store --self-check
 
 ## 4. 退出与归档条件
 
-1. GitHub Release `v0.1.0` 已上传全部正式平台 ZIP、`.sha256` 与 `.filemap.json`；
-2. 公开 `https://pacs.auto-lang.cn/v1/stable/index.json` 为 `sequence: 4`，`publish-index.mjs verify` 全部通过；
+1. GitHub Release `v0.1.1` 已上传全部正式平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）ZIP、`.sha256` 与 `.filemap.json`；
+2. 公开 `https://pacs.auto-lang.cn/v1/stable/index.json` 为 `sequence: 6`，`publish-index.mjs verify` 全部通过；
 3. Windows x64 `V-06` 与正式渠道 `auto install auto-store` / `auto-store` 实窗验证通过；
 4. 补写交付报告 `docs/reports/010-auto-store-release.md`，将本计划移入 `docs/plans/archived/` 并回写路线。

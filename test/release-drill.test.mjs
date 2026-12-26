@@ -187,6 +187,13 @@ test("real-app Linux/arm64 release drill: Atom + filemap + zstpatch + install/up
   writeFileSync(join(in1, "auto-store"), elfV1, { mode: 0o755 });
   writeFileSync(join(in2, "auto-store"), elfV2, { mode: 0o755 });
 
+  const pacV1Path = join(root, "pac-v1.at");
+  writeFileSync(
+    pacV1Path,
+    readFileSync(realPacAt, "utf8").replace(/version:\s*"[^"]+"/u, 'version: "0.1.0"'),
+    "utf8",
+  );
+
   const pacV2Path = join(root, "pac-v2.at");
   writeFileSync(
     pacV2Path,
@@ -197,7 +204,7 @@ test("real-app Linux/arm64 release drill: Atom + filemap + zstpatch + install/up
   const outV1 = join(root, "out-v1");
   const pkg1 = packagePayload({
     inputDir: in1,
-    pac: realPacAt,
+    pac: pacV1Path,
     outputDir: outV1,
     emitFilemap: true,
     os: "linux",
