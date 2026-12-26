@@ -354,7 +354,7 @@ try {
                         if (Test-Path -LiteralPath $platDir) {
                             Remove-Item -LiteralPath $platDir -Recurse -Force
                         }
-                        New-Item -ItemType Directory -Force -Path $platDir | Out-Null
+                        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $platDir) | Out-Null
 
                         $buildHookPs1 = Join-Path $wtDir "scripts/build-release.ps1"
                         $buildInputsMjs = Join-Path $wtDir "scripts/build-portable-inputs.mjs"
@@ -371,6 +371,7 @@ try {
                         }
                         try {
                             if (Test-Path -LiteralPath $buildHookPs1) {
+                                New-Item -ItemType Directory -Force -Path $platDir | Out-Null
                                 Invoke-Checked pwsh @("-NoProfile", "-File", $buildHookPs1, "--tag", $Tag, "--commit", $expectedCommit, "--output-dir", $platDir, "--packager", $winPackager, "--pacs-root", $pacsRoot, "--os", $plat.os, "--arch", $plat.arch) "Product build-release.ps1 failed"
                             } else {
                                 if (-not (Test-Path -LiteralPath $pkgPortableMjs)) {

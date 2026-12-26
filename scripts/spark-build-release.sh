@@ -164,7 +164,7 @@ if [[ "$WT_HEAD" != "$EXPECTED_COMMIT" ]]; then
 fi
 
 rm -rf "$OUTPUT_DIR"
-mkdir -p "$OUTPUT_DIR"
+mkdir -p "$(dirname "$OUTPUT_DIR")"
 
 PACKAGER_BIN="${PACS_PACKAGER:-${PREP_DIR}/build-packager/pacs-packager}"
 if [[ ! -f "$WORKTREE_DIR/scripts/build-release.sh" ]]; then
@@ -188,6 +188,7 @@ fi
 
 echo "[spark] building ${PRODUCT} ${TAG} (${OS_NAME}/${ARCH})..."
 if [[ -f "$WORKTREE_DIR/scripts/build-release.sh" ]]; then
+  mkdir -p "$OUTPUT_DIR"
   "${BASH:-bash}" "$WORKTREE_DIR/scripts/build-release.sh" \
     --tag "$TAG" \
     --commit "$EXPECTED_COMMIT" \
