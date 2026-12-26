@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 3,
+  "sequence": 4,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -65,6 +65,24 @@
       "archive": "zip",
       "manifest_path": "payload/resources/release-manifest.json",
       "entrypoint": "payload/auto-explorer.exe",
+      "runtime_requirements": []
+    },
+    {
+      "id": "ash",
+      "title": "AutoShell",
+      "summary": "AutoShell (ash) 0.5.2 for Windows x64: a modern structured shell and AutoLang script runtime.",
+      "version": "0.5.2",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-shell",
+      "release_url": "https://github.com/auto-stack/auto-shell/releases/tag/v0.5.2",
+      "url": "https://github.com/auto-stack/auto-shell/releases/download/v0.5.2/ash-0.5.2-windows-x86_64-ca3371537ba5.zip",
+      "source_commit": "ca3371537ba5268bad018f6e09a81a66a7d8ff50",
+      "bytes": 11569077,
+      "sha256": "fb77c0dda1e17e1d6f7797b61c75f5d0fed7a753d8544ce7e64e09efc35e6eaa",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/ash.exe",
       "runtime_requirements": []
     }
   ]

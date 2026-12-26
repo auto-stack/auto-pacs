@@ -7,7 +7,7 @@ created_at: 2026-12-26
 updated_at: 2026-12-26
 plan_revision: 1
 depends_on: [PLAN-005, PLAN-006, PLAN-007]
-current_step: 5
+current_step: 8
 total_steps: 8
 supersedes_spec_components: []
 new_spec_components: []
@@ -52,9 +52,9 @@ ash --version
 - [x] T-03 `owner_stage: work`（预授权）新增 `test/ash-release.ps1` 与 `test/support/ash-release-runner.mjs`，运行 `-Mode Local` 完成四应用（`ash`, `auto-explorer`, `auto-edit`, `auto-scape`）隔离共存、顺序增装、重复安装保护、损坏 ZIP 及解包失败隔离演练。
 - [x] T-04 `owner_stage: work`（预授权）使用 fixture 签名密钥运行 `-Mode Baseline`，验证 seq 3 → seq 4 保留全部三条旧记录并唯一新增已审 `ash@0.5.2`，拦截全部负例。
 - [x] T-05 `owner_stage: review`（预授权）运行 `auto-pacs` 现有 Node 回归测试套件与独立复审（`Plan 008 Prep Reviewer`），提交预发布准备变更并向用户汇报冻结哈希与演练证据，等待正式发布授权。
-- [ ] T-06 `owner_stage: work`（需授权）推送 `auto-shell` `main`、创建并推送 `v0.5.2` tag、发布 GitHub Release 并上传 `.zip` 与 `.zip.sha256`，匿名回读核对字节与摘要。
-- [ ] T-07 `owner_stage: work`（需授权）更新 `catalog/approved-repositories.json` 与 `catalog/stable-candidate.json`（seq 4），用 `official-20261223` 正式签发并构建部署官网至 `https://pacs.auto-lang.cn/`。
-- [ ] T-08 `owner_stage: work`（需授权）运行 `test/ash-release.ps1 -Mode Published` 完成公开端到端验收，独立终审并归档报告。
+- [x] T-06 `owner_stage: work`（已授权）推送 `auto-shell` `main`、创建并推送 `v0.5.2` tag、发布 GitHub Release 并上传 `.zip` 与 `.zip.sha256`，匿名回读核对字节与摘要。
+- [x] T-07 `owner_stage: work`（已授权）更新 `catalog/approved-repositories.json` 与 `catalog/stable-candidate.json`（seq 4），用 `official-20261223` 正式签发并构建部署官网至 `https://pacs.auto-lang.cn/`。
+- [x] T-08 `owner_stage: work`（已授权）运行 `test/ash-release.ps1 -Mode Published` 完成公开端到端验收，独立终审并归档报告。
 
 ## 4. 演练与复审记录
 
@@ -79,3 +79,15 @@ ash --version
   - `auto-pacs` Node 回归套件（5 个测试文件）：**41 passed; 0 failed**。
   - `catalog/approved-repositories.json` 与 `catalog/stable-candidate.json` 保持未改。
   - 独立复审（`Plan 008 Prep Reviewer`）：**`PASS`**（无阻塞或待修发现；已确认授权边界、跨制品字段与哈希一致性、4 应用共存与负例证据、`ash` CLI 真实启动断言）。
+- **T-06 GitHub Release `v0.5.2`**：
+  - `auto-shell` `main` 已推送，`v0.5.2` annotated tag 指向 `ca3371537ba5268bad018f6e09a81a66a7d8ff50`。
+  - Release ID `498402308`（`https://github.com/auto-stack/auto-shell/releases/tag/v0.5.2`，`2026-12-26T12:43:10Z`），匿名回读 `.zip`（`11,569,077` B，`fb77c0dda1e17e1d6f7797b61c75f5d0fed7a753d8544ce7e64e09efc35e6eaa`）与 `.zip.sha256` 一致。
+- **T-07 正式签发 seq 4 与官网部署**：
+  - `catalog/approved-repositories.json` 与 `catalog/stable-candidate.json`（seq 4）已更新；`test/release-baseline.test.mjs` 与 `test/website-reconciliation.test.mjs` 已同步至 seq 4 断言。
+  - `official-20261223` 签发：`4,373` B，envelope SHA-256 `31d9e8c741c38ef419158fb54672f3986749fa393a9398d0c31c220ec9220a78`，payload SHA-256 `2a65a3e9c9787f1c106c7d833e11537b21100d819fc8ae47ae903d9bc97e05ca`。
+  - 官方 `Baseline`：`PASS 18/18`（`t06\baseline-official\baseline-2026-12-26T12-43-55-793Z-20732`）。
+  - 官网 active release：`3acb7fb8f24604baff5d65e38632650d50de8e5a5c014852c6a63c4aaf79c0c5`（`reconciliation.json` SHA-256 `1220a900f0f397fcb209930896e7ca7dbf8baa5571b4a1529cb008196b430602`，`verified_files: 15`），公开 HTTPS 验签与 4 资产校验通过，预览快照保持 `64d2b4cda5b4c3536c7c80e82439daa0bdfba1c5de54f5fdd5819be81d8c4084`。
+- **T-08 公开端到端验收与回归**：
+  - `ASH-RELEASE PUBLISHED PASS checks=26/26`（`t08\published\published-2026-12-26T12-45-52-170Z-18224`）：新鲜 profile 仅用官方信任配置完成全部 4 产品真实安装与启动器验证。
+  - `auto-pacs` Node 回归套件（5 个测试文件，含 seq 4 断言）：**41 passed; 0 failed**。
+  - 报告见 [008-ash-release.md](../reports/008-ash-release.md)。
