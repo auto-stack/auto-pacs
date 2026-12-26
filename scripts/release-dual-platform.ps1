@@ -380,7 +380,18 @@ try {
                                 Push-Location $wtDir
                                 try {
                                     if (Test-Path -LiteralPath $buildInputsMjs) {
-                                        Invoke-Checked node @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root) "build-portable-inputs.mjs failed"
+                                        $buildInputsArgs = @($buildInputsMjs, "--autostack-root", $cfg.windows_autostack_root)
+                                        if ($env:CARGO_TARGET_DIR -and (Test-Path -LiteralPath (Join-Path $wtDir "launcher/Cargo.toml"))) {
+                                            $savedTarget = $env:CARGO_TARGET_DIR
+                                            $env:CARGO_TARGET_DIR = $null
+                                            try {
+                                                Invoke-Checked cargo @("build", "--release", "--manifest-path", (Join-Path $wtDir "launcher/Cargo.toml")) "Launcher release build failed"
+                                            } finally {
+                                                $env:CARGO_TARGET_DIR = $savedTarget
+                                            }
+                                            $buildInputsArgs += "--skip-launcher"
+                                        }
+                                        Invoke-Checked node $buildInputsArgs "build-portable-inputs.mjs failed"
                                     }
                                     Invoke-Checked node @($pkgPortableMjs, "--output-dir", $platDir, "--commit", $expectedCommit, "--tag", $Tag, "--os", $plat.os, "--arch", $plat.arch, "--packager", $winPackager, "--pacs-root", $pacsRoot) "package-portable.mjs failed"
                                 } finally {
