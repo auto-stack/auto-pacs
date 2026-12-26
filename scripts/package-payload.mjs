@@ -101,7 +101,12 @@ function enumerateInputFiles(rootFull) {
 }
 
 function invokePackager(packagerExe, args, stage, cwd) {
-  const res = spawnSync(packagerExe, args, { encoding: "utf8", ...(cwd ? { cwd } : {}) });
+  const opts = {
+    encoding: "utf8",
+    ...(cwd ? { cwd } : {}),
+    ...(process.platform !== "win32" ? { argv0: "pacs-packager" } : {}),
+  };
+  const res = spawnSync(packagerExe, args, opts);
   if (res.error) {
     throw new Error(`${stage} failed: could not execute packager: ${res.error.message}`);
   }
