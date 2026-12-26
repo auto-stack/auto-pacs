@@ -44,6 +44,6 @@ AutoExplorer 0.1.0 已完成独立构建、三应用同根共存、GitHub Releas
 | Jade | 完成编辑器保存与重开，复用 005 和 006 的流程。 |
 | AutoInput | 增加独立的系统安装包展示与附件核验，网页标注管理员权限。机器注册与原用户启用可回读后再开放托管安装。 |
 | Auto Store | 产品已登记。所有者补远端后核准仓库。依赖 [Store 首期与发行路线](../../../auto-store/docs/roadmaps/auto-store-roadmap.md)、兼容宿主及真实 Release，验收先装 AutoMan 再装 Store。 |
-| 更新与回滚 | 配合 [AutoMan M2–M4](../../../auto-man/docs/roadmaps/auto-install-roadmap.md) 与 [008 增量 Filemap 与自动更新管线](../plans/008-incremental-filemap-and-update-pipeline.md)推进。Linux x64/arm64 与 Atom 元数据规范已落地；Stage 2（v1.2）新增可选 `.filemap.json` 支撑 HTTP `Range` 文件级增量更新，Stage 3（v2.0）已落地 `zstd --patch-from` 字节级差分；真实应用演练见 [报告 008](../reports/008-linux-incremental-release-drill.md)（7.50 MiB ELF 增量更新节省 99.88%）。 |
+| 更新与回滚 | 配合 [AutoMan M2–M4](../../../auto-man/docs/roadmaps/auto-install-roadmap.md) 与 [008 增量 Filemap 与自动更新管线](../plans/008-incremental-filemap-and-update-pipeline.md)推进。Linux x64/arm64 与 Atom 元数据规范已落地；Stage 2（v1.2）新增可选 `.filemap.json` 支撑 HTTP `Range` 文件级增量更新，Stage 3（v2.0）已落地 `zstd --patch-from` 字节级差分；真实应用演练见 [报告 008](../reports/008-linux-incremental-release-drill.md)（节省 99.88%），多应用共存与 AutoStore 运行中自更新演练见 [报告 009](../reports/009-store-self-update-drill.md)（节省 99.87%）。 |
 
 当前登记六个产品，首个目标组合为五个用户级应用和一项系统安装器。正式可安装数由有效签名快照决定。原 Auto Kanban 在 Autonix 的应用与后端联验仍归 S3。
