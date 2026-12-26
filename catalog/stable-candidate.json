@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 5,
+  "sequence": 6,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -150,6 +150,40 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-todo/releases/download/v2.1.1/auto-todo-2.1.1-windows-x86_64-3819d8f02fae.zip.filemap.json",
       "filemap_sha256": "16765910331a9f906d33bc7abffb73ab01c767726d33288d61a5f11b7866636b"
+    },
+    {
+      "id": "auto-reader",
+      "title": "AutoReader",
+      "summary": "Cross-format e-book, PDF, AutoDown, and interactive classics reader",
+      "version": "0.1.0",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-reader",
+      "release_url": "https://github.com/auto-stack/auto-reader/releases/tag/v0.1.0",
+      "url": "https://github.com/auto-stack/auto-reader/releases/download/v0.1.0/auto-reader-0.1.0-windows-x86_64-5a455d7587d0.zip",
+      "source_commit": "5a455d7587d0b172779a1c7555be709de3073d0e",
+      "bytes": 33317641,
+      "sha256": "abace4d08680e088eae6edc1410d452ac93c8ac84053168616ee56847b21bce9",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-reader.exe",
+      "runtime_requirements": [],
+      "title_zh": "AutoReader · 电子书与古籍阅读器",
+      "icon": "book-open-text",
+      "category": "reading",
+      "release_notes": "AutoReader v0.1.0：全格式阅读（EPUB/PDF/TXT/Markdown/MOBI/AZW3/FB2/CBZ/CBR/HTML/AutoDown）、有声书与划词查词、书库检索与批注笔记本、OPDS/WebDAV 同步、全平台无障碍与电子墨水模式，以及互动古籍五分钟学习计划、SM-2 复习、注层报疑与编年时间线三视图。",
+      "keywords": [
+        "reader",
+        "ebook",
+        "epub",
+        "pdf",
+        "autodown",
+        "classics",
+        "阅读器",
+        "古籍"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-reader/releases/download/v0.1.0/auto-reader-0.1.0-windows-x86_64-5a455d7587d0.zip.filemap.json",
+      "filemap_sha256": "5604b344bcde8b0939f5143e3d1df43fb849b1554501d3fedc1ad840be5868a2"
     }
   ]
 }

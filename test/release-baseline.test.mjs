@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq5 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash and dual-platform AutoTodo", async () => {
+test("current official seq6 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo and AutoReader", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 5);
+  equal(current.sequence, 6);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -128,5 +128,11 @@ test("current official seq5 candidate preserves the immutable seq1 baseline plus
   equal(todoWin?.version, "2.1.1");
   equal(todoWin?.bytes, 8444824);
   equal(todoWin?.sha256, "7fab8c1434dfe2ca486ed3a8154df6d995bbe72a0856b8a108b16a52139d40b2");
-  equal(current.artifacts.length, 6);
+  const reader = current.artifacts.find((record) => record.id === "auto-reader");
+  equal(reader?.version, "0.1.0");
+  equal(reader?.os, "windows");
+  equal(reader?.arch, "x86_64");
+  equal(reader?.bytes, 33317641);
+  equal(reader?.sha256, "abace4d08680e088eae6edc1410d452ac93c8ac84053168616ee56847b21bce9");
+  equal(current.artifacts.length, 7);
 });
