@@ -96,3 +96,15 @@ product "ash" {
     icon_file: "catalog/icons/ash.svg"
     keywords: ["shell", "terminal", "ash", "终端", "命令行"]
 }
+
+product "auto-reader" {
+    title: "AutoReader"
+    title_zh: "AutoReader · 电子书与古籍阅读器"
+    summary: "Cross-format e-book, PDF, AutoDown, and interactive classics reader"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-reader"
+    category: "reading"
+    icon: "book-open-text"
+    icon_file: "catalog/icons/auto-reader.svg"
+    keywords: ["reader", "ebook", "epub", "pdf", "autodown", "classics", "阅读器", "古籍"]
+}
