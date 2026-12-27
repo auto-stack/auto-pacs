@@ -120,3 +120,15 @@ product "auto-calendar" {
     icon_file: "catalog/icons/auto-calendar.svg"
     keywords: ["calendar", "lunar", "schedule", "ics", "timezone", "日历", "农历"]
 }
+
+product "auto-calc" {
+    title: "AutoCalc"
+    title_zh: "AutoCalc 计算器"
+    summary: "Zero-daemon arbitrary-precision scientific and 64-bit programmer calculator"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-calc"
+    category: "utilities"
+    icon: "calculator"
+    icon_file: "catalog/icons/auto-calc.svg"
+    keywords: ["calculator", "math", "scientific", "programmer", "bigdecimal", "计算器", "科学计算器"]
+}

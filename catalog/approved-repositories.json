@@ -7,5 +7,6 @@
   "ash": "https://github.com/auto-stack/auto-shell",
   "auto-reader": "https://github.com/auto-stack/auto-reader",
   "auto-jade": "https://github.com/auto-stack/auto-jade",
-  "auto-calendar": "https://github.com/auto-stack/auto-calendar"
+  "auto-calendar": "https://github.com/auto-stack/auto-calendar",
+  "auto-calc": "https://github.com/auto-stack/auto-calc"
 }
