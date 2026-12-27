@@ -102,18 +102,26 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq11 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
+test("current official seq12 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, dual-version AutoExplorer (v0.1.0 + v0.1.1 dual-platform), dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 11);
+  equal(current.sequence, 12);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
-  const explorer = current.artifacts.find((record) => record.id === "auto-explorer");
+  const explorer = current.artifacts.find((record) => record.id === "auto-explorer" && record.version === "0.1.0");
   equal(explorer?.version, "0.1.0");
   equal(explorer?.os, "windows");
   equal(explorer?.arch, "x86_64");
   equal(explorer?.bytes, 22081493);
   equal(explorer?.sha256, "17f48e5b1cc19914de35900cd4350da4a5dbdc256b49b09e763b30ddcd44293e");
+  const explorerLinux = current.artifacts.find((record) => record.id === "auto-explorer" && record.version === "0.1.1" && record.os === "linux" && record.arch === "aarch64");
+  equal(explorerLinux?.version, "0.1.1");
+  equal(explorerLinux?.bytes, 24271465);
+  equal(explorerLinux?.sha256, "c74af3f26c787c09ae811b2bf5ca1935eed0a8f8cc894e5ff9c43ad278b51d96");
+  const explorerWin = current.artifacts.find((record) => record.id === "auto-explorer" && record.version === "0.1.1" && record.os === "windows" && record.arch === "x86_64");
+  equal(explorerWin?.version, "0.1.1");
+  equal(explorerWin?.bytes, 22116850);
+  equal(explorerWin?.sha256, "cedfb6b31a0b53be486f95f2aaf43ca8ad7b909038b96689b1e624097958cb6c");
   const ash = current.artifacts.find((record) => record.id === "ash" && record.os === "windows" && record.arch === "x86_64");
   equal(ash?.version, "0.5.2");
   equal(ash?.os, "windows");
@@ -174,5 +182,5 @@ test("current official seq11 candidate preserves the immutable seq1 baseline plu
   equal(calcWin?.version, "2.1.0");
   equal(calcWin?.bytes, 825465);
   equal(calcWin?.sha256, "ed58f71a87885cf69355d69376e176dd1531b044cc3504cc472597f4a775ade2");
-  equal(current.artifacts.length, 17);
+  equal(current.artifacts.length, 19);
 });

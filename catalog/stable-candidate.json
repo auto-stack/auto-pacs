@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 11,
+  "sequence": 12,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -487,6 +487,64 @@
       "release_notes": "AutoShell (ash) v0.5.2 Linux arm64 独立便携版：支持结构化管道、JSON 语法高亮展示（PLAN-117）与 AutoLang 脚本运行时。",
       "filemap_url": "https://github.com/auto-stack/auto-shell/releases/download/v0.5.2/ash-0.5.2-linux-aarch64-ca3371537ba5.zip.filemap.json",
       "filemap_sha256": "910e517b389b3bda03823734a892b99a2ac313e87838b19beefe0718bfe46a2d"
+    },
+    {
+      "id": "auto-explorer",
+      "title": "AutoExplorer",
+      "summary": "File Manager - Dual-pane file browser & manager (vue/vm)",
+      "version": "0.1.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-explorer",
+      "release_url": "https://github.com/auto-stack/auto-explorer/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.1/auto-explorer-0.1.1-linux-aarch64-a397af22fc51.zip",
+      "source_commit": "a397af22fc51c571fee652e80a820ae72dad9d0a",
+      "bytes": 24271465,
+      "sha256": "c74af3f26c787c09ae811b2bf5ca1935eed0a8f8cc894e5ff9c43ad278b51d96",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-explorer",
+      "runtime_requirements": [],
+      "title_zh": "文件管理器",
+      "icon": "folder",
+      "category": "system",
+      "release_notes": "AutoExplorer v0.1.1（Windows x64 + Linux arm64 双端独立原生版）：双栏文件浏览器与管理器，支持按扩展名自定义打开方式覆盖（PLAN-050）、实时搜索/筛选、后台文件传输、预览面板与独立跨平台原生可执行构建。",
+      "keywords": [
+        "files",
+        "explorer",
+        "文件管理器"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.1/auto-explorer-0.1.1-linux-aarch64-a397af22fc51.zip.filemap.json",
+      "filemap_sha256": "1f6d8c9bb3d2e61b0d289a53ee27ddb4784e7e9085e79b82d7f6bb4666d939ef"
+    },
+    {
+      "id": "auto-explorer",
+      "title": "AutoExplorer",
+      "summary": "File Manager - Dual-pane file browser & manager (vue/vm)",
+      "version": "0.1.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-explorer",
+      "release_url": "https://github.com/auto-stack/auto-explorer/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.1/auto-explorer-0.1.1-windows-x86_64-a397af22fc51.zip",
+      "source_commit": "a397af22fc51c571fee652e80a820ae72dad9d0a",
+      "bytes": 22116850,
+      "sha256": "cedfb6b31a0b53be486f95f2aaf43ca8ad7b909038b96689b1e624097958cb6c",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-explorer.exe",
+      "runtime_requirements": [],
+      "title_zh": "文件管理器",
+      "icon": "folder",
+      "category": "system",
+      "release_notes": "AutoExplorer v0.1.1（Windows x64 + Linux arm64 双端独立原生版）：双栏文件浏览器与管理器，支持按扩展名自定义打开方式覆盖（PLAN-050）、实时搜索/筛选、后台文件传输、预览面板与独立跨平台原生可执行构建。",
+      "keywords": [
+        "files",
+        "explorer",
+        "文件管理器"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.1/auto-explorer-0.1.1-windows-x86_64-a397af22fc51.zip.filemap.json",
+      "filemap_sha256": "a7e6e8d728e500b25ddd028950b213ede99e63d8cac8a84296db53035b779aab"
     }
   ]
 }
