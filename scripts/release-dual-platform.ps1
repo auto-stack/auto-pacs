@@ -12,15 +12,23 @@
 # Example (Full Dual-Platform Release + Deploy):
 #   pwsh -NoProfile -File scripts/release-dual-platform.ps1 `
 #     -Product auto-todo -Tag v2.1.1 -Deploy
+#
+# Example (Tracker-driven Single-Tag Release + Deploy):
+#   pwsh -NoProfile -File scripts/release-dual-platform.ps1 `
+#     -Product auto-todo -UseTracker -CutTag -Deploy
 
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Product,
-    [Parameter(Mandatory = $true)][string]$Tag,
+    [string]$Tag = "",
     [string]$ConfigPath = "D:/autostack/release-host-config.json",
     [string[]]$Platforms = @(),
     [switch]$DryRun,
     [switch]$Deploy,
+    [switch]$UseTracker,
+    [switch]$CutTag,
+    [switch]$AllowTrackerCommitDrift,
+    [switch]$NoUpdateReleaseTracker,
     [switch]$SkipSparkBuild,
     [switch]$SkipWindowsBuild,
     [switch]$KeepWorktrees,
@@ -35,6 +43,7 @@ $ErrorActionPreference = "Stop"
 
 $pacsRoot = Split-Path -Parent $PSScriptRoot
 $libPath = Join-Path $PSScriptRoot "dual-platform-lib.mjs"
+$trackerPath = Join-Path $PSScriptRoot "release-tracker.mjs"
 $sparkScriptLocal = Join-Path $PSScriptRoot "spark-build-release.sh"
 $approvalsPath = Join-Path $pacsRoot "catalog/approved-repositories.json"
 
@@ -86,6 +95,18 @@ function Get-PlatformCommitFromGit {
         throw "Tag refs/tags/$TagName not found in local repo $RepoDir"
     }
     return ($out | Select-Object -Last 1).ToString().Trim()
+}
+
+function Test-OriginTagExists {
+    param(
+        [string]$RepoDir,
+        [string]$TagName
+    )
+    $lines = & git -C $RepoDir ls-remote --tags origin "refs/tags/$TagName" "refs/tags/$TagName^{}" 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        throw "git ls-remote failed in $RepoDir for tag $TagName`: $lines"
+    }
+    return (@($lines | Where-Object { $_.ToString().Trim().Length -gt 0 }).Count -gt 0)
 }
 
 function Get-OriginTagCommit {
@@ -153,14 +174,23 @@ function Test-GithubAuthAvailable {
 }
 
 $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
-$safeTag = $Tag -replace "[^A-Za-z0-9._-]", "_"
-$safeProduct = $Product -replace "[^A-Za-z0-9._-]", "_"
 $sshOptions = @("-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30")
 
 Push-Location $pacsRoot
 try {
+    if ($UseTracker -and [string]::IsNullOrWhiteSpace($Tag)) {
+        $trackerRaw = & node $trackerPath show --product $Product --json
+        if ($LASTEXITCODE -ne 0) { throw "Failed to read release tracker for '$Product'" }
+        $Tag = (($trackerRaw -join "`n") | ConvertFrom-Json).tag
+    }
+    if ([string]::IsNullOrWhiteSpace($Tag)) {
+        throw "Either -Tag or -UseTracker must be specified"
+    }
+    $safeTag = $Tag -replace "[^A-Za-z0-9._-]", "_"
+    $safeProduct = $Product -replace "[^A-Za-z0-9._-]", "_"
+
     Write-Host "================================================================="
-    Write-Host "PLAN-011 Dual-Platform Release: $Product @ $Tag (DryRun=$($DryRun.IsPresent), Deploy=$($Deploy.IsPresent))"
+    Write-Host "PLAN-011 Dual-Platform Release: $Product @ $Tag (DryRun=$($DryRun.IsPresent), Deploy=$($Deploy.IsPresent), UseTracker=$($UseTracker.IsPresent), CutTag=$($CutTag.IsPresent))"
     Write-Host "================================================================="
 
     # --- Phase 0: Pre-flight gates ---
@@ -215,6 +245,43 @@ try {
         throw "Local Windows product checkout not found: $localRepoDir"
     }
 
+    $activePlatIds = @($cfg.platforms | ForEach-Object { $_.id })
+    $activePlatsCsv = $activePlatIds -join ","
+
+    if ($UseTracker) {
+        Write-Host "  Checking release tracker readiness ($Product @ $Tag for $activePlatsCsv)..."
+        Invoke-Checked node @($trackerPath, "check", "--product", $Product, "--version", $Tag, "--platforms", $activePlatsCsv) "Release tracker readiness check failed"
+    }
+
+    if ($CutTag -and -not (Test-OriginTagExists -RepoDir $localRepoDir -TagName $Tag)) {
+        if ($DryRun) {
+            throw "-CutTag cannot create or push remote tag $Tag while -DryRun is set"
+        }
+        $dirtyLines = & git -C $localRepoDir status --porcelain 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "git status failed in $localRepoDir" }
+        if (@($dirtyLines | Where-Object { $_.ToString().Trim().Length -gt 0 }).Count -gt 0) {
+            throw "Cannot cut tag ${Tag}: local repository $localRepoDir has uncommitted changes"
+        }
+        $localHead = (& git -C $localRepoDir rev-parse HEAD).ToString().Trim()
+        if ($UseTracker) {
+            $cutCheckArgs = @($trackerPath, "check", "--product", $Product, "--version", $Tag, "--platforms", $activePlatsCsv, "--commit", $localHead)
+            if ($AllowTrackerCommitDrift) { $cutCheckArgs += "--allow-commit-drift" }
+            Invoke-Checked node $cutCheckArgs "Release tracker commit check failed before cutting tag $Tag"
+        }
+        $existingLocalTag = & git -C $localRepoDir rev-parse -q --verify "refs/tags/$Tag" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $existingLocalTag) {
+            $existingTagCommit = (& git -C $localRepoDir rev-list -n 1 "refs/tags/$Tag").ToString().Trim()
+            if ($existingTagCommit -ne $localHead) {
+                throw "Local tag $Tag already exists at $existingTagCommit (expected HEAD $localHead)"
+            }
+        } else {
+            Write-Host "  Cutting annotated tag $Tag at $localHead in $localRepoDir..."
+            Invoke-Checked git @("-C", $localRepoDir, "tag", "-a", $Tag, "-m", "$Product $Tag") "Failed to create tag $Tag"
+        }
+        Write-Host "  Pushing tag $Tag to origin..."
+        Invoke-Checked git @("-C", $localRepoDir, "push", "origin", "refs/tags/$Tag") "Failed to push tag $Tag to origin"
+    }
+
     $originCommit = Get-OriginTagCommit -RepoDir $localRepoDir -TagName $Tag
     $windowsCommit = Get-PlatformCommitFromGit -RepoDir $localRepoDir -TagName $Tag
 
@@ -241,6 +308,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Commit parity gate failed" }
     $expectedCommit = (($commitRes -join "`n") | ConvertFrom-Json).commit
     Write-Host "  Commit parity verified: $Tag -> $expectedCommit"
+
+    if ($UseTracker) {
+        $postCheckArgs = @($trackerPath, "check", "--product", $Product, "--version", $Tag, "--platforms", $activePlatsCsv, "--commit", $expectedCommit)
+        if ($AllowTrackerCommitDrift) { $postCheckArgs += "--allow-commit-drift" }
+        Invoke-Checked node $postCheckArgs "Release tracker commit check failed against $Tag ($expectedCommit)"
+    }
 
     $stagingDir = Join-Path (Join-Path $cfg.windows_staging_root $safeProduct) $safeTag
     New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
@@ -557,10 +630,21 @@ try {
         $receipt.total_elapsed_ms = $stopwatch.ElapsedMilliseconds
         $receipt | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $receiptPath -Encoding UTF8
 
+        $trackerFile = Join-Path $pacsRoot "catalog/releases/$Product.at"
+        $trackerUpdated = $false
+        if ($Deploy -and -not $NoUpdateReleaseTracker -and ((Test-Path -LiteralPath $trackerFile) -or $UseTracker)) {
+            Write-Host "[Phase 6] Marking release tracker done: true ($Product @ $Tag)..."
+            Invoke-Checked node @($trackerPath, "mark-done", "--product", $Product, "--version", $Tag, "--platforms", $activePlatsCsv, "--commit", $expectedCommit) "Failed to mark release tracker done"
+            $trackerUpdated = $true
+        }
+
         Write-Host "================================================================="
         Write-Host "[Phase 6] Release complete! Receipt: $receiptPath"
         if (-not $NoUpdateCatalogCandidate) {
             Write-Host "Next: review and commit updated catalog/stable-candidate.json"
+        }
+        if ($trackerUpdated) {
+            Write-Host "Next: review and commit updated catalog/releases/$Product.at"
         }
         Write-Host "================================================================="
     } finally {

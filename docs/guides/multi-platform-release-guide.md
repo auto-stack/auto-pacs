@@ -177,7 +177,42 @@ auto install <product-id>
 
 ---
 
-## 6. 常用排障速查
+## 6. Atom 版本就绪跟踪与单 Tag 双端齐发（推荐）
+
+为了避免 Spark 与 Windows 各自打 tag 或移动 tag，统一在 `auto-pacs/catalog/releases/<product>.at` 维护轻量 Atom 状态文件（无最外层 `{ }`，换行分隔时可省略逗号，未列出的平台默认未就绪）：
+
+```atom
+version: "2.1.2"
+platforms: {
+    linux_aarch64: { ready: true, commit: "3819d8f02fae" }
+}
+done: false
+```
+
+标准三步协作：
+
+1. **Spark 验证完毕后登记 Linux 就绪（不打 tag）**：
+   ```bash
+   node scripts/release-tracker.mjs mark-ready \
+     --product auto-todo --version 2.1.2 --platform linux_aarch64
+   git add catalog/releases/auto-todo.at && git commit -m "chore(release): mark auto-todo 2.1.2 linux_aarch64 ready" && git push
+   ```
+2. **Windows 验证完毕后登记 Windows 就绪，查看看板**：
+   ```powershell
+   node scripts/release-tracker.mjs mark-ready `
+     --product auto-todo --version 2.1.2 --platform windows_x86_64
+   node scripts/release-tracker.mjs status
+   ```
+3. **Windows 统一打唯一 tag、双端构建上传、签发部署并自动回写 `done: true`**：
+   ```powershell
+   pwsh -NoProfile -File scripts/release-dual-platform.ps1 `
+     -Product auto-todo -UseTracker -CutTag -Deploy
+   ```
+   `-CutTag` 会先校验工作区干净且各平台记录的 `commit` 与当前 `HEAD` 一致（如因修复另一端改了代码且已确认，可显式加 `-AllowTrackerCommitDrift`）；`-Deploy` 公开上线成功后自动把 `catalog/releases/<product>.at` 置为 `done: true`，与 `catalog/stable-candidate.json` 一并提交即可。
+
+---
+
+## 7. 常用排障速查
 
 | 报错信息 | 原因与处理 |
 |---|---|

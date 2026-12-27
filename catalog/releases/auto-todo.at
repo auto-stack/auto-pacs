@@ -1,0 +1,6 @@
+version: "2.1.1"
+platforms: {
+    linux_aarch64: { ready: true, commit: "3819d8f02fae" }
+    windows_x86_64: { ready: true, commit: "3819d8f02fae" }
+}
+done: true
