@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 8,
+  "sequence": 9,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -334,6 +334,72 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-jade/releases/download/v0.6.1/auto-jade-0.6.1-windows-x86_64-9530a1b1ff48.zip.filemap.json",
       "filemap_sha256": "e01305c54c0f8325530ac6bc5d3d0fd467e66a155a746673025646c6c51b6095"
+    },
+    {
+      "id": "auto-calendar",
+      "title": "AutoCalendar",
+      "summary": "Local-first calendar, Chinese lunar/almanac, time-hub, and ICS subscription workbench",
+      "version": "0.5.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-calendar",
+      "release_url": "https://github.com/auto-stack/auto-calendar/releases/tag/v0.5.1",
+      "url": "https://github.com/auto-stack/auto-calendar/releases/download/v0.5.1/auto-calendar-0.5.1-linux-aarch64-41d087e092ca.zip",
+      "source_commit": "41d087e092ca45268ed72668ea2414a84e1ecce0",
+      "bytes": 7543928,
+      "sha256": "95a7b7a5e7fb62b713c160d0c824cc3d8dd741363251e48bacdc6bf9e431248d",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-calendar",
+      "runtime_requirements": [],
+      "title_zh": "AutoCalendar 日历",
+      "icon": "calendar",
+      "category": "productivity",
+      "release_notes": "AutoCalendar v0.5.1（双端独立便携包首发）：包含离线农历/节气/法定节假日/黄历、年度热力图、重复日程 EXDATE 跳过与拆分、提醒引擎、时间中枢协议、远程 ICS 订阅与离线 IANA 时区/DST 引擎，新增零依赖跨平台便携启动器。",
+      "keywords": [
+        "calendar",
+        "lunar",
+        "schedule",
+        "ics",
+        "timezone",
+        "日历",
+        "农历"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-calendar/releases/download/v0.5.1/auto-calendar-0.5.1-linux-aarch64-41d087e092ca.zip.filemap.json",
+      "filemap_sha256": "c77af36e44669a96f4f16d0a6439371e8cc73788e0ac57a0dd675e39364f69ea"
+    },
+    {
+      "id": "auto-calendar",
+      "title": "AutoCalendar",
+      "summary": "Local-first calendar, Chinese lunar/almanac, time-hub, and ICS subscription workbench",
+      "version": "0.5.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-calendar",
+      "release_url": "https://github.com/auto-stack/auto-calendar/releases/tag/v0.5.1",
+      "url": "https://github.com/auto-stack/auto-calendar/releases/download/v0.5.1/auto-calendar-0.5.1-windows-x86_64-41d087e092ca.zip",
+      "source_commit": "41d087e092ca45268ed72668ea2414a84e1ecce0",
+      "bytes": 7694027,
+      "sha256": "d295ef4f495ceae4a2529d4e1b3e4a0e7cc034505faf944c4d18e888b692f30a",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-calendar.exe",
+      "runtime_requirements": [],
+      "title_zh": "AutoCalendar 日历",
+      "icon": "calendar",
+      "category": "productivity",
+      "release_notes": "AutoCalendar v0.5.1（双端独立便携包首发）：包含离线农历/节气/法定节假日/黄历、年度热力图、重复日程 EXDATE 跳过与拆分、提醒引擎、时间中枢协议、远程 ICS 订阅与离线 IANA 时区/DST 引擎，新增零依赖跨平台便携启动器。",
+      "keywords": [
+        "calendar",
+        "lunar",
+        "schedule",
+        "ics",
+        "timezone",
+        "日历",
+        "农历"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-calendar/releases/download/v0.5.1/auto-calendar-0.5.1-windows-x86_64-41d087e092ca.zip.filemap.json",
+      "filemap_sha256": "3e803d04a5a2daf543bfbb6367124d961d1f1df82e8ffbfc9162692dee033218"
     }
   ]
 }
