@@ -184,13 +184,16 @@ test("V-01 frozen official single-product snapshot still yields exactly AutoScap
   }
 });
 
-test("current official seq12 candidate reconciles AutoCalc (dual-platform), AutoCalendar (dual-platform), AutoJade (dual-platform), Auto Store (3-platform), AutoReader, AutoTodo (dual-platform), ash (dual-platform), AutoExplorer (dual-platform v0.1.1), AutoEdit and AutoScape", () => {
+test("current official seq13 candidate reconciles AutoCalc (dual-platform), AutoCalendar (dual-platform), AutoJade (dual-platform), Auto Store (3-platform), AutoReader, AutoTodo (dual-platform), ash (dual-platform), AutoExplorer (dual-platform v0.1.1), AutoEdit (dual-platform v0.5.1) and AutoScape", () => {
   const raw = signCandidate(officialCandidate);
   const verified = verifyAndReconcileIndex(raw, anchorsFor(officialCandidate));
-  equal(verified.index.sequence, 12);
-  equal(verified.artifacts.length, 19);
+  equal(verified.index.sequence, 13);
+  equal(verified.artifacts.length, 20);
   equal(verified.products.length, 10);
-  equal(verified.products.find((product) => product.id === "auto-edit")?.version, "0.5.1");
+  const editProduct = verified.products.find((product) => product.id === "auto-edit");
+  equal(editProduct?.version, "0.5.1");
+  equal(editProduct?.target, "Windows x64 · Linux arm64");
+  equal(editProduct?.targets.length, 2);
   const explorerProduct = verified.products.find((product) => product.id === "auto-explorer");
   equal(explorerProduct?.version, "0.1.1");
   equal(explorerProduct?.target, "Windows x64 · Linux arm64");

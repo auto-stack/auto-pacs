@@ -102,12 +102,16 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq12 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, dual-version AutoExplorer (v0.1.0 + v0.1.1 dual-platform), dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
+test("current official seq13 candidate preserves the immutable seq1 baseline plus reviewed dual-platform AutoEdit, dual-version AutoExplorer (v0.1.0 + v0.1.1 dual-platform), dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 12);
+  equal(current.sequence, 13);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
-  const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
+  const reviewed = current.artifacts.find((record) => record.id === "auto-edit" && record.os === "windows" && record.arch === "x86_64");
   deepEqual(reviewed, autoEdit);
+  const editLinux = current.artifacts.find((record) => record.id === "auto-edit" && record.os === "linux" && record.arch === "aarch64");
+  equal(editLinux?.version, "0.5.1");
+  equal(editLinux?.bytes, 15946663);
+  equal(editLinux?.sha256, "45eda6ccc83edebd0d32136444d5a35114dbf973187e16e1832538bfbb4a24ad");
   const explorer = current.artifacts.find((record) => record.id === "auto-explorer" && record.version === "0.1.0");
   equal(explorer?.version, "0.1.0");
   equal(explorer?.os, "windows");
@@ -182,5 +186,5 @@ test("current official seq12 candidate preserves the immutable seq1 baseline plu
   equal(calcWin?.version, "2.1.0");
   equal(calcWin?.bytes, 825465);
   equal(calcWin?.sha256, "ed58f71a87885cf69355d69376e176dd1531b044cc3504cc472597f4a775ade2");
-  equal(current.artifacts.length, 19);
+  equal(current.artifacts.length, 20);
 });

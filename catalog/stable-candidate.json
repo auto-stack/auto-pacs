@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 12,
+  "sequence": 13,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -545,6 +545,27 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-explorer/releases/download/v0.1.1/auto-explorer-0.1.1-windows-x86_64-a397af22fc51.zip.filemap.json",
       "filemap_sha256": "a7e6e8d728e500b25ddd028950b213ede99e63d8cac8a84296db53035b779aab"
+    },
+    {
+      "id": "auto-edit",
+      "title": "AutoEdit",
+      "summary": "AutoEdit portable editor",
+      "version": "0.5.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-edit",
+      "release_url": "https://github.com/auto-stack/auto-edit/releases/tag/v0.5.1",
+      "url": "https://github.com/auto-stack/auto-edit/releases/download/v0.5.1/auto-edit-0.5.1-linux-aarch64-ed7b47844e54.zip",
+      "source_commit": "ed7b47844e54f8111a08115c3eebecad3ae11cf8",
+      "bytes": 15946663,
+      "sha256": "45eda6ccc83edebd0d32136444d5a35114dbf973187e16e1832538bfbb4a24ad",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-edit",
+      "runtime_requirements": [],
+      "title_zh": "编辑器",
+      "filemap_url": "https://github.com/auto-stack/auto-edit/releases/download/v0.5.1/auto-edit-0.5.1-linux-aarch64-ed7b47844e54.zip.filemap.json",
+      "filemap_sha256": "5fa890f10465f374f11d2353c55f79d281aa2b441f2dd4dffeeed4ccab101f27"
     }
   ]
 }
