@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq9 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade and dual-platform AutoCalendar", async () => {
+test("current official seq10 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 9);
+  equal(current.sequence, 10);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -162,5 +162,13 @@ test("current official seq9 candidate preserves the immutable seq1 baseline plus
   equal(calWin?.version, "0.5.1");
   equal(calWin?.bytes, 7694027);
   equal(calWin?.sha256, "d295ef4f495ceae4a2529d4e1b3e4a0e7cc034505faf944c4d18e888b692f30a");
-  equal(current.artifacts.length, 14);
+  const calcArm = current.artifacts.find((record) => record.id === "auto-calc" && record.os === "linux" && record.arch === "aarch64");
+  equal(calcArm?.version, "2.1.0");
+  equal(calcArm?.bytes, 894326);
+  equal(calcArm?.sha256, "fbb150c5e5ee4a9b06ee4d01c5be44b82e80492efc2575575acf731dcfb59aba");
+  const calcWin = current.artifacts.find((record) => record.id === "auto-calc" && record.os === "windows" && record.arch === "x86_64");
+  equal(calcWin?.version, "2.1.0");
+  equal(calcWin?.bytes, 825465);
+  equal(calcWin?.sha256, "ed58f71a87885cf69355d69376e176dd1531b044cc3504cc472597f4a775ade2");
+  equal(current.artifacts.length, 16);
 });

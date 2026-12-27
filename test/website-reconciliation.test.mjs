@@ -184,12 +184,12 @@ test("V-01 frozen official single-product snapshot still yields exactly AutoScap
   }
 });
 
-test("current official seq9 candidate reconciles AutoCalendar (dual-platform), AutoJade (dual-platform), Auto Store (3-platform), AutoReader, AutoTodo (dual-platform), ash, AutoExplorer, AutoEdit and AutoScape", () => {
+test("current official seq10 candidate reconciles AutoCalc (dual-platform), AutoCalendar (dual-platform), AutoJade (dual-platform), Auto Store (3-platform), AutoReader, AutoTodo (dual-platform), ash, AutoExplorer, AutoEdit and AutoScape", () => {
   const raw = signCandidate(officialCandidate);
   const verified = verifyAndReconcileIndex(raw, anchorsFor(officialCandidate));
-  equal(verified.index.sequence, 9);
-  equal(verified.artifacts.length, 14);
-  equal(verified.products.length, 9);
+  equal(verified.index.sequence, 10);
+  equal(verified.artifacts.length, 16);
+  equal(verified.products.length, 10);
   equal(verified.products.find((product) => product.id === "auto-edit")?.version, "0.5.1");
   equal(verified.products.find((product) => product.id === "auto-explorer")?.version, "0.1.0");
   equal(verified.products.find((product) => product.id === "auto-scape")?.version, "0.1.0");
@@ -199,6 +199,7 @@ test("current official seq9 candidate reconciles AutoCalendar (dual-platform), A
   equal(verified.products.find((product) => product.id === "auto-store")?.version, "0.1.1");
   equal(verified.products.find((product) => product.id === "auto-jade")?.version, "0.6.1");
   equal(verified.products.find((product) => product.id === "auto-calendar")?.version, "0.5.1");
+  equal(verified.products.find((product) => product.id === "auto-calc")?.version, "2.1.0");
 });
 
 test("V-01 semver ordering follows Rust semver including prerelease and build metadata", () => {
