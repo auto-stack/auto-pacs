@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq10 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
+test("current official seq11 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 10);
+  equal(current.sequence, 11);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -114,12 +114,16 @@ test("current official seq10 candidate preserves the immutable seq1 baseline plu
   equal(explorer?.arch, "x86_64");
   equal(explorer?.bytes, 22081493);
   equal(explorer?.sha256, "17f48e5b1cc19914de35900cd4350da4a5dbdc256b49b09e763b30ddcd44293e");
-  const ash = current.artifacts.find((record) => record.id === "ash");
+  const ash = current.artifacts.find((record) => record.id === "ash" && record.os === "windows" && record.arch === "x86_64");
   equal(ash?.version, "0.5.2");
   equal(ash?.os, "windows");
   equal(ash?.arch, "x86_64");
   equal(ash?.bytes, 11569077);
   equal(ash?.sha256, "fb77c0dda1e17e1d6f7797b61c75f5d0fed7a753d8544ce7e64e09efc35e6eaa");
+  const ashLinux = current.artifacts.find((record) => record.id === "ash" && record.os === "linux" && record.arch === "aarch64");
+  equal(ashLinux?.version, "0.5.2");
+  equal(ashLinux?.bytes, 12519305);
+  equal(ashLinux?.sha256, "6a65be2e35a4896a5971fac1281c737437d8155d49c62fd6016d489418fdb645");
   const todoLinux = current.artifacts.find((record) => record.id === "auto-todo" && record.os === "linux" && record.arch === "aarch64");
   equal(todoLinux?.version, "2.1.1");
   equal(todoLinux?.bytes, 8723047);
@@ -170,5 +174,5 @@ test("current official seq10 candidate preserves the immutable seq1 baseline plu
   equal(calcWin?.version, "2.1.0");
   equal(calcWin?.bytes, 825465);
   equal(calcWin?.sha256, "ed58f71a87885cf69355d69376e176dd1531b044cc3504cc472597f4a775ade2");
-  equal(current.artifacts.length, 16);
+  equal(current.artifacts.length, 17);
 });

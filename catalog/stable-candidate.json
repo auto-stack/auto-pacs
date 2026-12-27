@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 10,
+  "sequence": 11,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -466,6 +466,27 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-calc/releases/download/v2.1.0/auto-calc-2.1.0-windows-x86_64-827de0997b5b.zip.filemap.json",
       "filemap_sha256": "ac5331b97d48bd23108f518f5d3e6766cf2bdf5f705e119366ce7c3c1c822a59"
+    },
+    {
+      "id": "ash",
+      "title": "AutoShell",
+      "summary": "ASH - A modern shell environment using AutoLang as the scripting language",
+      "version": "0.5.2",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-shell",
+      "release_url": "https://github.com/auto-stack/auto-shell/releases/tag/v0.5.2",
+      "url": "https://github.com/auto-stack/auto-shell/releases/download/v0.5.2/ash-0.5.2-linux-aarch64-ca3371537ba5.zip",
+      "source_commit": "ca3371537ba5268bad018f6e09a81a66a7d8ff50",
+      "bytes": 12519305,
+      "sha256": "6a65be2e35a4896a5971fac1281c737437d8155d49c62fd6016d489418fdb645",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/ash",
+      "runtime_requirements": [],
+      "release_notes": "AutoShell (ash) v0.5.2 Linux arm64 独立便携版：支持结构化管道、JSON 语法高亮展示（PLAN-117）与 AutoLang 脚本运行时。",
+      "filemap_url": "https://github.com/auto-stack/auto-shell/releases/download/v0.5.2/ash-0.5.2-linux-aarch64-ca3371537ba5.zip.filemap.json",
+      "filemap_sha256": "910e517b389b3bda03823734a892b99a2ac313e87838b19beefe0718bfe46a2d"
     }
   ]
 }

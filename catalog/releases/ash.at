@@ -1,0 +1,6 @@
+version: "0.5.2"
+platforms: {
+    linux_aarch64: { ready: true, commit: "ca3371537ba5" }
+    windows_x86_64: { ready: true, commit: "ca3371537ba5" }
+}
+done: true
