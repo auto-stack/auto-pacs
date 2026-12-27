@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq7 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader and 3-platform Auto Store", async () => {
+test("current official seq8 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store and dual-platform AutoJade", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 7);
+  equal(current.sequence, 8);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -146,5 +146,13 @@ test("current official seq7 candidate preserves the immutable seq1 baseline plus
   equal(storeWin?.version, "0.1.1");
   equal(storeWin?.bytes, 7288462);
   equal(storeWin?.sha256, "492500fc577f3eb1470c1db4eaef2c9516461b8384f158a792aeafb4032d6a52");
-  equal(current.artifacts.length, 10);
+  const jadeArm = current.artifacts.find((record) => record.id === "auto-jade" && record.os === "linux" && record.arch === "aarch64");
+  equal(jadeArm?.version, "0.6.1");
+  equal(jadeArm?.bytes, 10581005);
+  equal(jadeArm?.sha256, "ce51c82cc6e4edd580b713dfdd27c2a31dded2ed7489069978ffeb9d5d4784d3");
+  const jadeWin = current.artifacts.find((record) => record.id === "auto-jade" && record.os === "windows" && record.arch === "x86_64");
+  equal(jadeWin?.version, "0.6.1");
+  equal(jadeWin?.bytes, 10860496);
+  equal(jadeWin?.sha256, "c1fc4f4c8036f86c0df178f42add2d932f5128aab085ff2492f5fe8fda68238c");
+  equal(current.artifacts.length, 12);
 });

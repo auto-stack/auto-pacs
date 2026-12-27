@@ -1,8 +1,8 @@
 # AutoPacs 官方制品发布与目录站点路线
 
-2026-12-27 · 第 5 版 · [设计](../design/official-artifact-distribution.md#multi-app) · [产品登记](../../catalog/products.json)
+2026-12-27 · 第 6 版 · [设计](../design/official-artifact-distribution.md#multi-app) · [产品登记](../../catalog/products.json)
 
-**已交付**　AutoScape 0.1.0、AutoEdit 0.5.1、AutoExplorer 0.1.0、AutoShell (ash) 0.5.2、AutoTodo 2.1.1（Windows x64 + Linux arm64）、AutoReader 0.1.0（Windows x64）与 Auto Store 0.1.1（Windows x64 + Linux arm64 + Linux x64）已上线稳定签名索引（sequence 7，`official-20261223`），安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
+**已交付**　AutoScape 0.1.0、AutoEdit 0.5.1、AutoExplorer 0.1.0、AutoShell (ash) 0.5.2、AutoTodo 2.1.1（Windows x64 + Linux arm64）、AutoReader 0.1.0（Windows x64）、Auto Store 0.1.1（Windows x64 + Linux arm64 + Linux x64）与 AutoJade 0.6.1（Windows x64 + Linux arm64）已上线稳定签名索引（sequence 8，`official-20261223`），安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
 
 ## M1 · 单产品基线
 
@@ -26,7 +26,7 @@
 | [006 AutoEdit 发行试点](../plans/archived/006-auto-edit-pilot.md) · **已交付并归档（2026-12-25）** | `auto-pacs` `main` `9c587eb`（reviewed `cce98b1`，F-01/F-02 修复 `80c7e30`）：AutoEdit 0.5.1 便携构建/005 组包、`auto-stack/auto-edit` Release v0.5.1、官方 seq2 签发、同批官网构建部署与公开回读；真实 GitHub ZIP 与 Core 同根安装/启动/失败保护均通过。 | V-01～V-05 / AC-01–AC-04 全部通过，最终独立终审 r2 `pass`；真实两包、官方 index seq2 与官网已上线。 |
 | [007 AutoExplorer 首次发行](../plans/archived/007-auto-explorer-release.md) · **已交付并归档（2026-12-25）** | `auto-pacs` 分支合入 `main`（reviewed candidate `59abcdf`）：AutoExplorer 0.1.0 源码 `cd90b282…`、`auto-stack/auto-explorer` tag/Release v0.1.0、官方 seq3 生产签名、官网与三应用同根安装/公开回读。 | V-01～V-06 / AC-01–AC-05 通过，独立终审 `pass`；官方 stable seq3 已上线，AutoExplorer 0.1.0 ZIP SHA-256 `17f48e5b…`。 |
 
-2026-12-27 正式发布并回读的最新稳定快照为序列 **7**（`payload_sha256: 78a32a6e7339e69eb42a407af2e2061597fa8a574f10c5cc269ebed904c5deff`），过期时间为 2027-01-22 06:30 UTC；官网活跃发布 `b986c827d0988bcf61a1cb564705f3e94ddd7b6a0685b4a61f78a9f7c5d0891a`（`verified_files: 24`）。序列 4 新增 AutoShell (`ash`) 0.5.2（`windows/x86_64`，见 [008 Plan](../plans/archived/008-ash-release.md)），序列 5 新增 AutoTodo 2.1.1（`linux/aarch64` + `windows/x86_64` 双端齐发），序列 6 新增 AutoReader 0.1.0（`windows/x86_64`，见 [012 Plan](../plans/archived/012-auto-reader-release.md)），序列 7 新增 Auto Store 0.1.1（`linux/aarch64` + `linux/x86_64` + `windows/x86_64` 三平台，见 [009 Plan](../plans/archived/009-auto-store-release.md)）；序列 1～6 历史制品均完整保留。
+2026-12-27 正式发布并回读的最新稳定快照为序列 **8**（`payload_sha256: 6790745f6b66a6d8d0fa14a65ca252f03500506e08ee8ff0e9a06a1e2cd402bf`），过期时间为 2027-01-22 06:30 UTC；官网活跃发布 `42f1544bafe56662a032661fbf665aa018ff611fed7f6087dbdf29bf6f5d4fc2`（`verified_files: 27`）。序列 4 新增 AutoShell (`ash`) 0.5.2（`windows/x86_64`，见 [008 Plan](../plans/archived/008-ash-release.md)），序列 5 新增 AutoTodo 2.1.1（`linux/aarch64` + `windows/x86_64`），序列 6 新增 AutoReader 0.1.0（`windows/x86_64`，见 [012 Plan](../plans/archived/012-auto-reader-release.md)），序列 7 新增 Auto Store 0.1.1（三平台，见 [009 Plan](../plans/archived/009-auto-store-release.md)），序列 8 新增 AutoJade 0.6.1（`linux/aarch64` + `windows/x86_64`，见 [014 Plan](../plans/archived/014-auto-jade-release.md)）；序列 1～7 历史制品均完整保留。
 
 **并行的图形客户端**　[AutoMan 010](../../../auto-man/docs/plans/010-store-install-service.md) 提供安装服务，[Auto Store 001](../../../auto-store/docs/plans/001-store-first-install.md) 交付独立窗口。首期使用已发行应用和测试包；真实 AutoEdit 已由 PLAN-006 完成公开发行和 CLI/官网联验。
 
@@ -41,7 +41,7 @@ AutoExplorer 0.1.0 已完成独立构建、三应用同根共存、GitHub Releas
 
 | 产品或能力 | 依赖与验收 |
 |---|---|
-| Jade | 完成编辑器保存与重开，复用 005 和 006 的流程。 |
+| Jade | **已交付并归档（[PLAN-014](../plans/archived/014-auto-jade-release.md)）**：`auto-jade@0.6.1`（`9530a1b1…` / Release `v0.6.1`，8 附件）双端制品（`linux/aarch64` `10,581,005 B`、`windows/x86_64` `10,860,496 B`）已签发上线 `stable seq 8`，官网、公开索引回读及 Windows + Spark 隔离 `auto install` + `--self-check` 验收均通过。 |
 | AutoInput | 增加独立的系统安装包展示与附件核验，网页标注管理员权限。机器注册与原用户启用可回读后再开放托管安装。 |
 | Auto Store | **已交付并归档（[PLAN-009](../plans/archived/009-auto-store-release.md)）**：`auto-store@0.1.1`（`1314fdb4…` / Release `v0.1.1`，12 附件）三平台制品（`linux/aarch64` `7,447,224 B`、`linux/x86_64` `7,449,748 B`、`windows/x86_64` `7,288,462 B`）已签发上线 `stable seq 7`，官网、公开索引回读及 Windows + Spark 隔离 `auto install` + `--self-check` 验收均通过。 |
 | AutoTodo | **已交付并归档（[PLAN-010](../plans/archived/010-auto-todo-release.md)）**：`auto-todo@2.1.1`（`3819d8f0…` / Release `v2.1.1`，8 附件）双端制品（`linux/aarch64` `8,723,047 B`、`windows/x86_64` `8,444,824 B`）已签发上线 `stable seq 5`，官网与双端 `auto install` + `--self-check` 验收均通过。 |
@@ -50,4 +50,4 @@ AutoExplorer 0.1.0 已完成独立构建、三应用同根共存、GitHub Releas
 | 版本就绪跟踪 | **已交付并归档（[PLAN-013](../plans/archived/013-atom-release-readiness-tracker.md)）**：在 `catalog/releases/<product>.at` 以 Atom 格式（无外层 `{ }`、换行可省逗号）集中跟踪各平台就绪状态与 `commit`；配合 `scripts/release-tracker.mjs` 与 `release-dual-platform.ps1 -UseTracker -CutTag -Deploy` 实现 Windows 统一打唯一 tag 并在部署成功后自动回写 `done: true`。 |
 | 更新与回滚 | 配合 [AutoMan M2–M4](../../../auto-man/docs/roadmaps/auto-install-roadmap.md) 与 [008 增量 Filemap 与自动更新管线](../plans/008-incremental-filemap-and-update-pipeline.md)推进。Linux x64/arm64 与 Atom 元数据规范已落地；Stage 2（v1.2）新增可选 `.filemap.json` 支撑 HTTP `Range` 文件级增量更新，Stage 3（v2.0）已落地 `zstd --patch-from` 字节级差分；真实应用演练见 [报告 008](../reports/008-linux-incremental-release-drill.md)（节省 99.88%），多应用共存与 AutoStore 运行中自更新演练见 [报告 009](../reports/009-store-self-update-drill.md)（节省 99.87%）。 |
 
-当前登记九个产品（八个用户级应用与一项系统安装器）。正式可安装数由有效签名快照决定（当前 `seq 7` 含 7 个产品、10 份制品）。原 Auto Kanban 在 Autonix 的应用与后端联验仍归 S3。
+当前登记九个产品（八个用户级应用与一项系统安装器）。正式可安装数由有效签名快照决定（当前 `seq 8` 含 8 个产品、12 份制品）。原 Auto Kanban 在 Autonix 的应用与后端联验仍归 S3。

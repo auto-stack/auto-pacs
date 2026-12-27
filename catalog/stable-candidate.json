@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 7,
+  "sequence": 8,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -274,6 +274,66 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-windows-x86_64-1314fdb4a608.zip.filemap.json",
       "filemap_sha256": "c9ca8eeb714c80eb5149ebbebdcb32dfe71f27c580aa8c4cfadc225e3a8854b1"
+    },
+    {
+      "id": "auto-jade",
+      "title": "AutoJade",
+      "summary": "auto-jade — AutoDown 编辑器（单工程双轨：AV 原生窗 + vue 生成）",
+      "version": "0.6.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-jade",
+      "release_url": "https://github.com/auto-stack/auto-jade/releases/tag/v0.6.1",
+      "url": "https://github.com/auto-stack/auto-jade/releases/download/v0.6.1/auto-jade-0.6.1-linux-aarch64-9530a1b1ff48.zip",
+      "source_commit": "9530a1b1ff488ec3a6dd36301aafd96af8069087",
+      "bytes": 10581005,
+      "sha256": "ce51c82cc6e4edd580b713dfdd27c2a31dded2ed7489069978ffeb9d5d4784d3",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-jade",
+      "runtime_requirements": [],
+      "title_zh": "玉简编辑",
+      "icon": "book-open",
+      "category": "editor",
+      "release_notes": "AutoJade v0.6.1（双端独立便携包首发）：包含 v0.6.0 全部 37 项里程碑能力（知识图谱、AutoBase 多维库、块级转嵌与模板、本地 AI 副驾驶、AutoCanvas 白板、BM25 混合检索、AutoTasks、AutoSlides/思维导图、AutoPulse 热力图、AutoMigrate 离线静态站、AutoFlash 闪卡、AutoSnap 快照、AutoCite 学术书目与 AutoQuery 活查询块），新增零依赖跨平台便携启动器。",
+      "keywords": [
+        "editor",
+        "markdown",
+        "autodown",
+        "玉简"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-jade/releases/download/v0.6.1/auto-jade-0.6.1-linux-aarch64-9530a1b1ff48.zip.filemap.json",
+      "filemap_sha256": "4571fde72766719770c3bc930e9f2eb17d6ddfe950360652ce437d8a0a3b2a4b"
+    },
+    {
+      "id": "auto-jade",
+      "title": "AutoJade",
+      "summary": "auto-jade — AutoDown 编辑器（单工程双轨：AV 原生窗 + vue 生成）",
+      "version": "0.6.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-jade",
+      "release_url": "https://github.com/auto-stack/auto-jade/releases/tag/v0.6.1",
+      "url": "https://github.com/auto-stack/auto-jade/releases/download/v0.6.1/auto-jade-0.6.1-windows-x86_64-9530a1b1ff48.zip",
+      "source_commit": "9530a1b1ff488ec3a6dd36301aafd96af8069087",
+      "bytes": 10860496,
+      "sha256": "c1fc4f4c8036f86c0df178f42add2d932f5128aab085ff2492f5fe8fda68238c",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-jade.exe",
+      "runtime_requirements": [],
+      "title_zh": "玉简编辑",
+      "icon": "book-open",
+      "category": "editor",
+      "release_notes": "AutoJade v0.6.1（双端独立便携包首发）：包含 v0.6.0 全部 37 项里程碑能力（知识图谱、AutoBase 多维库、块级转嵌与模板、本地 AI 副驾驶、AutoCanvas 白板、BM25 混合检索、AutoTasks、AutoSlides/思维导图、AutoPulse 热力图、AutoMigrate 离线静态站、AutoFlash 闪卡、AutoSnap 快照、AutoCite 学术书目与 AutoQuery 活查询块），新增零依赖跨平台便携启动器。",
+      "keywords": [
+        "editor",
+        "markdown",
+        "autodown",
+        "玉简"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-jade/releases/download/v0.6.1/auto-jade-0.6.1-windows-x86_64-9530a1b1ff48.zip.filemap.json",
+      "filemap_sha256": "e01305c54c0f8325530ac6bc5d3d0fd467e66a155a746673025646c6c51b6095"
     }
   ]
 }
