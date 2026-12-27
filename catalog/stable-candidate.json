@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 6,
+  "sequence": 7,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -184,6 +184,96 @@
       ],
       "filemap_url": "https://github.com/auto-stack/auto-reader/releases/download/v0.1.0/auto-reader-0.1.0-windows-x86_64-5a455d7587d0.zip.filemap.json",
       "filemap_sha256": "5604b344bcde8b0939f5143e3d1df43fb849b1554501d3fedc1ad840be5868a2"
+    },
+    {
+      "id": "auto-store",
+      "title": "Auto Store",
+      "summary": "Auto Store desktop software center consuming AutoMan auto.install/1",
+      "version": "0.1.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-store",
+      "release_url": "https://github.com/auto-stack/auto-store/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip",
+      "source_commit": "1314fdb4a608d752463e0c63703707841e918023",
+      "bytes": 7447224,
+      "sha256": "d44d24fe1c3254fa489a9cfb781e33856fc6d77ff4545cb3ed81ae65821d7996",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-store",
+      "runtime_requirements": [],
+      "title_zh": "Auto Store · 软件中心",
+      "icon": "package",
+      "category": "system",
+      "release_notes": "内置 AutoOS 高清亮暗双色应用图标，优化顶栏、等高卡片与侧边栏底部布局；支持自动检查更新、增量差分升级、一键回滚、保数据卸载、分类筛选与实时下载进度",
+      "keywords": [
+        "store",
+        "install",
+        "商店",
+        "软件中心"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip.filemap.json",
+      "filemap_sha256": "ec05b857932d3b97a183f6d98de7dd99d03872fa5dc2386ad27a2391a3700939"
+    },
+    {
+      "id": "auto-store",
+      "title": "Auto Store",
+      "summary": "Auto Store desktop software center consuming AutoMan auto.install/1",
+      "version": "0.1.1",
+      "os": "linux",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-store",
+      "release_url": "https://github.com/auto-stack/auto-store/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip",
+      "source_commit": "1314fdb4a608d752463e0c63703707841e918023",
+      "bytes": 7449748,
+      "sha256": "d1328ca792d1e81b24f9ed7d4afc165ebe5f5e602cd5e14b6d610ac2b8355146",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-store",
+      "runtime_requirements": [],
+      "title_zh": "Auto Store · 软件中心",
+      "icon": "package",
+      "category": "system",
+      "release_notes": "内置 AutoOS 高清亮暗双色应用图标，优化顶栏、等高卡片与侧边栏底部布局；支持自动检查更新、增量差分升级、一键回滚、保数据卸载、分类筛选与实时下载进度",
+      "keywords": [
+        "store",
+        "install",
+        "商店",
+        "软件中心"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip.filemap.json",
+      "filemap_sha256": "1492e4cc4327221a839980741e6613d2f061debf084b5f62fb7fc7c49b3966cf"
+    },
+    {
+      "id": "auto-store",
+      "title": "Auto Store",
+      "summary": "Auto Store desktop software center consuming AutoMan auto.install/1",
+      "version": "0.1.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-store",
+      "release_url": "https://github.com/auto-stack/auto-store/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-windows-x86_64-1314fdb4a608.zip",
+      "source_commit": "1314fdb4a608d752463e0c63703707841e918023",
+      "bytes": 7288462,
+      "sha256": "492500fc577f3eb1470c1db4eaef2c9516461b8384f158a792aeafb4032d6a52",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-store.exe",
+      "runtime_requirements": [],
+      "title_zh": "Auto Store · 软件中心",
+      "icon": "package",
+      "category": "system",
+      "release_notes": "内置 AutoOS 高清亮暗双色应用图标，优化顶栏、等高卡片与侧边栏底部布局；支持自动检查更新、增量差分升级、一键回滚、保数据卸载、分类筛选与实时下载进度",
+      "keywords": [
+        "store",
+        "install",
+        "商店",
+        "软件中心"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-store/releases/download/v0.1.1/auto-store-0.1.1-windows-x86_64-1314fdb4a608.zip.filemap.json",
+      "filemap_sha256": "c9ca8eeb714c80eb5149ebbebdcb32dfe71f27c580aa8c4cfadc225e3a8854b1"
     }
   ]
 }

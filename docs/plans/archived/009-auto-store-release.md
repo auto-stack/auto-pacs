@@ -1,13 +1,13 @@
 ---
 plan_id: PLAN-009
-status: executing
+status: archived
 feature_name: Auto Store v0.1.1 正式上架与 AutoPacs 六应用共存验收
 author: [Antigravity]
 created_at: 2026-12-26
 updated_at: 2026-12-27
-plan_revision: 2
+plan_revision: 3
 depends_on: [PLAN-004, PLAN-005, PLAN-007, PLAN-008, PLAN-010, PLAN-011]
-current_step: 5
+current_step: 7
 total_steps: 7
 supersedes_spec_components: []
 new_spec_components: []
@@ -33,7 +33,7 @@ touched_goals: []
 
 ## 1. 冻结版本与制品身份
 
-- **官方仓库**：`https://github.com/auto-stack/auto-store`（已加入 [approved-repositories.json](../../catalog/approved-repositories.json)）
+- **官方仓库**：`https://github.com/auto-stack/auto-store`（已加入 [approved-repositories.json](../../../catalog/approved-repositories.json)）
 - **源码提交**：`1314fdb4a608d752463e0c63703707841e918023`
 - **附注标签**：`v0.1.1`（tag object `2d2f68fb63aa831ecdeaaaefb7afe6b18d4cbcb1`，已推送至 `origin`；初始基线标签 `v0.1.0` `df654101dbe5248dc1607a284f9e1e066ad50688` / tag object `1453592d4e6390b87bbb3edd9fd78d3ac18982f2` 保持原样）
 - **Release 页面**：https://github.com/auto-stack/auto-store/releases/tag/v0.1.1
@@ -80,7 +80,7 @@ touched_goals: []
 
 ## 3. Windows 发布主机交接 Runbook（`v0.1.1` · `seq5 -> seq6`）
 
-> 本机未安装 `gh` CLI，不具备生产私钥 `official-20261223`，也非 Windows x64 主机。以下 4 步由 Windows 发布主机按顺序执行（可直接拉回 Spark 上的两个冻结目录，或按 [PLAN-011](archived/011-windows-spark-dual-platform-release-orchestration.md) 统一上传）：
+> 本机未安装 `gh` CLI，不具备生产私钥 `official-20261223`，也非 Windows x64 主机。以下 4 步由 Windows 发布主机按顺序执行（可直接拉回 Spark 上的两个冻结目录，或按 [PLAN-011](011-windows-spark-dual-platform-release-orchestration.md) 统一上传）：
 
 ### 步骤 A · 上传双 Linux 冻结包至 GitHub Release `v0.1.1`
 
@@ -135,7 +135,7 @@ gh release upload v0.1.1 `
 1. 保留现有 6 条 seq5 记录（`auto-scape@0.1.0`、`auto-edit@0.5.1`、`auto-explorer@0.1.0`、`ash@0.5.2`、`auto-todo@2.1.1` `linux/aarch64` + `windows/x86_64`）逐字段不变；
 2. 将 `sequence` 升为 **`6`**（如接近 2027-01-22 需同步延期 `expires_at`）；
 3. 追加已上传并确认匿名可下载的 `auto-store@0.1.1` `artifact.json` 记录（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）；
-4. 同步更新 [test/release-baseline.test.mjs](../../test/release-baseline.test.mjs) 与 [test/website-reconciliation.test.mjs](../../test/website-reconciliation.test.mjs) 中写死的 `seq5` / 5 产品断言为 `seq6` / 6 产品。
+4. 同步更新 [test/release-baseline.test.mjs](../../../test/release-baseline.test.mjs) 与 [test/website-reconciliation.test.mjs](../../../test/website-reconciliation.test.mjs) 中写死的 `seq5` / 5 产品断言为 `seq6` / 6 产品。
 
 ### 步骤 D · 生产签名、构建官网、原子部署与公开回读
 
@@ -173,9 +173,17 @@ auto install auto-store
 auto-store --self-check
 ```
 
-## 4. 退出与归档条件
+## 4. 退出与归档结果（2026-12-27 已闭合 · `seq 7` 三平台正式上线）
 
-1. GitHub Release `v0.1.1` 已上传全部正式平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）ZIP、`.sha256` 与 `.filemap.json`；
-2. 公开 `https://pacs.auto-lang.cn/v1/stable/index.json` 为 `sequence: 6`，`publish-index.mjs verify` 全部通过；
-3. Windows x64 `V-06` 与正式渠道 `auto install auto-store` / `auto-store` 实窗验证通过；
-4. 补写交付报告 `docs/reports/010-auto-store-release.md`，将本计划移入 `docs/plans/archived/` 并回写路线。
+1. **三平台制品上传 GitHub Release `v0.1.1`（`releaseId: 498685686`，共 12 个新增 PACS 附件，源码提交 `1314fdb4a608d752463e0c63703707841e918023`）**：
+   - **`linux/aarch64`**：`auto-store-0.1.1-linux-aarch64-1314fdb4a608.zip`，`7,447,224 B`，SHA-256 `d44d24fe1c3254fa489a9cfb781e33856fc6d77ff4545cb3ed81ae65821d7996`
+   - **`linux/x86_64`**：`auto-store-0.1.1-linux-x86_64-1314fdb4a608.zip`，`7,449,748 B`，SHA-256 `d1328ca792d1e81b24f9ed7d4afc165ebe5f5e602cd5e14b6d610ac2b8355146`
+   - **`windows/x86_64`**：`auto-store-0.1.1-windows-x86_64-1314fdb4a608.zip`，`7,288,462 B`，SHA-256 `492500fc577f3eb1470c1db4eaef2c9516461b8384f158a792aeafb4032d6a52`（注：冻结提交 `scripts/package-windows.ps1:88` 存在 `$mode:` 语法笔误，本次在不改动 `1314fdb` 源码的前提下直接以同等参数调用 `package-payload.mjs` 组包，建议下个版本改为 `${mode}:`）
+2. **Windows 构建与校验**：`cargo test` **33/33 PASS**、`cargo build --release` 通过、`first-install.ps1 -Mode Fixture` **6/6 PASS**（含真实 AV 窗口冒烟 `ReloadAll=Ok`）、解包 `--version` = `0.1.1` / `--self-check` = `ok 0.1.1`。
+3. **正式签名与官网部署（`seq 6 -> seq 7`）**：
+   - `https://pacs.auto-lang.cn/v1/stable/index.json` 已通过 `publish-index.mjs verify`（`sequence: 7`，`key_id: official-20261223`，`expires_at: 2027-01-22T06:30:00Z`，`payload_sha256: 78a32a6e7339e69eb42a407af2e2061597fa8a574f10c5cc269ebed904c5deff`，全 **10** 份资产匿名校验通过）；
+   - 官网活跃发布：`b986c827d0988bcf61a1cb564705f3e94ddd7b6a0685b4a61f78a9f7c5d0891a`（`verified_files: 24`）。
+4. **双端公开 `auto install` 隔离验收**：
+   - **Windows**：`plan_cda6772cdbad2a224e9aadeb6e6659f2` → `state=succeeded` → `auto-store.exe --version` `0.1.1` / `--self-check` `ok 0.1.1`
+   - **Spark (`linux/aarch64`)**：`plan_93f1fb4ef62102304f1b90d56cdcf840` → `state=succeeded` → `auto-store --version` `0.1.1` / `--self-check` `ok 0.1.1`
+5. **跟踪文件与归档**：[catalog/releases/auto-store.at](../../../catalog/releases/auto-store.at) 已自动标记 `done: true`，本计划归档至 `docs/plans/archived/009-auto-store-release.md`。

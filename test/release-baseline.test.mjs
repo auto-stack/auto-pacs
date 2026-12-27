@@ -102,9 +102,9 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq6 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo and AutoReader", async () => {
+test("current official seq7 candidate preserves the immutable seq1 baseline plus reviewed AutoEdit, AutoExplorer, ash, dual-platform AutoTodo, AutoReader and 3-platform Auto Store", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 6);
+  equal(current.sequence, 7);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit");
   deepEqual(reviewed, autoEdit);
@@ -134,5 +134,17 @@ test("current official seq6 candidate preserves the immutable seq1 baseline plus
   equal(reader?.arch, "x86_64");
   equal(reader?.bytes, 33317641);
   equal(reader?.sha256, "abace4d08680e088eae6edc1410d452ac93c8ac84053168616ee56847b21bce9");
-  equal(current.artifacts.length, 7);
+  const storeArm = current.artifacts.find((record) => record.id === "auto-store" && record.os === "linux" && record.arch === "aarch64");
+  equal(storeArm?.version, "0.1.1");
+  equal(storeArm?.bytes, 7447224);
+  equal(storeArm?.sha256, "d44d24fe1c3254fa489a9cfb781e33856fc6d77ff4545cb3ed81ae65821d7996");
+  const storeLinuxX64 = current.artifacts.find((record) => record.id === "auto-store" && record.os === "linux" && record.arch === "x86_64");
+  equal(storeLinuxX64?.version, "0.1.1");
+  equal(storeLinuxX64?.bytes, 7449748);
+  equal(storeLinuxX64?.sha256, "d1328ca792d1e81b24f9ed7d4afc165ebe5f5e602cd5e14b6d610ac2b8355146");
+  const storeWin = current.artifacts.find((record) => record.id === "auto-store" && record.os === "windows" && record.arch === "x86_64");
+  equal(storeWin?.version, "0.1.1");
+  equal(storeWin?.bytes, 7288462);
+  equal(storeWin?.sha256, "492500fc577f3eb1470c1db4eaef2c9516461b8384f158a792aeafb4032d6a52");
+  equal(current.artifacts.length, 10);
 });
