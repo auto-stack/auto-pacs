@@ -108,3 +108,15 @@ product "auto-reader" {
     icon_file: "catalog/icons/auto-reader.svg"
     keywords: ["reader", "ebook", "epub", "pdf", "autodown", "classics", "阅读器", "古籍"]
 }
+
+product "auto-calendar" {
+    title: "AutoCalendar"
+    title_zh: "AutoCalendar 日历"
+    summary: "Local-first calendar, Chinese lunar/almanac, time-hub, and ICS subscription workbench"
+    delivery: "user-zip"
+    repository: "https://github.com/auto-stack/auto-calendar"
+    category: "productivity"
+    icon: "calendar"
+    icon_file: "catalog/icons/auto-calendar.svg"
+    keywords: ["calendar", "lunar", "schedule", "ics", "timezone", "日历", "农历"]
+}
