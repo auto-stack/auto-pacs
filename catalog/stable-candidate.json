@@ -1,7 +1,7 @@
 {
   "schema": "auto-pacs-index/1",
   "channel": "stable",
-  "sequence": 13,
+  "sequence": 14,
   "expires_at": "2027-01-22T06:30:00Z",
   "artifacts": [
     {
@@ -566,6 +566,73 @@
       "title_zh": "编辑器",
       "filemap_url": "https://github.com/auto-stack/auto-edit/releases/download/v0.5.1/auto-edit-0.5.1-linux-aarch64-ed7b47844e54.zip.filemap.json",
       "filemap_sha256": "5fa890f10465f374f11d2353c55f79d281aa2b441f2dd4dffeeed4ccab101f27"
+    },
+    {
+      "id": "auto-scape",
+      "title": "AutoScape",
+      "summary": "Native AutoScape browser",
+      "version": "0.1.1",
+      "os": "linux",
+      "arch": "aarch64",
+      "repository_url": "https://github.com/auto-stack/auto-scape",
+      "release_url": "https://github.com/auto-stack/auto-scape/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-scape/releases/download/v0.1.1/auto-scape-0.1.1-linux-aarch64-fe3c2df264d7.zip",
+      "source_commit": "fe3c2df264d7e95488e4ffb8aae5769e9107746b",
+      "bytes": 35208215,
+      "sha256": "913dafc0bba6bea18a64fb2743c63be348d5ecea16bb699c2dc6039c0c94acfd",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-scape",
+      "runtime_requirements": [],
+      "title_zh": "AutoScape 浏览器",
+      "icon": "globe",
+      "category": "tool",
+      "release_notes": "AutoScape v0.1.1（Windows x64 + Linux arm64 双端原生版）：支持页内划词浮层与高亮回放、录制器 TS/Auto 导出、DevTools 网络瀑布流与状态回溯、标签页分组拖拽排序及 WebDoc 离线剪藏媒体渲染。",
+      "keywords": [
+        "browser",
+        "workspace",
+        "浏览器"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-scape/releases/download/v0.1.1/auto-scape-0.1.1-linux-aarch64-fe3c2df264d7.zip.filemap.json",
+      "filemap_sha256": "26561e4d193d5abbabc0ded17aa5db04fe1899b2e78c325d77e6a98448411e04"
+    },
+    {
+      "id": "auto-scape",
+      "title": "AutoScape",
+      "summary": "Native AutoScape browser",
+      "version": "0.1.1",
+      "os": "windows",
+      "arch": "x86_64",
+      "repository_url": "https://github.com/auto-stack/auto-scape",
+      "release_url": "https://github.com/auto-stack/auto-scape/releases/tag/v0.1.1",
+      "url": "https://github.com/auto-stack/auto-scape/releases/download/v0.1.1/auto-scape-0.1.1-windows-x86_64-fe3c2df264d7.zip",
+      "source_commit": "fe3c2df264d7e95488e4ffb8aae5769e9107746b",
+      "bytes": 39996352,
+      "sha256": "84cbbaf7da686adeb25f986c6766266ec3988b27100de337c826807d1d463d5a",
+      "archive": "zip",
+      "manifest_path": "payload/resources/release-manifest.json",
+      "entrypoint": "payload/auto-scape.exe",
+      "runtime_requirements": [
+        {
+          "id": "windows-webview2",
+          "name": "Microsoft Edge WebView2 Runtime (Evergreen)"
+        },
+        {
+          "id": "windows-vc-runtime-x64",
+          "name": "Microsoft Visual C++ 2015-2022 Redistributable (x64)"
+        }
+      ],
+      "title_zh": "AutoScape 浏览器",
+      "icon": "globe",
+      "category": "tool",
+      "release_notes": "AutoScape v0.1.1（Windows x64 + Linux arm64 双端原生版）：支持页内划词浮层与高亮回放、录制器 TS/Auto 导出、DevTools 网络瀑布流与状态回溯、标签页分组拖拽排序及 WebDoc 离线剪藏媒体渲染。",
+      "keywords": [
+        "browser",
+        "workspace",
+        "浏览器"
+      ],
+      "filemap_url": "https://github.com/auto-stack/auto-scape/releases/download/v0.1.1/auto-scape-0.1.1-windows-x86_64-fe3c2df264d7.zip.filemap.json",
+      "filemap_sha256": "dde8de63f48557980a649cfdfd637f83c271ad673daf600132f7acaded968fa7"
     }
   ]
 }

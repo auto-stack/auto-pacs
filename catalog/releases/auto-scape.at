@@ -1,0 +1,6 @@
+version: "0.1.1"
+platforms: {
+    linux_aarch64: { ready: true, commit: "fe3c2df264d7" }
+    windows_x86_64: { ready: true, commit: "fe3c2df264d7" }
+}
+done: true

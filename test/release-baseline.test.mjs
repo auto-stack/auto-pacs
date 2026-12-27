@@ -102,10 +102,18 @@ test("candidate and signed snapshot must agree and sequence must advance", () =>
   throws(() => assertReviewedReleaseTransition({ ...anchors, nextIndex: baseline }), /higher sequence/u);
 });
 
-test("current official seq13 candidate preserves the immutable seq1 baseline plus reviewed dual-platform AutoEdit, dual-version AutoExplorer (v0.1.0 + v0.1.1 dual-platform), dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
+test("current official seq14 candidate preserves the immutable seq1 baseline plus reviewed dual-platform AutoScape v0.1.1, dual-platform AutoEdit, dual-version AutoExplorer (v0.1.0 + v0.1.1 dual-platform), dual-platform ash, dual-platform AutoTodo, AutoReader, 3-platform Auto Store, dual-platform AutoJade, dual-platform AutoCalendar and dual-platform AutoCalc", async () => {
   const current = JSON.parse(await readFile(new URL("../catalog/stable-candidate.json", import.meta.url), "utf8"));
-  equal(current.sequence, 13);
+  equal(current.sequence, 14);
   assertBaselineRetained(baseline.artifacts, current.artifacts);
+  const scapeLinux = current.artifacts.find((record) => record.id === "auto-scape" && record.version === "0.1.1" && record.os === "linux" && record.arch === "aarch64");
+  equal(scapeLinux?.version, "0.1.1");
+  equal(scapeLinux?.bytes, 35208215);
+  equal(scapeLinux?.sha256, "913dafc0bba6bea18a64fb2743c63be348d5ecea16bb699c2dc6039c0c94acfd");
+  const scapeWin = current.artifacts.find((record) => record.id === "auto-scape" && record.version === "0.1.1" && record.os === "windows" && record.arch === "x86_64");
+  equal(scapeWin?.version, "0.1.1");
+  equal(scapeWin?.bytes, 39996352);
+  equal(scapeWin?.sha256, "84cbbaf7da686adeb25f986c6766266ec3988b27100de337c826807d1d463d5a");
   const reviewed = current.artifacts.find((record) => record.id === "auto-edit" && record.os === "windows" && record.arch === "x86_64");
   deepEqual(reviewed, autoEdit);
   const editLinux = current.artifacts.find((record) => record.id === "auto-edit" && record.os === "linux" && record.arch === "aarch64");
@@ -186,5 +194,5 @@ test("current official seq13 candidate preserves the immutable seq1 baseline plu
   equal(calcWin?.version, "2.1.0");
   equal(calcWin?.bytes, 825465);
   equal(calcWin?.sha256, "ed58f71a87885cf69355d69376e176dd1531b044cc3504cc472597f4a775ade2");
-  equal(current.artifacts.length, 20);
+  equal(current.artifacts.length, 22);
 });

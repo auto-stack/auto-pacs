@@ -106,7 +106,10 @@ async function generatePayload(indexer, candidate, approvals) {
   try {
     let result;
     try {
-      result = await execFile(indexer, [candidate, approvals, output], { timeout: 15_000 });
+      result = await execFile(indexer, [candidate, approvals, output], {
+        timeout: 120_000,
+        env: { ...process.env, A2X_RT_BUDGET: process.env.A2X_RT_BUDGET || "134217728" },
+      });
     } catch (error) {
       throw new Error(`Auto index generator failed: ${error.stderr || error.stdout || error.message}`, { cause: error });
     }
