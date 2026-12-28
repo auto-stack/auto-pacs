@@ -291,6 +291,7 @@ test("Plan A incremental rollout: seq4 (linux/aarch64) -> seq5 (+linux/x86_64 +w
     repoSlug: "auto-stack/auto-todo",
     tag,
     assets: [arm, x64, win].flatMap((b) => [
+      { name: `${b.zipName}.filemap.json`, body: b.filemapBytes },
       { name: b.zipName, body: b.zipBytes },
       { name: `${b.zipName}.sha256`, body: b.shaBytes },
       { name: b.artifactAssetName, body: Buffer.from(JSON.stringify(b.artifact), "utf8") },

@@ -1,3 +1,4 @@
+import { assertNativeDesktopFiles } from "./native-desktop.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -540,6 +541,7 @@ function assertBundleValid(packagerExe, bundleDir, metaPath, prodPath, apprPath,
   try {
     const zipPath = join(bundleDir, zipName);
     const { dirs, files, manifestData } = readAndVerifyZip(zipPath);
+    assertNativeDesktopFiles(art.os ?? "windows", files);
     if (!manifestData) {
       throw new Error(`release manifest is missing from ZIP: ${MANIFEST_FULL}`);
     }
@@ -700,6 +702,7 @@ export function packagePayload({
     );
     const bundle = JSON.parse(readFileSync(bundlePath, "utf8"));
     const plan = bundle.plan;
+    assertNativeDesktopFiles(plan.os ?? "windows", inputFiles);
     const manifestRaw = JSON.stringify(bundle.manifest);
     const planPath = join(stageRoot, "plan.json");
     writeFileSync(planPath, JSON.stringify(plan), "utf8");

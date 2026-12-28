@@ -1,5 +1,14 @@
 # AutoPacs 多平台应用发布标准指南（方案 A）
 
+## 发布前必查 · Windows 和 Linux 只发原生桌面应用
+
+适用于新版本、补发平台和架构。Windows 交付目标架构的原生 EXE，Linux 交付有执行权限的原生 ELF。主界面必须由桌面运行时直接绘制，例如 AutoUI 的 Iced 或 AV 桌面通道。允许随包提供必要的原生库、插件和后端。纯命令行工具保留原生 CLI 入口。
+
+1. 从已记录的源码提交构建，核对版本、标签和平台。不能拿旧二进制改版本号。禁止将 Vue、Vite 的 dist、浏览器启动器、本地网页服务或 WebView 包装成桌面 UI。网页可另行发布到 Web 渠道。浏览器产品显示网页、应用内置 HTML 帮助不受影响。
+2. 从最终 ZIP 解压到干净目录，在没有源码仓、开发工具链及开发服务器的环境启动。记录入口、窗口所属进程、必要子进程、版本、SHA-256、首屏与至少一个核心操作的结果。确认正常关闭、再次启动及用户数据隔离。单靠扩展名、进程存活或界面截图不能通过验收。
+3. 打包与 ZIP 复核拦截旧式 `web/index.html` 等布局。归集新增平台时核对四件套中的文件映射及 ZIP 身份。静态检查无法发现所有内嵌 Web UI，发布人须同时复核构建路径和运行结果。
+4. 任一条件未满足时暂停该平台，保留已验证的平台。不得以 Vue 版补位。历史签名记录保持不变，用递增版本纠正旧发行。
+
 > 适用对象：Auto 生态全部 `user-zip` 桌面与工具应用（`auto-todo`、`auto-store`、`auto-explorer`、`auto-edit`、`auto-scape` 等）在发布新版本或补齐新平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）时的标准操作流程。
 > 若需从 Windows 发布控制机通过 SSH/SCP 远程驱动 Spark 构建并实现单命令双端齐发，详见 [PLAN-011 · Windows-Spark 双端齐发编排方案](../plans/archived/011-windows-spark-dual-platform-release-orchestration.md)。
 

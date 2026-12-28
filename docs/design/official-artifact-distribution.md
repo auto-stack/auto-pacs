@@ -1,5 +1,7 @@
 # AutoPacs 官方制品分发设计
 
+Windows 和 Linux 桌面发行只接受原生桌面 UI。禁止把 Vue 页面通过浏览器、本地服务或 WebView 启动器作为桌面产品交付。网站目录仍可使用 Web 技术。新增版本和补发平台均执行[原生桌面验收](../guides/multi-platform-release-guide.md)，已签发的历史资产保持不可变。
+
 ## 1. 官方索引工程与官网接入
 
 **2026-12-24 · 第 2 版。** `auto-pacs` 独立工程维护官方应用目录、发布记录和站点构建。远端为 `auto-stack/auto-pacs`，服务地址为 `https://pacs.auto-lang.cn`。它作为 Auto Language 官网体系的一部分，由主站链接进入，共享品牌和可复用的静态部署设施，域名、站点根目录和发布入口各自独立。AutoOS 保持官方目录准入和签发策略的所有权。各产品仓继续在固定版本的 GitHub Releases 托管可下载制品。

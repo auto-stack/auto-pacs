@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { verifyIndex } from "./index-signature.mjs";
+import { verifyDesktopFilemap } from "./native-desktop.mjs";
 import { artifactIdentity, assertBaselineRetained } from "./release-baseline.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -243,6 +244,7 @@ export async function collectReleaseArtifacts({
       assetName: asset.name,
       zipName,
       hasFilemap: assetsByName.has(`${zipName}.filemap.json`),
+      filemapAsset: assetsByName.get(`${zipName}.filemap.json`),
       hasSha256: Boolean(shaAsset),
       record,
     });
@@ -393,6 +395,15 @@ export async function collectAndMergeRelease({
     now,
   });
 
+  // Adding another platform must not reinterpret immutable historical bundles.
+  for (const { record, zipName, filemapAsset } of collected.collected) {
+    if (!merged.added.includes(record) || !["windows", "linux"].includes(record.os)) continue;
+    const url = filemapAsset?.browser_download_url || filemapAsset?.url;
+    if (!url) throw new Error("missing filemap for new desktop release: " + zipName);
+    const response = await fetchImpl(url, { headers: buildGithubHeaders(token, "application/octet-stream") });
+    if (!response.ok) throw new Error("failed to download filemap for " + zipName);
+    verifyDesktopFilemap(record, zipName, Buffer.from(await response.arrayBuffer()));
+  }
   const targetOut = outPath ? resolve(outPath) : writeCandidate ? resolve(baselineFile || DEFAULT_CANDIDATE) : null;
   if (targetOut) {
     mkdirSync(dirname(targetOut), { recursive: true });
