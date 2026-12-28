@@ -9,6 +9,8 @@
 3. 打包与 ZIP 复核拦截旧式 `web/index.html` 等布局。归集新增平台时核对四件套中的文件映射及 ZIP 身份。静态检查无法发现所有内嵌 Web UI，发布人须同时复核构建路径和运行结果。
 4. 任一条件未满足时暂停该平台，保留已验证的平台。不得以 Vue 版补位。历史签名记录保持不变，用递增版本纠正旧发行。
 
+优先使用产品的原生构建入口及 `package-payload.mjs`。双端编排需提供适合当前产品的 `scripts/build-release.ps1` 或 `scripts/build-release.sh`，或明确核对默认参数与原生脚本兼容。旧的网页构建回退和只产出三件套的 `package-windows.ps1` 仅用于历史复现，不能用于新增桌面发布。
+
 > 适用对象：Auto 生态全部 `user-zip` 桌面与工具应用（`auto-todo`、`auto-store`、`auto-explorer`、`auto-edit`、`auto-scape` 等）在发布新版本或补齐新平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）时的标准操作流程。
 > 若需从 Windows 发布控制机通过 SSH/SCP 远程驱动 Spark 构建并实现单命令双端齐发，详见 [PLAN-011 · Windows-Spark 双端齐发编排方案](../plans/archived/011-windows-spark-dual-platform-release-orchestration.md)。
 
@@ -94,13 +96,13 @@ git push origin v<X.Y.Z>
    $env:PACS_PACKAGER = "D:\autostack\plan-artifacts\payload-prep\build-packager\pacs-packager.exe"
    ```
 
-2. **生成便携包并执行 `--verify-only` 复核**（以 `auto-todo` 为例）：
+2. **生成便携包并复核**。以已完成原生构建的 Windows AutoCalc 2.1.1 为例，脚本内部调用 `verifyPayload`。
    ```bash
-   # 构建启动器、后端与静态前端后执行统一打包脚本
-   bun scripts/package-portable.mjs \
-     --output-dir dist/v<X.Y.Z>-<os>-<arch> \
+   node scripts/package-portable.mjs \
+     --native-bin dist/native/auto-calc.exe \
+     --output-dir dist/v2.1.1-windows-x86_64 \
      --commit "$(git rev-parse HEAD)" \
-     --tag v<X.Y.Z>
+     --tag v2.1.1
    ```
    输出目录将包含 4 个平台唯一上传件（**切勿修改文件名或字节**）：
    - `<id>-<ver>-<os>-<arch>-<sha12>.zip`
@@ -108,7 +110,7 @@ git push origin v<X.Y.Z>
    - `<id>-<ver>-<os>-<arch>-<sha12>.zip.filemap.json`
    - `<id>-<ver>-<os>-<arch>-<sha12>.zip.artifact.json`（供 `collect-release.mjs` 汇总）
 
-3. **解包独立自检**：把 `.zip` 解压到干净临时目录，脱离源码树执行入口自检（如 `./payload/auto-todo --self-check`），确认零源码、零开发依赖可独立启动与持久化。
+3. **解包独立自检**。把 ZIP 解压到干净临时目录，执行入口自检（如 `./payload/auto-calc.exe --self-check`）。按本指南的发布前检查验证窗口、操作和持久化。
 
 ---
 

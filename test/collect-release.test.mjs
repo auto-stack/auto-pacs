@@ -318,6 +318,25 @@ test("Plan A incremental rollout: seq4 (linux/aarch64) -> seq5 (+linux/x86_64 +w
   );
 });
 
+test("new desktop targets require checksum and filemap assets", { timeout: 9000 }, async (t) => {
+  const { packager } = resolvePacsTools();
+  const root = mkdtempSync(join(tmpdir(), "pacs-new-platform-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const tag = "v2.1.0";
+  const b = buildPlatformBundle(root, { os: "windows", arch: "x86_64", commit: "b".repeat(40), tag, packager });
+  const assets = [
+    { name: b.zipName, body: b.zipBytes },
+    { name: b.artifactAssetName, body: Buffer.from(JSON.stringify(b.artifact)) },
+  ];
+  for (const error of [/missing SHA-256 file/, /missing filemap/]) {
+    const gh = await startMockGithubReleaseServer(t, { repoSlug: "auto-stack/auto-todo", tag, assets });
+    await rejects(() => collectAndMergeRelease({
+      product: "auto-todo", tag, approvalsPath, baselineFile: prodCandidatePath, githubApiBase: gh.baseUrl,
+    }), error);
+    assets.push({ name: b.zipName + ".sha256", body: b.shaBytes });
+  }
+});
+
 test("Plan A security guards reject unapproved repo, ZIP size mismatch, missing ZIP, sha256 mismatch, and version tampering", async (t) => {
   const { packager } = resolvePacsTools();
   const root = mkdtempSync(join(tmpdir(), "pacs-collect-neg-"));

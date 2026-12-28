@@ -396,8 +396,9 @@ export async function collectAndMergeRelease({
   });
 
   // Adding another platform must not reinterpret immutable historical bundles.
-  for (const { record, zipName, filemapAsset } of collected.collected) {
+  for (const { record, zipName, hasSha256, filemapAsset } of collected.collected) {
     if (!merged.added.includes(record) || !["windows", "linux"].includes(record.os)) continue;
+    if (!hasSha256) throw new Error("missing SHA-256 file for new desktop release: " + zipName);
     const url = filemapAsset?.browser_download_url || filemapAsset?.url;
     if (!url) throw new Error("missing filemap for new desktop release: " + zipName);
     const response = await fetchImpl(url, { headers: buildGithubHeaders(token, "application/octet-stream") });
