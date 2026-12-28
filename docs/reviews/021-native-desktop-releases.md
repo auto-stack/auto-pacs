@@ -2,9 +2,9 @@
 
 2026-12-28 · review_scope = final · revision 2
 
-[计划](../plans/archived/021-native-desktop-releases.md) 的验收范围为Calc、Calendar、Edit 三个 Windows x86_64 新版、两平台原生发行规则及公网回读。Linux 仅纳入后续发行规范。独立复核了平台准入规则、Edit 的模块一致性及原生启动验证。Jade 暂停交付，不纳入本次发布验收。
+[计划](../plans/archived/021-native-desktop-releases.md) 的验收范围为 Calc、Calendar、Edit 三个 Windows x86_64 新版、两平台原生发行规则及公网回读。Linux 仅纳入后续发行规范。独立复核了平台准入规则、Edit 的模块一致性及原生启动验证。Jade 暂停交付，不纳入本次发布验收。
 
-专用工作树 D:/autostack/.wt/pacs-021 下的本次涉及的仓库使用 codex/pacs-021-native。AutoPacs 基线 05344ff4f0f6ac457a30b55d415155f1729747e3，reviewed_commit = 1ee5e4ac6b83b8fbadd03afe7ff9df646b53ecb7。三个发布产品基线依次为 827de09、41d087e、a7c3203。Edit 另合入上游 ca1cf12 的文档分支，保存已交付的编辑里程碑及独立 APE 计划。
+本次在 D:/autostack/.wt/pacs-021 下使用专用工作树和 codex/pacs-021-native 分支。AutoPacs 基线 05344ff4f0f6ac457a30b55d415155f1729747e3，reviewed_commit = 1ee5e4ac6b83b8fbadd03afe7ff9df646b53ecb7。三个发布产品基线依次为 827de09、41d087e、a7c3203。Edit 另合入上游 ca1cf12 的文档分支，保存已交付的编辑里程碑及独立 APE 计划。
 
 ## 冻结交付物
 

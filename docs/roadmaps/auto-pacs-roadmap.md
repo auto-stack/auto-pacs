@@ -4,6 +4,8 @@
 
 **已交付**　AutoScape 0.1.1（Windows x64 + Linux arm64，保留 0.1.0 Windows x64）、AutoEdit（Windows x64 0.5.2，Linux arm64 0.5.1）、AutoExplorer 0.1.1（Windows x64 + Linux arm64，保留 0.1.0 Windows x64）、AutoShell (ash) 0.5.2（Windows x64 + Linux arm64）、AutoTodo 2.1.1（Windows x64 + Linux arm64）、AutoReader 0.1.0（Windows x64）、Auto Store 0.1.1（Windows x64 + Linux arm64 + Linux x64）、AutoJade 0.6.1（Windows x64 + Linux arm64）、AutoCalendar（Windows x64 0.5.2，Linux arm64 0.5.1）与 AutoCalc（Windows x64 2.1.1，Linux arm64 2.1.0）已上线稳定签名索引（sequence 15，`official-20261223`），安装 CLI 与[官网目录](https://pacs.auto-lang.cn/)已联通。AutoOS 管理准入与签发策略，AutoPacs 维护发布和官网，AutoMan 负责安装。
 
+2026-12-28 · [PLAN-021 原生桌面版](../reports/021-native-desktop-releases.md) 已发布并回读稳定序列 **15**，Windows x64 新增 AutoCalc 2.1.1、AutoCalendar 0.5.2 和 AutoEdit 0.5.2。见[两平台原生发布要求](../guides/multi-platform-release-guide.md)。
+
 ## M1 · 单产品基线
 
 | Plan | 交付与完成条件 | 依赖 |
