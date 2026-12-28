@@ -1,15 +1,14 @@
 # AutoPacs 多平台应用发布标准指南（方案 A）
 
-## 发布前必查 · Windows 和 Linux 只发原生桌面应用
+## 发布前必查 · Windows 和 Linux 的应用本体必须完成原生 release 编译
 
-适用于新版本、补发平台和架构。Windows 交付目标架构的原生 EXE，Linux 交付有执行权限的原生 ELF。主界面必须由桌面运行时直接绘制，例如 AutoUI 的 Iced 或 AV 桌面通道。允许随包提供必要的原生库、插件和后端。纯命令行工具保留原生 CLI 入口。
+新版本及补发平台、架构均须执行[原生 release 编译规范与验收记录](../specs/software/release-build.md)。规则覆盖桌面应用、CLI、内置功能和后端。AC 和 A2R 的选用策略另行讨论。
 
-1. 从已记录的源码提交构建，核对版本、标签和平台。不能拿旧二进制改版本号。禁止将 Vue、Vite 的 dist、浏览器启动器、本地网页服务或 WebView 包装成桌面 UI。网页可另行发布到 Web 渠道。浏览器产品显示网页、应用内置 HTML 帮助不受影响。
-2. 从最终 ZIP 解压到干净目录，在没有源码仓、开发工具链及开发服务器的环境启动。记录入口、窗口所属进程、必要子进程、版本、SHA-256、首屏与至少一个核心操作的结果。确认正常关闭、再次启动及用户数据隔离。单靠扩展名、进程存活或界面截图不能通过验收。
-3. 打包与 ZIP 复核拦截旧式 `web/index.html` 等布局。归集新增平台时核对四件套中的文件映射及 ZIP 身份。静态检查无法发现所有内嵌 Web UI，发布人须同时复核构建路径和运行结果。
-4. 任一条件未满足时暂停该平台，保留已验证的平台。不得以 Vue 版补位。历史签名记录保持不变，用递增版本纠正旧发行。
+1. 应用本体必须在发布前编译为目标架构的原生机器码。禁止只编译宿主，再由 AV 加载源码、字节码或预热缓存。首次启动、首次使用内置功能和清空缓存后都不得在客户端编译应用代码。
+2. GUI 交付原生桌面界面，禁止 Vue、浏览器启动器、本地网站及 WebView 桌面外壳。只有确需动态解释的用户脚本、独立扩展等可按规范单独说明。内置功能不能套用此例外。
+3. 逐目标核对构建证据、最终 ZIP、无缓存首启和首次操作。未通过或证据不全时暂停该目标。通过打包、文件映射检查或签名校验不能替代编译验收。
 
-优先使用产品的原生构建入口及 `package-payload.mjs`。双端编排需提供适合当前产品的 `scripts/build-release.ps1` 或 `scripts/build-release.sh`，或明确核对默认参数与原生脚本兼容。旧的网页构建回退和只产出三件套的 `package-windows.ps1` 仅用于历史复现，不能用于新增桌面发布。
+优先使用产品的原生构建入口及 `package-payload.mjs`。双端编排应提供符合规范的 `scripts/build-release.ps1` 或 `scripts/build-release.sh`，或核实默认构建路径等效。旧网页构建回退与只产出三件套的 `package-windows.ps1` 仅用于历史复现。
 
 > 适用对象：Auto 生态全部 `user-zip` 桌面与工具应用（`auto-todo`、`auto-store`、`auto-explorer`、`auto-edit`、`auto-scape` 等）在发布新版本或补齐新平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）时的标准操作流程。
 > 若需从 Windows 发布控制机通过 SSH/SCP 远程驱动 Spark 构建并实现单命令双端齐发，详见 [PLAN-011 · Windows-Spark 双端齐发编排方案](../plans/archived/011-windows-spark-dual-platform-release-orchestration.md)。
@@ -84,7 +83,7 @@ git push origin v<X.Y.Z>
 
 在对应平台（`linux/aarch64`、`linux/x86_64`、`windows/x86_64`）检出标签 `v<X.Y.Z>`：
 
-1. **准备 A2R 打包工具**（每个构建环境做一次，产物放在检出目录外）：
+1. **先构建应用本体，再准备打包工具。** 在目标环境完成应用及内置模块的原生 release 编译和链接，保留实际构建日志。下列命令仅准备 A2R 打包工具，每个构建环境执行一次，产物放在检出目录外。打包工具的技术路线不决定应用的编译路线。
    ```bash
    # Linux / macOS
    bun ../auto-pacs/scripts/prepare-payload-tools.mjs --out /tmp/autopacs-prep
@@ -110,11 +109,13 @@ git push origin v<X.Y.Z>
    - `<id>-<ver>-<os>-<arch>-<sha12>.zip.filemap.json`
    - `<id>-<ver>-<os>-<arch>-<sha12>.zip.artifact.json`（供 `collect-release.mjs` 汇总）
 
-3. **解包独立自检**。把 ZIP 解压到干净临时目录，执行入口自检（如 `./payload/auto-calc.exe --self-check`）。按本指南的发布前检查验证窗口、操作和持久化。
+3. **解包验收。** 对最终 ZIP 执行[逐平台验收](../specs/software/release-build.md#逐平台验收)，填写构建、首启、首次操作、清空缓存复测和重启记录。入口自检（如 `./payload/auto-calc.exe --self-check`）仅作补充。
 
 ---
 
 ### 步骤 3 · 上传各平台四件套至同一 GitHub Release（零私钥）
+
+只上传已通过编译与运行验收且摘要一致的四件套。标签触发的 CI 也应在上传前完成这些检查。
 
 ```bash
 # 若 Release 尚未创建，先创建（或由产品仓 .github/workflows/release.yml 自动初始化）
@@ -134,6 +135,8 @@ gh release upload v<X.Y.Z> \
 ---
 
 ### 步骤 4 · 签名机一条命令汇总、验签、发布并部署官网
+
+归集方先按产品、版本、源码提交、平台与架构核对发布证据及下载 ZIP 的 SHA-256。缺少证据或摘要不符时停止签发对应目标。下列命令不自动判断应用是否使用 AV。
 
 在持有 `official-20261223` 私钥的 Windows 发布机进入 `auto-pacs` 仓根：
 
@@ -166,7 +169,7 @@ git push origin main
 
 假设 `v2.1.0` 已先上线 `linux/aarch64`（`seq4`），几天后 `windows/x86_64` 与 `linux/x86_64` 验证通过：
 
-1. 将新平台的四件套上传到**同一个** `v2.1.0` GitHub Release；
+1. 为新平台独立完成[原生 release 验收](../specs/software/release-build.md)，再将四件套上传到**同一个** `v2.1.0` GitHub Release；
 2. 在签名机重新运行同一条 `publish-from-release.ps1 -Product <id> -Tag v2.1.0 ...`；
 3. `collect-release.mjs` 会自动识别已在线上的 `linux/aarch64` 为幂等跳过（零改动），仅追加新平台记录并签发 `seq5`。
 
@@ -200,7 +203,9 @@ platforms: {
 done: false
 ```
 
-标准三步协作：
+只有对应提交和目标已完成原生 release 构建与功能验证，才可登记 `ready: true`。重新构建的 ZIP 仍须按步骤 2 至 4 核验。自动编排若不能在上传和签发前完成复核，应分步执行。允许提交差异的参数不豁免重新验收。
+
+标准三步协作如下。
 
 1. **Spark 验证完毕后登记 Linux 就绪（不打 tag）**：
    ```bash

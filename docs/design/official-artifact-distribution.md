@@ -1,6 +1,6 @@
 # AutoPacs 官方制品分发设计
 
-Windows 和 Linux 桌面发行只接受原生桌面 UI。禁止把 Vue 页面通过浏览器、本地服务或 WebView 启动器作为桌面产品交付。网站目录仍可使用 Web 技术。新增版本和补发平台均执行[原生桌面验收](../guides/multi-platform-release-guide.md)，已签发的历史资产保持不可变。
+Windows 和 Linux 桌面应用及工具按[原生 release 编译规范](../specs/software/release-build.md)逐目标验收。应用本体及内置功能须在发布前生成原生机器码，禁止客户端补编译和 AV 执行内置代码。GUI 只交付原生界面，禁止 Vue 和 WebView 桌面外壳。目录网站仍可使用 Web 技术。历史签名记录保持不可变。
 
 ## 1. 官方索引工程与官网接入
 
@@ -40,8 +40,8 @@ AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](
 
 ### 打包、验证和切换
 
-1. 产品仓冻结源码、依赖、版本、平台和功能变体，交出可独立运行的目录。[公共工具](../plans/archived/005-windows-payload-kit.md)生成 `payload/`、逐文件清单、ZIP、摘要和单项 `artifact.json`。产品团队验证脱离开发机的启动与主要功能。
-2. 上传同一 ZIP 至固定 Release。核对仓库、标签、完整提交和下载字节，将已审记录合入完整集合。已发行的同一身份不可换包。以上一受信快照为比较基线，递增序号，给出新有效期。未新增应用也需在到期前续签。
+1. 产品仓冻结源码、依赖、版本、平台和功能变体，交出可独立运行的目录。[公共工具](../plans/archived/005-windows-payload-kit.md)生成 `payload/`、逐文件清单、ZIP、摘要和单项 `artifact.json`。产品团队按[逐平台验收](../specs/software/release-build.md#逐平台验收)核对应用构建、无缓存启动和首次使用内置功能的行为，保留与最终 ZIP 绑定的证据。
+2. 只上传验收通过的 ZIP 至固定 Release。签发前按目标复核验收记录与下载件的摘要。核对仓库、标签、完整提交和下载字节，将已审记录合入完整集合。已发行的同一身份不可换包。以上一受信快照为比较基线，递增序号，给出新有效期。未新增应用也需在到期前续签。
 3. [官网构建](../plans/archived/004-multi-app-web-catalog.md)双向核对候选与签名快照，按 ID 和目标与 CLI 一致地选最新语义版本。按产品计数，运行时支持零至多项。逐个浏览 `/packages/<id>/` 核对实际显示的版本、链接、命令和摘要。未通过时保留旧站。
 4. 部署同批页面和快照，保留预览入口。若客户端已接受新序号，需要撤回时用更高序号签发修正集合并同步发布。已安装状态和回滚由 AutoMan 负责。
 
@@ -52,6 +52,6 @@ AutoMan 客户端的底座及安装生命周期继续见 [AutoMan 安装底座](
 | AutoScape | 保留现有 0.1.0 的 URL、字节、摘要和主入口，作为兼容对照。 |
 | AutoEdit | 首个新增包。重新构建便携 EXE，验证多文档保存、重开和两应用共存。 |
 | AutoExplorer | 保留工程名 `file-manager` 和桌面 ID `027-file-manager`。离开 AutoOS 仍能管理文件，未配置 AutoGet 时明确下载能力边界。 |
-| AutoJade | 保留桌面 ID `jade-edit`。交付独立宿主和后端，验证保存、冲突保护、重开及工作区隔离。 |
+| AutoJade | 保留桌面 ID `jade-edit`。应用界面、编辑逻辑与后端均须完成原生 release 编译，验证首次查找替换、保存、冲突保护、重开及工作区隔离。 |
 | AutoInput | 机器级 TSF 注册和原用户词典部署分别验收。先设计受核验的系统安装包下载，后续由支持该范围的安装服务接管。 |
 | [Auto Store](../../../auto-store/docs/designs/auto-store.md#distribution) | 已登记 `auto-store`，远端由所有者补充。取得真实远端、兼容宿主、可运行制品与固定 Release 后走 ZIP 准入，届时支持从 CLI 首装。后续版本仍通过该 ID 发布，退出、切换和失败恢复由外部 AutoMan 服务执行。 |

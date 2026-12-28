@@ -6,6 +6,8 @@
 
 2026-12-28 · [PLAN-021 原生桌面版](../reports/021-native-desktop-releases.md) 已发布并回读稳定序列 **15**，Windows x64 新增 AutoCalc 2.1.1、AutoCalendar 0.5.2 和 AutoEdit 0.5.2。见[两平台原生发布要求](../guides/multi-platform-release-guide.md)。
 
+后续新发和补发统一执行 [PLAN-022 原生 release 编译规范](../specs/software/release-build.md)。序列 15 记录历史交付状态。AutoEdit 0.5.2 的 Windows 宿主仍用 AV 执行界面，后续发行须改为应用本体提前编译。
+
 ## M1 · 单产品基线
 
 | Plan | 交付与完成条件 | 依赖 |
