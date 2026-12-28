@@ -1,6 +1,5 @@
-version: "0.5.1"
+version: "0.5.2"
 platforms: {
-    linux_aarch64: { ready: true, commit: "ed7b47844e54" }
-    windows_x86_64: { ready: true, commit: "ed7b47844e54" }
+    windows_x86_64: { ready: true, commit: "47e675894b12" }
 }
 done: true
